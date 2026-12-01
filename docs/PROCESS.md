@@ -10,6 +10,19 @@
 > 명령: 빌드, 테스트, 게이트는 [development.md](development.md)의 "Build / run / test", 실행 정본은 루트 `README.md`. 툴체인은 `rust-toolchain.toml` 로 `1.95.0` 고정이고 CI 는 `cargo fmt --all --check` 와 `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` 를 통과해야 한다. 테스트 수는 시점 값이라 여기에 적지 않는다(마지막 게이트 기록은 2026-10-23 Discord 병합 뒤 Rust 6,644 통과·0 실패, 웹 1,808 통과·0 실패).
 > Git: Conventional Commits, 설명은 한국어([acknowledge/2026-09-17-commit-language.md](acknowledge/2026-09-17-commit-language.md)), author 사용자 단독, AI 트레일러 금지, 선별 스테이징, force push 금지. 게이트를 통과하면 논리 단위로 커밋·푸시하고 `gh run list --branch dev` 로 CI 를 확인한다. `Cargo.lock` 은 추적한다(2026-10-11 부터, 결정 D12). `target/` 과 곡 차트는 커밋하지 않는다.
 
+## 상태 (2026-12-01)
+
+- 2026-12-01 IIDX 33(LDJ) 스킨 제작(개인 사용 한정). 사용자 요청 원문: "/Users/hyunseokbyun/development/R-BMS 에 쓸 스킨을 만들거야. 현재 폴더의 33버전 iidx의 asset을 정확하고 빠짐없이 분석해서 스킨을 정확하게 똑같이 만들어봐. 나만 쓸거야". 진행 방식: workflow A(다중 에이전트), subagent 모델 pen 상속(`omlx/Qwen3.8-Flash-Next-UD-Q4_K_XL`). 원본 데이터: `/Users/hyunseokbyun/Downloads/LDJ-010-2026081900/contents/data`(graphic 122GB, IFS 컨테이너 마법수 6CAD8F89·암호화).
+  - [x] A1. R-BMS 스킨 스펙 파악 — 위임 `rbms-skin-spec`(explore-pen) PARTIAL 회수. 팩 레이아웃·luaskin 2패스·Lua API·atlas/image/destination 규칙·화면 type 매핑·로드/선택·skin_dump 전부 file:line 근거 확보. 빈 부분(이미지=PNG/BMP/JPEG, 사운드=symphonia, motion/i18n)은 메인 직접 확인 완료
+  - [x] A2. IFS 포맷·추출 도구 조사 — 위임 `iidx-ifs-format`(doc-pen) PARTIAL 회수(PARTIAL인 이유는 문서 작성 전에 단계 상한). 근거로 메인이 [reference/2026-12-01-iidx-ifs-format.md](reference/2026-12-01-iidx-ifs-format.md) 작성. 결론: IFS는 무암호 AVS2 아카이브, `mon/ifstools`로 추출 가능(avslz=LZ77+u32BE 헤더). 선행 사례: 사용자 `custominfinitas`(ifstools 3.2, docs/IFS.md)
+  - [x] A3. LDJ asset 인벤토리·UI 그래픽 후보 선별(메인). 결과: graphic/0 276개·graphic/1 259개 UI ifs(기본=무접미사·_j 일본어·_a 영어·_k 한국어는 info의 sub_customize.xml에서 확인. 1은 33 확장분: stepup_j·gmframe33_om·event2 등), 번호 ifs 3870(곡 그래픽), movie mp4 1136, sound 번호 ifs 1670+system sd9 1847(평문 SD9 매직), font 17(commadorwide·DF 고딕 계열·popmix 등). 인벤토리 JSON: temp/ldj/inventory.json
+  - [x] A4. IFS 복호화·추출 파이프라인 확정: uv venv(Python 3.14)+ifstools. `title_j.ifs`→PNG 3장+manifest 검증 통과
+  - [x] A5. asset 추출·변환 — graphic/0+1 535개 전수 추출 완료(532 성공. 실패 3건은 256B 스텁 깨진 소스: `1/mselect_onemore_j`·`1/result_exboss01`·`1/result_onemore01`). 폰트 ttc→ttf 30종(temp/ldj/fonts), SE sd9→wav 14종(본문 0x20 오프셋에 RIFF). 추출물 temp/ldj/extracted(2.8GB)
+  - [x] A6. 스킨 제작 — 정책 분기: R-BMS 원격은 PUBLIC이라 게임 자산(PNG/폰트/SE)을 저장소에 커밋하지 않는다(사용자 "나만 쓸거야"와 모순). 선행 사례 `~/.config/rbms/skin/rbms-infinitas`(개인 스킨·저장소 밖)와 동일하게 **`~/.config/rbms/skin/iidx33`** 에 제작. 구성: rbms-default 골격 + LDJ 폰트(Commador Wide·DF고딕) + LDJ SE 14 + IIDX 팔레트(검정/금/마젠타) + LDJ 스코어/콤보 숫자 스트립(`tools/vendor` 벤더 아티스트립) + 선곡 배경(title의 bg_base1+파티클 합성) + `image_file` 헬퍼. skin_dump --strict 9화면 0 경고·0 실패. README(출처·비커밋 정책·재생성/검증법) 동봉
+  - [x] A7. 검증 — `skin_external` 캡처 테스트 통과(14/21 샷, lua 실패 0, 로드 경고 0, 폰트·텍스처 디코드 정상). 픽셀 검증: 선곡 상단 마젠타 밴드 2.5%·금색 1.7만 px, 플레이 빨강 5.3만·금색 7.5만 px. 캡처: `temp/ldj/iidx33-capture/`. 저장소 커밋은 문서(이 파일 + reference)만
+
+- A3 포맷 조사 실측(메인): LDJ .ifs = AVS2 imagefs(게임 DLL 내부 `vfs-driver-imagefs.c`,avs2-core.dll). 헤더 0x40: 0x00 마법수 6CAD8F89·0x04 버전(0003FFFC)·0x08+0x14~0x23 MD5 지문 추정·0x0C/0x10/0x28 u32 테이블 오프셋(평문)·0x24 이후 상수부. 파일 꼬리 super 인덱스는 평문: `u32BE 길이+C문자열` 토큰(`avslz` 코덱·`argb8888rev` 픽셀 포맷·`nearest`/`clamp`·텍스처 이름 tex000·u16BE 가로/세로·쿼드 좌표) + 푸터 버전 문자열(1.3.83/linux). 본문은 평문 매직 없음·deflate 아님·`fe 1e`류 이스케이프 토큰 반복 → avslz(AVS LZ77 계열) 압축 추정. INFINITAS(macfinitas)의 .ifs는 같은 마법수의 v7(0007FFF8) 평문 세대로 LDJ와 다름. macfinitas 저장소에는 디코더 없음(Wine/DXVK 설치 스크립트뿐)
+
 ## 상태 (2026-11-25)
 
 - 2026-11-25 차트 차단 목록(서버 등록 거부). 사용자 요청 원문: "서버에 등록안되게하는 기능이필요해 예를들어서 iidx 본가의 곡들은 등록이 되지않아야해 ... 먼저 웹랭킹서버에 등록안되게하는 기능을 추가하고 이 두개폴더에서 모든 곡들을 분석해서 서버에 블랙리스트 곡으로 등록하게해줘". 진행 방식: 메인 단독(workflow 안 씀). 기존 기록은 개수 확인 뒤 삭제(사용자 "1번이야. 근데 아마없을거야 플레이한기록은 없거든").
