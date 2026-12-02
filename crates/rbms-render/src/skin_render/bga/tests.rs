@@ -75,7 +75,7 @@ fn placed(side: u32, alpha: u8, stretch: i32) -> SkinObject {
 }
 
 fn object(rect: SkinRect, alpha: u8, stretch: i32, angle_deg: f32) -> SkinObject {
-    SkinObject { track: track(rect, alpha, stretch, angle_deg), stretch: StretchKind::from_id(stretch), body: Body::Bga(BgaBody) }
+    SkinObject { track: track(rect, alpha, stretch, angle_deg), stretch: StretchKind::from_id(stretch), body: Body::Bga(BgaBody::default()) }
 }
 
 /// Draws `object` over a `side` x `side` ground with `bga` as the frame's background, and answers
@@ -170,6 +170,23 @@ fn before_play_the_whole_rectangle_is_black_in_the_colour_the_destination_names(
     let (canvas, _) = draw(SIDE, &placed(SIDE, 128, -1), BgaFrame::blank(BgaExpand::Full));
     let shade = pixel(&canvas, 100, 100)[0];
     assert!((95..=105).contains(&shade), "half-opaque black over {} came to {shade}", GROUND.r);
+}
+
+/// The black a rectangle is filled with is registered once: registering hands the pixel to the
+/// renderer again, which on the GPU is an upload every frame of a run with no picture.
+#[test]
+fn the_black_of_a_rectangle_is_handed_to_the_renderer_once_however_many_frames_show_it() {
+    let mut target = Counting::new();
+    let (width, height) = target.size();
+    let object = placed(width, 255, -1);
+    let timers = TimerState::new();
+    let viewport = SkinViewport::new((width as f32, height as f32), (width as f32, height as f32));
+    for _ in 0..3 {
+        let data = FrameData { bga: BgaFrame::blank(BgaExpand::Full), ..FrameData::default() };
+        let frame = SkinFrame { now_us: 0, timers: &timers, state: &DefaultState, lua: None, mouse: None, data };
+        assert!(with_render_ctx(|ctx| draw_object(ctx, &mut target, &object, &viewport, &frame)), "the rectangle was not filled");
+    }
+    assert_eq!(target.registered, 1, "the black pixel was handed over again on a later frame");
 }
 
 #[test]

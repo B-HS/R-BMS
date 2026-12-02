@@ -958,7 +958,7 @@ pub(crate) fn build_body(
         return graph_body(graph, sources, warnings).map(Body::Graph);
     }
     if def.bga.as_ref().is_some_and(|bga| bga.id == id) {
-        return Some(Body::Bga(bga::BgaBody));
+        return Some(Body::Bga(bga::BgaBody::default()));
     }
     if let Some(body) = notes::build_note(skin, id, sources, fonts, assets, warnings) {
         return Some(body);

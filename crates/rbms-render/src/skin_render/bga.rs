@@ -30,6 +30,8 @@ mod playhead;
 #[cfg(test)]
 mod tests;
 
+use std::sync::OnceLock;
+
 use rbms_skin::dst::SkinRect;
 use rbms_skin::loader::{StretchKind, stretch_rect};
 
@@ -147,25 +149,28 @@ impl BgaFrame {
     }
 }
 
-/// The `bga` object, which carries nothing of its own: the document's record names an id and no
-/// more.
-#[derive(Debug)]
-pub(crate) struct BgaBody;
+/// The `bga` object. The document's record names an id and no more; what the object keeps is the
+/// black pixel it fills its rectangle with, registered the first time it is asked for
+/// ([`fill_black`]).
+#[derive(Debug, Default)]
+pub(crate) struct BgaBody {
+    black: OnceLock<TextureId>,
+}
 
 /// Draws what the frame supplied, at the place the document put its `bga` object, and answers
 /// whether anything reached the screen.
-pub(crate) fn draw_bga<R: Renderer>(r: &mut R, place: &Placement<'_>, _body: &BgaBody, rect: SkinRect, frame: &SkinFrame<'_>) -> bool {
+pub(crate) fn draw_bga<R: Renderer>(r: &mut R, place: &Placement<'_>, body: &BgaBody, rect: SkinRect, frame: &SkinFrame<'_>) -> bool {
     let bga = frame.data.bga;
     let area = place.viewport.place(rect);
     let stretch = if place.object.track.stretch >= 0 { place.object.stretch } else { bga.expand.stretch() };
     match bga.show {
         BgaShow::Nothing => false,
-        BgaShow::Blank => fill_black(r, place, area),
+        BgaShow::Blank => fill_black(r, place, &body.black, area),
         BgaShow::Miss { image } => image.is_some_and(|tex| draw_picture(r, place, tex, area, stretch, TextureFilter::Linear)),
         BgaShow::Playing { base, layer } => {
             let filled = match base {
                 Some(tex) => draw_picture(r, place, tex, area, stretch, TextureFilter::Linear),
-                None => fill_black(r, place, area),
+                None => fill_black(r, place, &body.black, area),
             };
             let covered = layer.is_some_and(|tex| draw_picture(r, place, tex, area, stretch, TextureFilter::Nearest));
             filled | covered
@@ -186,11 +191,17 @@ fn upright(place: &Placement<'_>, dst: Rect, src: UvRect, filter: TextureFilter)
 }
 
 /// The whole rectangle in black, tinted and blended as the destination says (`blanktex`).
-fn fill_black<R: Renderer>(r: &mut R, place: &Placement<'_>, area: Rect) -> bool {
+///
+/// The pixel is registered once and `black` keeps its handle: registering hands the pixels to the
+/// renderer again, which on the GPU is an upload, and a rectangle that is black for a whole run
+/// would make one every frame. Its key is shared, so every `bga` object on one renderer ends up
+/// with the same texture, and asking again after the renderer has dropped it registers it afresh.
+fn fill_black<R: Renderer>(r: &mut R, place: &Placement<'_>, black: &OnceLock<TextureId>, area: Rect) -> bool {
     if !(has_extent(area.w) && has_extent(area.h) && area.x.is_finite() && area.y.is_finite()) {
         return false;
     }
-    let tex = r.register_texture(BLACK_KEY, &BLACK_PIXEL, BLACK_SIZE, BLACK_SIZE);
+    let kept = *black.get_or_init(|| r.register_texture(BLACK_KEY, &BLACK_PIXEL, BLACK_SIZE, BLACK_SIZE));
+    let tex = if r.texture_size(kept).is_some() { kept } else { r.register_texture(BLACK_KEY, &BLACK_PIXEL, BLACK_SIZE, BLACK_SIZE) };
     if r.texture_size(tex).is_none() {
         return false;
     }
