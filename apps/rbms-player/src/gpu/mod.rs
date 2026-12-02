@@ -240,6 +240,9 @@ const INITIAL_INSTANCE_CAPACITY: usize = 8192;
 /// (`docs/reference/frame-pacing.md`).
 const SURFACE_FRAME_LATENCY: u32 = 2;
 
+/// The number the next backend keeps its glyph page under ([`Renderer::glyph_page_owner`]).
+static NEXT_GLYPH_OWNER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Bytes the uniform holding the size of the space a frame is drawn in takes: one `vec4<f32>`.
 const SCREEN_UNIFORM_BYTES: u64 = 16;
 
@@ -383,6 +386,9 @@ pub(crate) struct Gpu {
     screen_uniform: wgpu::Buffer,
     /// The longest edge of a texture the device accepts.
     max_texture_size: u32,
+    /// The number this backend keeps its glyph page under ([`Renderer::glyph_page_owner`]): no
+    /// other backend of the process has it.
+    glyph_owner: u64,
     pipeline: wgpu::RenderPipeline,
     bind_group: wgpu::BindGroup,
     instances: wgpu::Buffer,
@@ -721,6 +727,7 @@ impl Gpu {
             nearest_sampler: sampler(wgpu::FilterMode::Nearest),
             linear_sampler: sampler(wgpu::FilterMode::Linear),
             max_texture_size: device.limits().max_texture_dimension_2d,
+            glyph_owner: NEXT_GLYPH_OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             device,
             queue,
             format,
@@ -1198,6 +1205,13 @@ impl Renderer for Gpu {
 
     fn fill_rect(&mut self, rect: Rect, color: Color) {
         self.draw.push_colored(ColoredInstance::new(rect, color));
+    }
+
+    /// Shaped text is drawn from a glyph page with one quad a glyph: its runs of lit pixels are
+    /// tens of thousands of instances a frame on a screen of text, every one of them copied to the
+    /// graphics adapter (`docs/reference/frame-pacing.md`).
+    fn glyph_page_owner(&self) -> Option<u64> {
+        Some(self.glyph_owner)
     }
 
     fn register_texture(&mut self, key: &str, rgba: &[u8], width: u32, height: u32) -> TextureId {

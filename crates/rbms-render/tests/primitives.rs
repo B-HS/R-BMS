@@ -7,8 +7,8 @@
 //! primitives` after an intentional change, and read the diff picture the failure names otherwise.
 
 use rbms_render::{
-    BlendMode, Color, CpuCanvas, GlyphAtlasBinding, GoldenImage, GoldenOptions, PngCodec, QuadParams, Rect, Renderer, TextureFilter, TextureId, UvRect,
-    apply_blend, apply_tint, assert_golden_png, skin_center_offset,
+    BlendMode, Color, CpuCanvas, GlyphAtlasBinding, GoldenImage, GoldenOptions, PngCodec, QuadParams, Rect, Renderer, ScaledRenderer, TexelRect, TextureFilter,
+    TextureId, UvRect, apply_blend, apply_tint, assert_golden_png, skin_center_offset,
 };
 
 /// PNG read and write for the golden harness, over the `png` dev-dependency.
@@ -538,6 +538,180 @@ fn the_glyph_atlas_draws_the_same_pixels_as_the_fill_path() {
     assert!(binding.texture().is_some(), "the atlas page was uploaded");
     assert!(filled.pixels().iter().any(|b| *b != 0), "the fill path drew something to compare against");
     assert_eq!(atlased.pixels(), filled.pixels(), "the atlas path drew different pixels");
+}
+
+/// A canvas that keeps a glyph page, as a backend that records a frame for a graphics adapter
+/// does, and counts what reaches it: the fills, the quads, and the pages and parts of pages it is
+/// handed.
+struct PagedCanvas {
+    canvas: CpuCanvas,
+    owner: u64,
+    fills: usize,
+    quads: usize,
+    pages: usize,
+    parts: usize,
+}
+
+impl PagedCanvas {
+    fn new(width: u32, height: u32, owner: u64) -> PagedCanvas {
+        let mut canvas = CpuCanvas::new(width, height);
+        canvas.clear(Color::BLACK);
+        PagedCanvas { canvas, owner, fills: 0, quads: 0, pages: 0, parts: 0 }
+    }
+}
+
+impl Renderer for PagedCanvas {
+    fn size(&self) -> (u32, u32) {
+        self.canvas.size()
+    }
+
+    fn clear(&mut self, color: Color) {
+        self.canvas.clear(color);
+    }
+
+    fn fill_rect(&mut self, rect: Rect, color: Color) {
+        self.fills += 1;
+        self.canvas.fill_rect(rect, color);
+    }
+
+    fn glyph_page_owner(&self) -> Option<u64> {
+        Some(self.owner)
+    }
+
+    fn register_texture(&mut self, key: &str, rgba: &[u8], width: u32, height: u32) -> TextureId {
+        self.pages += 1;
+        self.canvas.register_texture(key, rgba, width, height)
+    }
+
+    fn update_texture(&mut self, tex: TextureId, rgba: &[u8], region: TexelRect) -> bool {
+        self.parts += 1;
+        self.canvas.update_texture(tex, rgba, region)
+    }
+
+    fn release_texture(&mut self, tex: TextureId) {
+        self.canvas.release_texture(tex);
+    }
+
+    fn texture_size(&self, tex: TextureId) -> Option<(u32, u32)> {
+        self.canvas.texture_size(tex)
+    }
+
+    fn draw_textured_quad(&mut self, tex: TextureId, params: QuadParams) {
+        self.quads += 1;
+        self.canvas.draw_textured_quad(tex, params);
+    }
+
+    fn push_clip(&mut self, rect: Rect) {
+        self.canvas.push_clip(rect);
+    }
+
+    fn pop_clip(&mut self) {
+        self.canvas.pop_clip();
+    }
+}
+
+/// The lines the glyph page tests draw: plain letters, digits and descenders, opaque and not, at
+/// two sizes and off whole coordinates.
+fn lines_of_text<R: Renderer>(r: &mut R) {
+    rbms_render::draw_text(r, 4.0, 6.0, 2.0, Color { r: 235, g: 210, b: 90, a: 255 }, "Rendered 1234 :: gjpqy");
+    rbms_render::draw_text(r, 3.4, 30.6, 1.2, Color { r: 120, g: 200, b: 255, a: 255 }, "FPS 480  (2.1 MS, WORST 3.4 MS)");
+    rbms_render::draw_text(r, 6.0, 48.0, 1.5, Color { r: 255, g: 255, b: 255, a: 140 }, "half seen");
+    rbms_render::draw_text_right(r, 250.0, 48.0, 1.5, Color::WHITE, "right");
+}
+
+/// What a backend that keeps a glyph page gets for a line is one quad a glyph, and it must be the
+/// picture the runs of lit pixels make: a backend switched to the page draws every screen as it
+/// did. On its own pixels first.
+#[test]
+fn a_renderer_that_keeps_a_glyph_page_draws_the_pixels_the_runs_do() {
+    rbms_render::font::use_embedded_fonts_only();
+    let mut plain = CpuCanvas::new(256, 72);
+    plain.clear(Color::BLACK);
+    lines_of_text(&mut plain);
+
+    let mut paged = PagedCanvas::new(256, 72, 1);
+    lines_of_text(&mut paged);
+
+    assert!(plain.pixels().iter().any(|b| *b != 0), "the runs drew something to compare against");
+    assert_eq!(paged.canvas.pixels(), plain.pixels(), "the glyph page drew different pixels");
+    assert_eq!(paged.fills, 0, "a line still reached the renderer as runs");
+    assert!(paged.quads > 40 && paged.quads < 80, "one quad a lit glyph, not {}", paged.quads);
+}
+
+/// And through the adapter the built-in screens are drawn through, where a line is rasterized at
+/// the target's own resolution and its glyphs land on the target's pixels: enlarged three times, as
+/// a 1280x720 screen is on a 3840x2160 window, and by a factor that is not whole.
+#[test]
+fn a_glyph_page_draws_the_pixels_the_runs_do_on_an_enlarged_target() {
+    rbms_render::font::use_embedded_fonts_only();
+    for (width, height) in [(768, 216), (384, 108), (320, 90)] {
+        let mut plain = CpuCanvas::new(width, height);
+        plain.clear(Color::BLACK);
+        lines_of_text(&mut ScaledRenderer::new(&mut plain, (256, 72)));
+
+        let mut paged = PagedCanvas::new(width, height, 2);
+        lines_of_text(&mut ScaledRenderer::new(&mut paged, (256, 72)));
+
+        assert!(plain.pixels().iter().any(|b| *b != 0), "the runs drew something at {width}x{height}");
+        assert_eq!(paged.canvas.pixels(), plain.pixels(), "the glyph page drew different pixels at {width}x{height}");
+        assert_eq!(paged.fills, 0, "a line still reached the renderer as runs at {width}x{height}");
+    }
+}
+
+/// A page is handed to the renderer whole once. A later line that brings new glyphs hands over
+/// their rectangles alone, and a frame of lines the page already holds hands over nothing: a
+/// screen of text must not move the page to the graphics adapter line by line.
+#[test]
+fn a_glyph_page_is_handed_over_once_and_then_only_the_glyphs_it_gains() {
+    rbms_render::font::use_embedded_fonts_only();
+    let mut paged = PagedCanvas::new(256, 72, 3);
+    rbms_render::draw_text(&mut paged, 4.0, 6.0, 2.0, Color::WHITE, "abc");
+    assert_eq!((paged.pages, paged.parts), (1, 0), "the first line hands the page over");
+
+    rbms_render::draw_text(&mut paged, 4.0, 30.0, 2.0, Color::WHITE, "abcde");
+    assert_eq!((paged.pages, paged.parts), (1, 2), "two new glyphs are two rectangles of the page");
+
+    let quads = paged.quads;
+    rbms_render::draw_text(&mut paged, 4.0, 6.0, 2.0, Color::WHITE, "abc");
+    rbms_render::draw_text(&mut paged, 4.0, 30.0, 2.0, Color::WHITE, "abcde");
+    assert_eq!((paged.pages, paged.parts), (1, 2), "lines the page already holds hand nothing over");
+    assert_eq!(paged.quads - quads, 8, "and are still drawn, a quad a glyph");
+    assert_eq!(paged.canvas.live_texture_count(), 1, "one page on the renderer");
+}
+
+/// Two renderers each keep a copy of the page under their own handle: a handle from one means
+/// nothing to the other, and the second must not be drawn with the first one's.
+#[test]
+fn each_renderer_keeps_its_own_copy_of_the_glyph_page() {
+    rbms_render::font::use_embedded_fonts_only();
+    let mut plain = CpuCanvas::new(128, 32);
+    plain.clear(Color::BLACK);
+    rbms_render::draw_text(&mut plain, 4.0, 6.0, 2.0, Color::WHITE, "two pages");
+
+    let mut first = PagedCanvas::new(128, 32, 4);
+    let unrelated = first.canvas.register_texture("unrelated", &[255, 0, 0, 255], 1, 1);
+    rbms_render::draw_text(&mut first, 4.0, 6.0, 2.0, Color::WHITE, "two pages");
+    let mut second = PagedCanvas::new(128, 32, 5);
+    rbms_render::draw_text(&mut second, 4.0, 6.0, 2.0, Color::WHITE, "two pages");
+
+    assert!(first.canvas.texture_size(unrelated).is_some());
+    assert_eq!(first.canvas.pixels(), plain.pixels());
+    assert_eq!(second.canvas.pixels(), plain.pixels(), "the second renderer was drawn with a handle that is not its own");
+    assert_eq!((second.pages, second.parts), (1, 0), "the second renderer was handed the page for itself");
+}
+
+/// A page that grows while a frame is being drawn is replaced, and the one it replaces stays on
+/// the renderer until the frame ends, for the lines already recorded from it.
+#[test]
+fn a_glyph_page_replaced_during_a_frame_is_kept_until_the_frame_ends() {
+    rbms_render::font::use_embedded_fonts_only();
+    let mut paged = PagedCanvas::new(256, 256, 6);
+    rbms_render::with_text_context(|ctx| ctx.reset_glyph_atlas());
+    rbms_render::draw_text(&mut paged, 2.0, 6.0, 1.0, Color::WHITE, "small line");
+    rbms_render::draw_text(&mut paged, 2.0, 60.0, 30.0, Color::WHITE, "BIG");
+    assert_eq!(paged.canvas.live_texture_count(), 2, "the page the first line was read from is still there");
+    rbms_render::end_text_frame(&mut paged);
+    assert_eq!(paged.canvas.live_texture_count(), 1, "and is handed back once the frame has ended");
 }
 
 #[test]

@@ -22,7 +22,7 @@
 | D. 스킨 BMFont type 1, 2 | distance field 글꼴 | 위와 같음 | 위와 같음 | `draw_distance_field_quad`(원본 셰이더 식, 평활 폭 1/16 고정) |
 | E. 스탠드인 `draw_stand_in` | 폰트가 안 읽힌 스킨 text | `dst.h / 8.5` 를 `px_for` 에 통과 | 정수 | A 와 같은 `fill_rect`, 단 네이티브 렌더러라 배율 1 |
 | F. 노트 필드 라벨 | 스킨 노트 필드의 시간 라벨 | `LABEL_SCALE 2.1` -> 18px | 정수 | A 와 같은 `fill_rect`, 네이티브(배율 1) |
-| G. 글리프 아틀라스 `draw_text_atlas` | 테스트만 | `px_for` | 정수 | 글리프당 텍스처 쿼드 1개. 앱에서 호출하는 곳이 없다 |
+| G. 글리프 페이지(2026-12-02 부터 A·E·F 의 GPU 쪽 모양) | 글리프 페이지를 두는 렌더러(`Renderer::glyph_page_owner`, 앱의 `Gpu`)에 그리는 A·E·F | A 와 같음 | A 와 같음 | 글리프당 텍스처 쿼드 1개(최근접, 텍셀과 화소 1:1). CPU 캔버스는 여전히 `fill_rect` 구간 |
 
 ### 2.1 A. 내장 UI 글자 (`crates/rbms-render/src/font.rs`)
 
@@ -69,7 +69,9 @@
 - distance field 평활 폭은 텍스처 단위 `1/16` 고정(`lib.rs:319`)이라 화면에서 작게 그리면 가장자리가 1화소보다 좁아진다(`lib.rs:317-318` 주석). 즉 지금 있는 distance field 경로는 소형 UI 글자에 재사용할 수 없다.
 - 외부 스킨 원본(ModernChic)의 글꼴: TTF 는 Mgen+ 계열(`mgenplus-1c-black/medium/bold.ttf`), 비트맵 `.fnt` 도 폴더마다 다수(Decide, Play, Result, Select). 문서: `docs/reference/skin-compat/m6-misc-assets.md` §8.
 
-### 2.4 G. 아틀라스 경로는 앱에서 쓰이지 않는다
+### 2.4 G. 아틀라스 경로는 앱에서 쓰이지 않는다 (2026-12-02 까지)
+
+> 2026-12-02 에 앱 경로가 됐다(9절 O2 의 "구현 결과"). 아래는 그 전의 서술이다.
 
 `TextContext::draw_text_atlas`(`font.rs:501`)와 `GlyphAtlas`, `GlyphAtlasBinding`(`glyph_atlas.rs`)은 `crates/rbms-render/tests/primitives.rs` 의 테스트만 부른다(`grep` 확인: 앱·렌더 크레이트의 비테스트 코드에 호출 0). `docs/architecture.md:76`, `docs/crates.md:239` 의 "글리프 아틀라스로 래스터" 서술은 코드와 다르다(12절). 이 경로는 흰 잉크가 아니라 색별로 구운 RGBA 를 아틀라스에 넣고(`(CacheKey, rgb)` 키, `font.rs:501-535`), 호출마다 `glyphs.clone()` 으로 `Vec` 을 복제한다. 그대로 승격하려면 이 두 가지를 손봐야 한다(9절 O2).
 
@@ -246,6 +248,17 @@
 - 변경 파일: `font.rs`, `glyph_atlas.rs`, `canvas.rs`/`gpu/mod.rs`(프레임 끝 훅), 테스트 다수(`primitives.rs` 의 아틀라스 테스트는 이미 있음).
 - 새 의존성 없음. 골든: 배율 1 에서 `draw_text_atlas` 가 `draw_text` 와 화소 동일하다는 기존 테스트(`primitives.rs:535-565`)가 있어 이를 유지하면 불변. 외부 스킨 영향 없음.
 - 권장: O1 로 품질을 먼저 확보하고, 실기 프레임 시간이나 3배 이상 배율에서 인스턴스가 문제가 될 때 올린다.
+
+**구현 결과(2026-12-02)**: 4K(3배)에서 디버그 오버레이가 프레임당 쿼드 65,800개, SETTINGS 화면이 133,000개를 내는 것이 실측돼([frame-pacing.md](frame-pacing.md) 5·6절) 올렸다. 위 계획과 다른 점:
+
+- 아틀라스 키는 그대로 `(CacheKey, rgb)`(색을 구워 넣은 RGBA)다. 흰 잉크 + tint 로 바꾸지 않았다. 구간 경로와 화소가 같아야 하는데, 색을 tint 로 곱하면 GPU 의 부동소수 곱이 구간 경로의 정수 연산과 어긋날 수 있다. 글자의 알파만 tint 로 준다(불투명 글자는 바이트 단위로 같고, 반투명은 1/255 이내).
+- 경로 선택은 렌더러가 정한다: `Renderer::glyph_page_owner` 가 `Some` 이면 페이지, `None`(기본값, CPU 캔버스)이면 구간. 그래서 CPU 캔버스의 골든은 하나도 바뀌지 않는다. 앱의 `Gpu` 는 인스턴스마다 다른 번호를 답하고 `Canvas`·`NativeCanvas`·`ScaledRenderer` 가 그 답을 넘긴다. `RegionRenderer`·`OffsetRenderer` 는 기본값이라 그 안의 글자는 구간으로 그린다.
+- 장치 화소 배치는 `Renderer::draw_textured_quad_device`(구간의 `fill_rect_device` 에 대응).
+- 페이지 사본은 `TextContext` 가 렌더러 번호별로 든다(`GlyphAtlasBinding`). 프레임 끝 훅은 `rbms_render::end_text_frame`(앱이 `Gpu::render` 뒤에 부름).
+- 업로드: 페이지 전체는 처음과 레이아웃이 바뀔 때(커짐·비움)만, 그 밖에는 새로 들어온 글리프의 사각형만 올린다(`GlyphAtlasBinding::sync_added`, `Renderer::update_texture`). 줄마다 전체를 올리면 화면 하나의 첫 프레임에 수백 MB 를 옮기게 된다.
+- 래스터는 구간 경로와 같은 `SwashCache::get_image_uncached` 를 쓴다(swash 자체 캐시는 쓸지 않으므로).
+- 한 줄을 넣는 도중 페이지가 가득 차 비워지면 그 줄의 앞 글리프가 사라지므로, 레이아웃이 바뀐 줄은 한 번 더 넣는다(`GlyphPages::draw`).
+- 검증: `crates/rbms-render/tests/primitives.rs`(구간과 화소 동일: 제 크기, 3배·1.5배·1.25배 확대, 반투명. 업로드 횟수. 렌더러별 페이지. 프레임 끝까지 유지), `apps/rbms-player/src/gpu/pixel_tests.rs` 의 `text_drawn_from_the_glyph_page_is_the_text_drawn_as_runs`(실제 어댑터에서 구간과 비교: 불투명 0, 반투명 1/255 이내, 인스턴스 1/5 미만).
 
 ### O3. 커버리지 감마·대비 보정 (선택)
 

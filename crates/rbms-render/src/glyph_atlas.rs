@@ -21,7 +21,7 @@ use std::hash::Hash;
 
 use cosmic_text::{CacheKey, Color as CtColor, FontSystem, SwashCache};
 
-use crate::{BYTES_PER_PIXEL, Color, Renderer, TextureId, UvRect};
+use crate::{BYTES_PER_PIXEL, Color, Renderer, TexelRect, TextureId, UvRect};
 
 /// Largest page edge, in pixels. Well inside the 2D texture limit of every backend this targets.
 pub const ATLAS_MAX_DIM: u32 = 2048;
@@ -239,21 +239,40 @@ impl GlyphAtlasBinding {
     /// Make sure `renderer` holds the atlas as it stands, uploading only when the page has moved
     /// on since the last call.
     pub fn sync<K: Eq + Hash, R: Renderer>(&mut self, renderer: &mut R, atlas: &GlyphAtlas<K>) -> TextureId {
+        self.sync_added(renderer, atlas, &[])
+    }
+
+    /// [`GlyphAtlasBinding::sync`] for a caller that knows which glyphs it has packed since this
+    /// binding last synced. While the page's layout stands and those glyphs are all the page gained,
+    /// only their rectangles are handed to the renderer ([`Renderer::update_texture`]): a page is up
+    /// to [`ATLAS_MAX_DIM`] square, and handing all of it over for each line that brings a new glyph
+    /// would move megabytes a line on the first frame of a screen of text. Anything else -- a page
+    /// that gained glyphs this binding was not told of, a renderer that cannot write part of a
+    /// texture, a page the renderer no longer holds -- hands the whole page over, as
+    /// [`GlyphAtlasBinding::sync`] does.
+    pub fn sync_added<K: Eq + Hash, R: Renderer>(&mut self, renderer: &mut R, atlas: &GlyphAtlas<K>, added: &[AtlasEntry]) -> TextureId {
         let (width, height) = atlas.size();
         let layout = atlas.layout_revision();
-        if self.layout_revision == Some(layout) {
-            if self.revision == Some(atlas.revision())
-                && let Some(tex) = self.tex
-            {
+        let held = self.tex.filter(|tex| renderer.texture_size(*tex).is_some());
+        if self.layout_revision == Some(layout)
+            && let Some(tex) = held
+        {
+            if self.revision == Some(atlas.revision()) {
                 return tex;
             }
-            if let Some(tex) = self.tex {
+            let lit = || added.iter().filter(|entry| !entry.is_empty());
+            let told_of_all = self.revision.is_some_and(|synced| synced + lit().count() as u64 == atlas.revision());
+            let region = |entry: &AtlasEntry| TexelRect { x: entry.x, y: entry.y, width: entry.width, height: entry.height };
+            let written = told_of_all && lit().all(|entry| renderer.update_texture(tex, atlas.page(), region(entry)));
+            if !written {
                 renderer.register_texture(&page_key(layout), atlas.page(), width, height);
-                self.revision = Some(atlas.revision());
-                return tex;
             }
+            self.revision = Some(atlas.revision());
+            return tex;
         }
-        if let Some(previous) = self.tex.take() {
+        if let Some(previous) = self.tex.take()
+            && held.is_some()
+        {
             self.retired.push(previous);
         }
         let tex = renderer.register_texture(&page_key(layout), atlas.page(), width, height);
@@ -301,11 +320,17 @@ pub fn glyph_bitmap(fs: &mut FontSystem, swash: &mut SwashCache, ck: CacheKey, b
             pixels.push((dx, dy, col.r(), col.g(), col.b(), col.a()));
         }
     });
+    bitmap_of(&pixels)
+}
+
+/// The tight bitmap of a glyph's lit pixels `(dx, dy, r, g, b, coverage)`, each placed relative to
+/// the pen the glyph was rasterized for.
+pub(crate) fn bitmap_of(pixels: &[(i32, i32, u8, u8, u8, u8)]) -> GlyphBitmap {
     let Some(&(first_x, first_y, ..)) = pixels.first() else {
         return GlyphBitmap { width: 0, height: 0, left: 0, top: 0, rgba: Vec::new() };
     };
     let (mut left, mut top, mut right, mut bottom) = (first_x, first_y, first_x + 1, first_y + 1);
-    for &(dx, dy, ..) in &pixels {
+    for &(dx, dy, ..) in pixels {
         left = left.min(dx);
         top = top.min(dy);
         right = right.max(dx + 1);
@@ -313,7 +338,7 @@ pub fn glyph_bitmap(fs: &mut FontSystem, swash: &mut SwashCache, ck: CacheKey, b
     }
     let (width, height) = ((right - left) as u32, (bottom - top) as u32);
     let mut rgba = vec![0u8; width as usize * height as usize * BYTES_PER_PIXEL];
-    for (dx, dy, r, g, b, a) in pixels {
+    for &(dx, dy, r, g, b, a) in pixels {
         let i = ((dy - top) as usize * width as usize + (dx - left) as usize) * BYTES_PER_PIXEL;
         rgba[i..i + BYTES_PER_PIXEL].copy_from_slice(&[r, g, b, a]);
     }

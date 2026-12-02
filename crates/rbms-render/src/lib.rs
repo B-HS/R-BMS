@@ -23,8 +23,8 @@ pub use cpu::{CpuCanvas, apply_blend, apply_tint, distance_field_fragment};
 pub use ctx::{RenderCtx, with_render_ctx};
 pub use font::{
     FontWeight, LAYOUT_CACHE_LIMIT, RUN_CACHE_LIMIT, TextContext, TextStyle, cache_stats, draw_text, draw_text_centered, draw_text_centered_styled,
-    draw_text_right, draw_text_right_styled, draw_text_styled, fit_text, fit_text_styled, load_font, reset_ui_family, set_ui_family, system_locale, text_width,
-    text_width_styled, with_text_context,
+    draw_text_right, draw_text_right_styled, draw_text_styled, end_text_frame, fit_text, fit_text_styled, glyph_atlas_stats, load_font, reset_ui_family,
+    set_ui_family, system_locale, text_width, text_width_styled, with_text_context,
 };
 pub use glyph_atlas::{ATLAS_MAX_DIM, ATLAS_TEXTURE_KEY, AtlasEntry, GlyphAtlas, GlyphAtlasBinding};
 pub use golden::{GOLDEN_UPDATE_ENV, GoldenDiff, GoldenImage, GoldenOptions, PngCodec, assert_golden_png};
@@ -457,6 +457,20 @@ pub trait Renderer {
         self.fill_rect(Rect::new(rect.x / sx, rect.y / sy, rect.w / sx, rect.h / sy), color);
     }
 
+    /// Whose glyph page shaped text is drawn from on this renderer, or `None` when it is drawn as
+    /// runs of lit pixels through [`Renderer::fill_rect`], which is the default and what a renderer
+    /// that ends in pixels of its own wants.
+    ///
+    /// A backend that records a frame and hands it to a graphics adapter answers a number no other
+    /// backend of the process answers. The text engine then packs each glyph into a texture page it
+    /// keeps on that backend and draws a line as one quad a glyph, where the runs of a screen of
+    /// text are tens of thousands of quads a frame. The number is what the engine keeps the page's
+    /// handle under, since a handle from one backend means nothing to another. An adapter hands on
+    /// the answer of the renderer underneath, or leaves the default and has its text drawn as runs.
+    fn glyph_page_owner(&self) -> Option<u64> {
+        None
+    }
+
     /// Take ownership of `width` x `height` RGBA8 pixels (not premultiplied) under `key`.
     ///
     /// Registering a `key` that is already known replaces its pixels and returns the handle it
@@ -494,6 +508,20 @@ pub trait Renderer {
     fn texture_size(&self, tex: TextureId) -> Option<(u32, u32)>;
 
     fn draw_textured_quad(&mut self, tex: TextureId, params: QuadParams);
+
+    /// [`Renderer::draw_textured_quad`] with the destination, and the centre it turns about, given
+    /// in the pixels of the target at the bottom of this renderer, as [`Renderer::fill_rect_device`]
+    /// takes a rectangle: the quad of a glyph lands texel on pixel instead of picking up the
+    /// rounding of an adapter on the way.
+    ///
+    /// The default divides by [`Renderer::device_scale`] and draws in this renderer's units, which
+    /// is exactly [`Renderer::draw_textured_quad`] when the scale is one.
+    fn draw_textured_quad_device(&mut self, tex: TextureId, params: QuadParams) {
+        let (sx, sy) = self.device_scale();
+        let dst = Rect::new(params.dst.x / sx, params.dst.y / sy, params.dst.w / sx, params.dst.h / sy);
+        let center = (params.center.0 / sx, params.center.1 / sy);
+        self.draw_textured_quad(tex, QuadParams { dst, center, ..params });
+    }
 
     /// Draw a quad cut out of a distance field, the way the reference's distance field shader does
     /// ([`distance_field_fragment`]). The field is always read bilinearly and the quad is never
@@ -600,6 +628,10 @@ impl<R: Renderer> Renderer for ScaledRenderer<'_, R> {
         self.inner.fill_rect_device(rect, color);
     }
 
+    fn glyph_page_owner(&self) -> Option<u64> {
+        self.inner.glyph_page_owner()
+    }
+
     fn register_texture(&mut self, key: &str, rgba: &[u8], width: u32, height: u32) -> TextureId {
         self.inner.register_texture(key, rgba, width, height)
     }
@@ -619,6 +651,10 @@ impl<R: Renderer> Renderer for ScaledRenderer<'_, R> {
     fn draw_textured_quad(&mut self, tex: TextureId, params: QuadParams) {
         let center = (params.center.0 * self.scale.0, params.center.1 * self.scale.1);
         self.inner.draw_textured_quad(tex, QuadParams { dst: scale_rect(params.dst, self.scale), center, ..params });
+    }
+
+    fn draw_textured_quad_device(&mut self, tex: TextureId, params: QuadParams) {
+        self.inner.draw_textured_quad_device(tex, params);
     }
 
     fn draw_distance_field_quad(&mut self, tex: TextureId, params: DistanceFieldParams) {

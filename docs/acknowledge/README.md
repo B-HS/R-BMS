@@ -161,7 +161,7 @@
 
 | 문서 | 결정 |
 | --- | --- |
-| [2026-12-02-adr-no-vsync-frame-pacing.md](2026-12-02-adr-no-vsync-frame-pacing.md) | 수직동기 제거(`AutoNoVsync`)와 표시 스레드가 맞추는 프레임 간격(초당 480, 목표 360 에 여유). 원인은 이미지 3장이 수직동기에서 3~4주기씩 묶여 90fps 에 갇히는 것. macOS 는 서피스가 내주는 만큼(120Hz 에서 약 240fps 까지)만 그린다(이 항목은 사용자 확인 전). 계측 `RBMS_FRAME_LOG` |
+| [2026-12-02-adr-no-vsync-frame-pacing.md](2026-12-02-adr-no-vsync-frame-pacing.md) | 수직동기 제거(`AutoNoVsync`)와 표시 스레드가 맞추는 프레임 간격(초당 480, 목표 360 에 여유). 원인은 이미지 3장이 수직동기에서 3~4주기씩 묶여 90fps 에 갇히는 것. macOS 는 서피스가 내주는 만큼(120Hz 에서 약 240fps 까지)만 그린다(사용자 확인 2026-12-02: 화면에 내지 않는 프레임은 그리지 않음). 계측 `RBMS_FRAME_LOG` |
 
 ## 2026-11-25 세션의 ADR
 

@@ -1024,6 +1024,9 @@ struct AppShared {
     fps: f32,
     frame_count: u64,
     ram_mb: f32,
+    /// The lines the debug panel shows and when they were last worked out ([`DEBUG_LINES_HELD`]).
+    debug_lines: Vec<String>,
+    debug_lines_at: Option<Instant>,
     /// SHA-256 of this binary, computed once at startup, submitted for build integrity (F8).
     build_sha256: Option<String>,
 }
@@ -1280,6 +1283,8 @@ impl App {
                 fps: 0.0,
                 frame_count: 0,
                 ram_mb: 0.0,
+                debug_lines: Vec::new(),
+                debug_lines_at: None,
                 build_sha256: build_hash(),
             },
         };
@@ -1294,6 +1299,12 @@ impl App {
 
 /// How often the resident-set reading behind the debug overlay and the soak log is refreshed.
 const RAM_SAMPLE_FRAMES: u64 = 15;
+
+/// How long the debug panel shows its lines before it works them out again. Ten times a second is
+/// as fast as a number can be read. Worked out every frame, each line was a new string to lay out
+/// and shape, which at several hundred frames a second was most of what the panel cost a frame, and
+/// the panel is what a frame rate is read from.
+const DEBUG_LINES_HELD: Duration = Duration::from_millis(100);
 
 /// Width of the debug overlay panel, sized for its widest audio telemetry line.
 const DEBUG_PANEL_W: f32 = 380.0;
@@ -1458,6 +1469,7 @@ impl App {
         let quads = gpu.quad_count();
         let arrival = gpu.arrival();
         gpu.render();
+        rbms_render::end_text_frame(&mut gpu);
         if self.shared.frame_log.enabled() {
             let rendered = Instant::now();
             self.shared.frame_log.record(frame_log::FrameRow {
@@ -1494,19 +1506,34 @@ impl App {
         if !ctx.shared.config.display.debug {
             return;
         }
-        let frame_ms = if ctx.shared.fps > 0.0 { 1000.0 / ctx.shared.fps } else { 0.0 };
-        let slowest_ms = us_to_millis(ctx.shared.frame_meter.slowest().as_micros() as f64);
-        let mut lines = vec![
-            "DEBUG".to_string(),
-            format!("FPS {:.0}  ({:.1} MS, WORST {:.1} MS)", ctx.shared.fps, frame_ms, slowest_ms),
-            format!("RAM {:.1} MB", ctx.shared.ram_mb),
-            format!("QUADS {}  STAGE {:?}", canvas.quad_count(), stage),
-        ];
-        lines.extend(stage.debug_lines(ctx));
-        lines.extend(ctx.shared.debug_audio_lines(ctx.shared.anchor_us, stage.id() == StageId::Play));
-        let (layouts, runs) = rbms_render::cache_stats();
-        lines.push(format!("FONT {}/{}  RUNS {}/{}", layouts, rbms_render::LAYOUT_CACHE_LIMIT, runs, rbms_render::RUN_CACHE_LIMIT));
-        lines.push(ctx.shared.debug_skin_texture_line());
+        if ctx.shared.debug_lines_at.is_none_or(|at| ctx.now.saturating_duration_since(at) >= DEBUG_LINES_HELD) {
+            let frame_ms = if ctx.shared.fps > 0.0 { 1000.0 / ctx.shared.fps } else { 0.0 };
+            let slowest_ms = us_to_millis(ctx.shared.frame_meter.slowest().as_micros() as f64);
+            let mut lines = vec![
+                "DEBUG".to_string(),
+                format!("FPS {:.0}  ({:.1} MS, WORST {:.1} MS)", ctx.shared.fps, frame_ms, slowest_ms),
+                format!("RAM {:.1} MB", ctx.shared.ram_mb),
+                format!("QUADS {}  STAGE {:?}", canvas.quad_count(), stage),
+            ];
+            lines.extend(stage.debug_lines(ctx));
+            lines.extend(ctx.shared.debug_audio_lines(ctx.shared.anchor_us, stage.id() == StageId::Play));
+            let (layouts, runs) = rbms_render::cache_stats();
+            let (glyphs, (page_w, page_h)) = rbms_render::glyph_atlas_stats();
+            lines.push(format!(
+                "FONT {}/{}  RUNS {}/{}  GLYPHS {} ({}X{})",
+                layouts,
+                rbms_render::LAYOUT_CACHE_LIMIT,
+                runs,
+                rbms_render::RUN_CACHE_LIMIT,
+                glyphs,
+                page_w,
+                page_h
+            ));
+            lines.push(ctx.shared.debug_skin_texture_line());
+            ctx.shared.debug_lines = lines;
+            ctx.shared.debug_lines_at = Some(ctx.now);
+        }
+        let lines = &ctx.shared.debug_lines;
         let ph = lines.len() as f32 * DEBUG_LINE_H + 12.0;
         let (panel_x, panel_y) = if over_skin { SKIN_DEBUG_ORIGIN } else { BUILT_IN_DEBUG_ORIGIN };
         canvas.fill_rect(Rect::new(panel_x, panel_y, DEBUG_PANEL_W, ph), Color { r: 0, g: 0, b: 0, a: 180 });

@@ -208,6 +208,105 @@ fn a_clip_scissors_the_same_pixels_on_both_backends() {
     assert_backends_agree(Scene::Clipped);
 }
 
+/// The backend with its glyph page kept from the text engine, so a line reaches it as the runs of
+/// lit pixels it was drawn as before it kept one: what the page's picture is compared against.
+struct RunsOnly<'a>(&'a mut Gpu);
+
+impl Renderer for RunsOnly<'_> {
+    fn size(&self) -> (u32, u32) {
+        self.0.size()
+    }
+
+    fn clear(&mut self, color: Color) {
+        self.0.clear(color);
+    }
+
+    fn fill_rect(&mut self, rect: Rect, color: Color) {
+        self.0.fill_rect(rect, color);
+    }
+
+    fn register_texture(&mut self, key: &str, rgba: &[u8], width: u32, height: u32) -> TextureId {
+        self.0.register_texture(key, rgba, width, height)
+    }
+
+    fn update_texture(&mut self, tex: TextureId, rgba: &[u8], region: TexelRect) -> bool {
+        self.0.update_texture(tex, rgba, region)
+    }
+
+    fn release_texture(&mut self, tex: TextureId) {
+        self.0.release_texture(tex);
+    }
+
+    fn texture_size(&self, tex: TextureId) -> Option<(u32, u32)> {
+        self.0.texture_size(tex)
+    }
+
+    fn draw_textured_quad(&mut self, tex: TextureId, params: QuadParams) {
+        self.0.draw_textured_quad(tex, params);
+    }
+
+    fn push_clip(&mut self, rect: Rect) {
+        self.0.push_clip(rect);
+    }
+
+    fn pop_clip(&mut self) {
+        self.0.pop_clip();
+    }
+}
+
+/// How many times larger than the scene the target of the text test is: a 1280x720 screen on a
+/// 3840x2160 window.
+const TEXT_ENLARGEMENT: u32 = 3;
+
+/// How far a channel of text that is not opaque may sit from the same text drawn as runs. The runs
+/// fold the text's alpha into each pixel's coverage in whole steps of 255 before the adapter sees
+/// it; the page leaves that product to the adapter, which keeps the fraction.
+const TRANSLUCENT_TEXT_TOLERANCE: u8 = 1;
+
+/// How many times fewer instances the page must queue than the runs for the test to call it a
+/// saving: the runs of these lines are some tens of instances a glyph.
+const FEWER_INSTANCES: usize = 5;
+
+/// Lines of the built-in screens' text over a backdrop: every glyph opaque, or every one half seen.
+fn lines_of_text<R: Renderer>(r: &mut R, alpha: u8) {
+    r.clear(BACKDROP);
+    rbms_render::draw_text(r, 3.0, 4.0, 1.2, Color { r: 235, g: 210, b: 90, a: alpha }, "FPS 480 (2.1 MS)");
+    rbms_render::draw_text(r, 2.4, 22.6, 2.0, Color { r: 255, g: 255, b: 255, a: alpha }, "gjpqy 0189");
+    rbms_render::draw_text_right(r, 94.0, 44.0, 1.5, Color { r: 120, g: 200, b: 255, a: alpha }, "right");
+}
+
+/// Text drawn from the glyph page is the text the backend drew as runs of lit pixels, byte for
+/// byte where it is opaque, on the target's own pixels and enlarged as a 1280x720 screen is on a
+/// 3840x2160 window, and it is drawn with a fraction of the instances.
+#[test]
+fn text_drawn_from_the_glyph_page_is_the_text_drawn_as_runs() {
+    rbms_render::font::use_embedded_fonts_only();
+    for enlargement in [1, TEXT_ENLARGEMENT] {
+        let (width, height) = (WIDTH * enlargement, HEIGHT * enlargement);
+        for alpha in [u8::MAX, MIDTONE.r] {
+            let (Some(mut paged), Some(mut plain)) = (offscreen(width, height), offscreen(width, height)) else {
+                return;
+            };
+            lines_of_text(&mut ScaledRenderer::new(&mut paged, (WIDTH, HEIGHT)), alpha);
+            let page_instances = paged.quad_count();
+            let from_page = paged.capture().expect("an offscreen target reads back");
+            lines_of_text(&mut ScaledRenderer::new(&mut RunsOnly(&mut plain), (WIDTH, HEIGHT)), alpha);
+            let run_instances = plain.quad_count();
+            let from_runs = plain.capture().expect("an offscreen target reads back");
+
+            let backdrop = [BACKDROP.r, BACKDROP.g, BACKDROP.b, u8::MAX];
+            assert!(from_runs.chunks_exact(BYTES_PER_PIXEL as usize).any(|pixel| pixel != backdrop), "the runs drew no text to compare against");
+            let allowed = if alpha == u8::MAX { 0 } else { TRANSLUCENT_TEXT_TOLERANCE };
+            let (difference, (x, y)) = worst_difference(&from_page, &from_runs, width);
+            assert!(
+                difference <= allowed,
+                "at {enlargement}x with alpha {alpha} the page is {difference}/255 from the runs at ({x}, {y}), past the {allowed} allowed"
+            );
+            assert!(page_instances * FEWER_INSTANCES < run_instances, "the page queued {page_instances} instances where the runs queued {run_instances}");
+        }
+    }
+}
+
 /// What the built-in screens go through on a window larger than they are laid out for: the same
 /// draws, scaled out by the adapter, land on the same pixels of both backends.
 #[test]

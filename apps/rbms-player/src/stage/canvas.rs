@@ -309,6 +309,14 @@ impl Renderer for NativeCanvas<'_, '_> {
         self.0.native_size()
     }
 
+    fn glyph_page_owner(&self) -> Option<u64> {
+        match &*self.0 {
+            Canvas::Window(gpu) => gpu.glyph_page_owner(),
+            #[cfg(test)]
+            Canvas::Headless(_) => None,
+        }
+    }
+
     fn clear(&mut self, color: Color) {
         match &mut *self.0 {
             Canvas::Window(gpu) => gpu.clear(color),
@@ -419,6 +427,14 @@ impl Renderer for Canvas<'_> {
         self.native().fill_rect(rect, color);
     }
 
+    fn glyph_page_owner(&self) -> Option<u64> {
+        match self {
+            Canvas::Window(gpu) => gpu.glyph_page_owner(),
+            #[cfg(test)]
+            Canvas::Headless(_) => None,
+        }
+    }
+
     fn register_texture(&mut self, key: &str, rgba: &[u8], width: u32, height: u32) -> TextureId {
         self.native().register_texture(key, rgba, width, height)
     }
@@ -441,6 +457,10 @@ impl Renderer for Canvas<'_> {
 
     fn draw_textured_quad(&mut self, tex: TextureId, params: QuadParams) {
         self.scaled(|ui| ui.draw_textured_quad(tex, params));
+    }
+
+    fn draw_textured_quad_device(&mut self, tex: TextureId, params: QuadParams) {
+        self.native().draw_textured_quad(tex, params);
     }
 
     fn draw_distance_field_quad(&mut self, tex: TextureId, params: DistanceFieldParams) {

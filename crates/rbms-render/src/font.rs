@@ -13,8 +13,8 @@ use cosmic_text::{
     fontdb,
 };
 
-use crate::glyph_atlas::{GlyphAtlas, GlyphAtlasBinding, glyph_bitmap, packed_rgb};
-use crate::{BYTES_PER_PIXEL, BlendMode, Color, QuadParams, Rect, Renderer};
+use crate::glyph_atlas::{AtlasEntry, GlyphAtlas, GlyphAtlasBinding, bitmap_of, glyph_bitmap, packed_rgb};
+use crate::{BYTES_PER_PIXEL, BlendMode, Color, QuadParams, Rect, Renderer, TextureId};
 
 pub use block::{BLOCK_MAX_DIM, BLOCK_MAX_EM, BLOCK_MAX_PIXELS, BlockAlign, BlockFit, BlockSpec, SHRINK_CUT_FLOOR, TextBlock};
 pub(crate) use block::{CAP_CHARS, CLEAR_PIXEL, block_extent, slack};
@@ -256,9 +256,13 @@ pub struct TextContext {
     /// new fractional size every frame, so the draw path rasterizes past it
     /// ([`SwashCache::get_image_uncached`]).
     runs: HashMap<(CacheKey, u32), RunEntry>,
-    /// The same rasterizations packed into one texture page, for the textured-quad text path.
-    /// Filled lazily by [`TextContext::draw_text_atlas`] and left empty by the default path.
+    /// The same rasterizations packed into one texture page, for the textured-quad text path: what
+    /// a line is drawn from on a renderer that keeps a glyph page ([`Renderer::glyph_page_owner`]),
+    /// and what [`TextContext::draw_text_atlas`] draws from. Left empty by the run path.
     atlas: GlyphAtlas<(CacheKey, u32)>,
+    /// The copy of the page each renderer that keeps one holds, by the number the renderer answers
+    /// for itself.
+    pages: HashMap<u64, GlyphAtlasBinding>,
     /// Monotonic access counter stamped onto every cache entry on use; the eviction sweep keeps the
     /// entries with the highest stamps.
     tick: u64,
@@ -295,6 +299,7 @@ impl TextContext {
             cache: HashMap::new(),
             runs: HashMap::new(),
             atlas: GlyphAtlas::new(),
+            pages: HashMap::new(),
             tick: 0,
             faces: HashMap::new(),
             loaded: HashMap::new(),
@@ -433,30 +438,64 @@ impl TextContext {
     /// on the nearest of them: the glyphs are as sharp as the target allows, and the line keeps the
     /// width it was measured at. The baseline is the one the small rasterization puts on a whole
     /// pixel, scaled, so a line sits as high in its row as the screen was laid out to show it.
+    ///
+    /// Either way the glyphs reach the renderer as runs of lit pixels, or, on a renderer that keeps
+    /// a glyph page ([`Renderer::glyph_page_owner`]), as one quad a glyph read from that page: the
+    /// same pixels in the same places ([`GlyphPages::draw`]).
     fn draw<R: Renderer>(&mut self, r: &mut R, at: (f32, f32), color: Color, text: &str, px: f32, weight: Option<FontWeight>) {
         self.ensure(text, px, weight);
         let tick = self.tick;
         let Some(laid) = self.cache.get(self.family.as_str()).and_then(|by_key| by_key.get(&layout_key(px, weight))).and_then(|m| m.get(text)) else {
             return;
         };
-        let mut painter = GlyphPainter { fs: &mut self.fs, swash: &mut self.swash, runs: &mut self.runs, tick };
-        match device_text_scale(r) {
-            None => {
-                let origin = (at.0.round() as i32, at.1.round() as i32);
-                painter.paint(color, origin, laid.glyphs.iter().copied(), |rect, ink| r.fill_rect(rect, ink));
-            }
-            Some(scale) => {
+        let scale = device_text_scale(r);
+        let origin = match scale {
+            None => (at.0.round() as i32, at.1.round() as i32),
+            Some(_) => {
                 let (sx, sy) = r.device_scale();
-                let origin = ((at.0 * sx).round() as i32, (at.1 * sy).round() as i32);
-                let glyphs = laid.shaped.iter().map(|(g, line_y)| {
-                    let p = g.physical((0.0, line_y.trunc() * scale), scale);
-                    (p.x, p.y, p.cache_key)
-                });
-                painter.paint(color, origin, glyphs, |rect, ink| r.fill_rect_device(rect, ink));
+                ((at.0 * sx).round() as i32, (at.1 * sy).round() as i32)
+            }
+        };
+        let own = laid.glyphs.iter().copied();
+        let device = |scale: f32| {
+            laid.shaped.iter().map(move |(g, line_y)| {
+                let p = g.physical((0.0, line_y.trunc() * scale), scale);
+                (p.x, p.y, p.cache_key)
+            })
+        };
+        match r.glyph_page_owner() {
+            Some(owner) => {
+                if self.pages.len() >= PAGE_OWNERS_KEPT && !self.pages.contains_key(&owner) {
+                    self.pages.clear();
+                }
+                let mut pages = GlyphPages { fs: &mut self.fs, swash: &mut self.swash, atlas: &mut self.atlas, binding: self.pages.entry(owner).or_default() };
+                match scale {
+                    None => pages.draw(r, color, origin, own, |r, tex, quad| r.draw_textured_quad(tex, quad)),
+                    Some(scale) => pages.draw(r, color, origin, device(scale), |r, tex, quad| r.draw_textured_quad_device(tex, quad)),
+                }
+            }
+            None => {
+                let mut painter = GlyphPainter { fs: &mut self.fs, swash: &mut self.swash, runs: &mut self.runs, tick };
+                match scale {
+                    None => painter.paint(color, origin, own, |rect, ink| r.fill_rect(rect, ink)),
+                    Some(scale) => painter.paint(color, origin, device(scale), |rect, ink| r.fill_rect_device(rect, ink)),
+                }
+                if self.runs.len() > RUN_CACHE_LIMIT {
+                    evict_runs(&mut self.runs);
+                }
             }
         }
-        if self.runs.len() > RUN_CACHE_LIMIT {
-            evict_runs(&mut self.runs);
+    }
+
+    /// Hand back the glyph pages `r` stopped drawing from during the frame it has just submitted.
+    ///
+    /// A page that grows or is emptied while a frame is being drawn is replaced by a new one, and
+    /// the one it replaces stays on the renderer for the quads the frame had already recorded from
+    /// it ([`GlyphAtlasBinding`]). A backend that records a frame and submits it at the end calls
+    /// this once it has; nothing else needs to.
+    pub fn end_frame<R: Renderer>(&mut self, r: &mut R) {
+        if let Some(binding) = r.glyph_page_owner().and_then(|owner| self.pages.get_mut(&owner)) {
+            binding.end_frame(r);
         }
     }
 
@@ -685,6 +724,87 @@ fn evict_runs(runs: &mut HashMap<(CacheKey, u32), RunEntry>) {
     }
 }
 
+/// How many renderers' copies of the glyph page are remembered before the list is started over: a
+/// player has one renderer, and a test that makes many of them one after another must not keep a
+/// record of each for good. A renderer that is forgotten registers the page again under the key it
+/// already holds it by, which replaces its pixels and makes no second texture.
+const PAGE_OWNERS_KEPT: usize = 8;
+
+/// What drawing a line from the glyph page borrows from a [`TextContext`]: the rasterizer, the
+/// page, and the copy of it the renderer being drawn on holds.
+struct GlyphPages<'a> {
+    fs: &'a mut FontSystem,
+    swash: &'a mut SwashCache,
+    atlas: &'a mut GlyphAtlas<(CacheKey, u32)>,
+    binding: &'a mut GlyphAtlasBinding,
+}
+
+impl GlyphPages<'_> {
+    /// Draw each of `glyphs` -- a pen position relative to `origin` and the key it is rasterized
+    /// under -- as one quad read from the glyph page, handed to `quad` with its destination in the
+    /// same units as `origin`.
+    ///
+    /// The pixels are the ones [`GlyphPainter::paint`] fills. A glyph is rasterized the same way
+    /// and packed as it came out, the quad covers its bitmap texel on pixel and is read unfiltered,
+    /// and the text's own alpha is the quad's tint, which is the coverage arithmetic the run path
+    /// does by hand; where the text is not opaque a backend that multiplies in floating point may
+    /// round that product differently from the run path by one step of 255.
+    ///
+    /// Every glyph of the line is packed before any is drawn. A page that fills up empties itself
+    /// and starts over, which drops the glyphs of this line packed before it did, so the line is
+    /// packed a second time when the page's layout moved under it. Lines drawn earlier in the frame
+    /// keep the page they were read from until the frame ends ([`TextContext::end_frame`]).
+    fn draw<R: Renderer>(
+        &mut self,
+        r: &mut R,
+        color: Color,
+        origin: (i32, i32),
+        glyphs: impl Iterator<Item = (i32, i32, CacheKey)> + Clone,
+        mut quad: impl FnMut(&mut R, TextureId, QuadParams),
+    ) {
+        if color.a == 0 {
+            return;
+        }
+        let base = CtColor::rgb(color.r, color.g, color.b);
+        let rgb = packed_rgb(color);
+        let layout = self.atlas.layout_revision();
+        let mut added = self.pack(glyphs.clone(), base, rgb);
+        if self.atlas.layout_revision() != layout {
+            added = self.pack(glyphs.clone(), base, rgb);
+        }
+        let tex = self.binding.sync_added(r, self.atlas, &added);
+        let (page_w, page_h) = self.atlas.size();
+        let tint = Color { r: u8::MAX, g: u8::MAX, b: u8::MAX, a: color.a };
+        let (ox, oy) = origin;
+        for (gx, gy, ck) in glyphs {
+            let Some(entry) = self.atlas.get(&(ck, rgb)).filter(|entry| !entry.is_empty()) else {
+                continue;
+            };
+            let dst = Rect::new((ox + gx + entry.left) as f32, (oy + gy + entry.top) as f32, entry.width as f32, entry.height as f32);
+            quad(r, tex, QuadParams { src: entry.uv(page_w, page_h), tint, ..QuadParams::new(dst) });
+        }
+    }
+
+    /// Pack the glyphs of a line the page does not hold yet, and answer where each one that has
+    /// pixels landed.
+    fn pack(&mut self, glyphs: impl Iterator<Item = (i32, i32, CacheKey)>, base: CtColor, rgb: u32) -> Vec<AtlasEntry> {
+        let mut added = Vec::new();
+        for (_, _, ck) in glyphs {
+            if self.atlas.get(&(ck, rgb)).is_some() {
+                continue;
+            }
+            let pixels = self.swash.get_image_uncached(self.fs, ck).map(|image| lit_pixels(&image, base)).unwrap_or_default();
+            let bitmap = bitmap_of(&pixels);
+            if let Some(entry) = self.atlas.insert((ck, rgb), bitmap.width, bitmap.height, bitmap.left, bitmap.top, &bitmap.rgba)
+                && !entry.is_empty()
+            {
+                added.push(entry);
+            }
+        }
+        added
+    }
+}
+
 /// What drawing a line's glyphs borrows from a [`TextContext`]: the rasterizer and the glyph-run
 /// cache, with the access stamp the line's entries are marked with.
 struct GlyphPainter<'a> {
@@ -797,6 +917,12 @@ pub fn with_text_context<T>(f: impl FnOnce(&mut TextContext) -> T) -> T {
     ENGINE.with(|c| f(&mut c.borrow_mut()))
 }
 
+/// [`TextContext::end_frame`] on this thread's shared engine: what a backend that records a frame
+/// and submits it at the end calls once it has.
+pub fn end_text_frame<R: Renderer>(r: &mut R) {
+    with_text_context(|e| e.end_frame(r));
+}
+
 /// Width in pixels the string will occupy at the given scale (proportional, shaping-aware).
 pub fn text_width(text: &str, scale: f32) -> f32 {
     with_text_context(|e| e.text_width(text, scale))
@@ -813,6 +939,12 @@ pub fn system_locale() -> String {
 /// overlay can show cache pressure next to its frame stats.
 pub fn cache_stats() -> (usize, usize) {
     with_text_context(|e| e.cache_stats())
+}
+
+/// How many glyphs this thread's engine has packed into its glyph page, and how large the page is
+/// ([`TextContext::glyph_atlas_stats`]): what a renderer that keeps a glyph page draws text from.
+pub fn glyph_atlas_stats() -> (usize, (u32, u32)) {
+    with_text_context(|e| e.glyph_atlas_stats())
 }
 
 /// Draw a left-aligned string with its top-left near `(x, y)`. `scale` keeps its legacy meaning
