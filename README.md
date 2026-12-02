@@ -23,7 +23,7 @@ R-BMS reimplements the play loop of a GPL-3.0 reference implementation (beatoraj
 - **Courses** — GENOSIDE 2018 dan courses (SP and DP) built in, table courses, a course gauge you choose (LR2 / beatoraja / IIDX), dans awarded on the website
 - **Song select** — an IIDX-style list with grade badges and thumbnails, notes per second (average and peak), NOTES RADAR (NOTES, PEAK, SCRATCH, SOF-LAN, CHARGE, CHORD), your best and last five runs, score targets, and the IR ranking of a chart opened by holding a blue key
 - **Skins** — a monochrome default skin for every screen, beatoraja `.luaskin` and JSON skins unmodified, a live SKIN menu with colours, opacities and offsets, export of an adjusted pack. The play screen names the folder the chart was picked in, the run's gauge, arrangement and assists, and the notes per second
-- **Window** — windowed, borderless or exclusive full screen; full screen on macOS is eligible for Game Mode
+- **Window and frame rate** — windowed, borderless or exclusive full screen up to 3840x2160; full screen on macOS is eligible for Game Mode. No vsync: the player spaces its own frames, up to 480 a second, instead of being held to the display's refresh (macOS hands out about two frames a refresh, some 220 a second on a 120 Hz display)
 - **Languages** — the whole player in English, Korean and Japanese, picked from your system or in Settings
 - **Online** — sign in, every run you play by hand kept and sent, rankings, rivals, ghosts, replays, settings sync, folders made on the site, AI reports
 - **Discord** — shows R-BMS, the chart and the course you are on in your Discord status (can be turned off)
@@ -35,7 +35,7 @@ R-BMS reimplements the play loop of a GPL-3.0 reference implementation (beatoraj
 
 Download the latest release from [Releases](https://github.com/B-HS/R-BMS/releases/latest).
 
-- **macOS** (Apple silicon and Intel) — open `R-BMS-macos-universal.dmg` and drag **R-BMS** into Applications. Signed and notarized.
+- **macOS** (Apple silicon and Intel) — open `R-BMS-macos-universal.dmg` and drag **R-BMS** into Applications. Signed and notarized. While a notification banner is over the game, macOS holds it to the display's refresh rate; a Focus that silences notifications avoids that.
 - **Windows** — unzip `rbms-windows-x64.zip` and run `rbms-player.exe`. Not code-signed yet, so SmartScreen asks once.
 
 On first run, press `O` on the song select, choose `+ ADD FOLDER`, pick your song folder and press `Esc` to scan. Settings, scores and replays live in `~/.config/rbms/` (`%USERPROFILE%\.config\rbms\` on Windows).
@@ -69,7 +69,7 @@ Lanes follow the reference keyboard layout: 7K `Z S X D C F V` with `LShift` / `
 rbms-player [SONG_FOLDER | CHART] [options]
 ```
 
-With no argument the player opens the remembered song folder, then `RBMS_SONGS`, otherwise an empty library. A single chart plays on autoplay unless `--interactive` is given. Options: `--interactive` `--auto` `--hispeed F` `--gauge NAME` `--lift F` `--sc-left` `--sc-auto` `--keys Z,S,X,...` `--skin file.ron` `--font file.ttf` `--table URL` `--keyconfig path.ron` `--replay file.ron` `--timing-csv file` `--server URL` `--player ID`; `--help` and `--version` print and exit. On macOS the binary is `/Applications/R-BMS.app/Contents/MacOS/rbms-player`.
+With no argument the player opens the remembered song folder, then `RBMS_SONGS`, otherwise an empty library. A single chart plays on autoplay unless `--interactive` is given. Options: `--interactive` `--auto` `--hispeed F` `--gauge NAME` `--lift F` `--sc-left` `--sc-auto` `--keys Z,S,X,...` `--skin file.ron` `--font file.ttf` `--table URL` `--keyconfig path.ron` `--replay file.ron` `--timing-csv file` `--server URL` `--player ID`; `--help` and `--version` print and exit. On macOS the binary is `/Applications/R-BMS.app/Contents/MacOS/rbms-player`. With `RBMS_FRAME_LOG=frames.csv` in the environment the player writes where each frame's time went when it closes.
 
 </details>
 
