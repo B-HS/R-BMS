@@ -1,6 +1,6 @@
 # R-BMS — PROCESS (작업 체크리스트와 상태)
 
-최종 갱신 2026-11-19 · 대응 커밋 `c29c407` 과 문서 커밋 (2026-11-19 기능 고도화 12건과 램프 반 쪼개기 완료. 이전: 최종 갱신 2026-11-02 · 대응 커밋 `28085a7`·`8af1a39`·`f737c4d`)
+최종 갱신 2026-12-02 (2026-12-02 프레임 끊김 진단·수직동기 제거. 이전: 최종 갱신 2026-11-19 · 대응 커밋 `c29c407` 과 문서 커밋, 2026-11-19 기능 고도화 12건과 램프 반 쪼개기 완료. 이전: 최종 갱신 2026-11-02 · 대응 커밋 `28085a7`·`8af1a39`·`f737c4d`)
 
 이 문서는 체크리스트와 현재 상태만 둔다. 끝난 구간의 세부 결과, 웨이브 기록, 사용자 결정 원문은 `docs/history/` 로 옮긴다(ai-process 2.1). 옛 0~9절과 Phase 0~7 로드맵도 같은 곳에 있다(아래 "아카이브").
 
@@ -9,6 +9,18 @@
 > 위치: 저장소 루트 `/Users/hyunseokbyun/development/R-BMS`, 원격 `B-HS/R-BMS`, 작업 브랜치 `dev`. `prod` 브랜치는 만든 적이 없고(`release.yml` 은 `prod` 푸시도 받게 돼 있지만 쓴 적이 없다) 릴리스는 `dev` 에서 `release.yml` 을 수동 실행한다([ci-release.md](ci-release.md) 2절).
 > 명령: 빌드, 테스트, 게이트는 [development.md](development.md)의 "Build / run / test", 실행 정본은 루트 `README.md`. 툴체인은 `rust-toolchain.toml` 로 `1.95.0` 고정이고 CI 는 `cargo fmt --all --check` 와 `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` 를 통과해야 한다. 테스트 수는 시점 값이라 여기에 적지 않는다(마지막 게이트 기록은 2026-10-23 Discord 병합 뒤 Rust 6,644 통과·0 실패, 웹 1,808 통과·0 실패).
 > Git: Conventional Commits, 설명은 한국어([acknowledge/2026-09-17-commit-language.md](acknowledge/2026-09-17-commit-language.md)), author 사용자 단독, AI 트레일러 금지, 선별 스테이징, force push 금지. 게이트를 통과하면 논리 단위로 커밋·푸시하고 `gh run list --branch dev` 로 CI 를 확인한다. `Cargo.lock` 은 추적한다(2026-10-11 부터, 결정 D12). `target/` 과 곡 차트는 커밋하지 않는다.
+
+## 상태 (2026-12-02)
+
+- 2026-12-02 프레임 끊김 진단과 성능 최적화. 사용자 요청 원문: "성능개선을 진행할거야 플레이하다 자꾸90프레임으로 떨어져서 끊기는 느낌이 멈추질않아 실제로 debug모드 켜서 녹화해봐도 90프레임으로 떨어지는거 확인했고. 목표는 항시 360fps 를 유지하는거야 모든 성능상 문제를 점검하고 최적화를진행해". 추가 지시(같은 날): "360fps의 목표는 UHD기준", "수직동기 기능 없애", "360은 목표프레임이지 이 이상나와도 상관없어", "곡은 nps 30 평균으로 가진곡 + (default 의) wide스킨으로 확인", "우회는 금지야 근본적으로 원인을 찾고 수정", workflow 는 필요할 때 메인이 모델을 골라 쓰되 subagent 는 쓰지 않음. 진행 방식: 메인 단독(측정 위주라 workflow 를 쓰지 않음). 측정 기록은 [reference/frame-pacing.md](reference/frame-pacing.md).
+  - [x] F1. 프레임 루프·표시 경로 조사(수직동기 `AutoVsync`, 표시 스레드, 이미지 3장)
+  - [x] F2. 계측 추가: 프레임별 로그 `RBMS_FRAME_LOG`, 0.5초 창의 프레임률과 최악 프레임(디버그 오버레이)
+  - [x] F3. 실창 측정(4K 120Hz, 기본 스킨 wide, 평균 밀도 30 곡, 앱 번들): 수직동기에서 90fps 고정 재현과 원인 확인
+  - [x] F4. 수직동기 제거(`AutoNoVsync`)와 표시 스레드의 프레임 간격 조절(초당 480, 이미지 3장 유지). 결정 [ADR](acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md)
+  - [x] F5. 프레임 비용: BGA 자리의 검정 1x1 텍스처를 매 프레임 다시 올리던 것을 한 번만 올림. 닫을 때의 패닉 수리([bug](bug/2026-12-02-exit-panic-image-dropped-after-surface.md)). 디버그 오버레이 글자(4K 에서 프레임당 쿼드 65,800개)와 흩어진 플레이 프레임 CPU 는 고치지 않고 기록(테스트 부채 3.190, reference 5절)
+  - [ ] F6. 게이트·문서(ADR, reference, bug, architecture·development·play-options, 테스트 부채 3.188~3.190)·커밋·푸시·CI
+  - [ ] F7. 사용자 실기 확인(게임만 띄운 실제 플레이의 프레임 로그·HUD 로그)과 결정: 화면에 내지 않는 프레임까지 그려 360 을 채울지(ADR 3번)
+  - 측정 요지(사용자 조건: 4K 120Hz, 기본 스킨 wide, 평균 밀도 30 곡, 앱 번들): 수직동기 평균 111.8fps·가장 나쁜 0.5초 68fps·두 주기 표시 20.4% → 수직동기 끔 115~189fps·90~108fps·2.1~10.9%. 원인은 이미지 3장이 수직동기에서 3~4주기씩 묶이는 것(4주기면 90fps). macOS 는 120Hz 에서 약 240fps 가 상한이라 360 은 화면에 내는 프레임으로는 나오지 않는다. 표시가 합성 경유 상태에 머무는 실행(115fps, 10.9%)의 조건은 확인하지 못했다
 
 ## 상태 (2026-12-01)
 
@@ -20,6 +32,8 @@
   - [x] A5. asset 추출·변환 — graphic/0+1 535개 전수 추출 완료(532 성공. 실패 3건은 256B 스텁 깨진 소스: `1/mselect_onemore_j`·`1/result_exboss01`·`1/result_onemore01`). 폰트 ttc→ttf 30종(temp/ldj/fonts), SE sd9→wav 14종(본문 0x20 오프셋에 RIFF). 추출물 temp/ldj/extracted(2.8GB)
   - [x] A6. 스킨 제작 — 정책 분기: R-BMS 원격은 PUBLIC이라 게임 자산(PNG/폰트/SE)을 저장소에 커밋하지 않는다(사용자 "나만 쓸거야"와 모순). 선행 사례 `~/.config/rbms/skin/rbms-infinitas`(개인 스킨·저장소 밖)와 동일하게 **`~/.config/rbms/skin/iidx33`** 에 제작. 구성: rbms-default 골격 + LDJ 폰트(Commador Wide·DF고딕) + LDJ SE 14 + IIDX 팔레트(검정/금/마젠타) + LDJ 스코어/콤보 숫자 스트립(`tools/vendor` 벤더 아티스트립) + 선곡 배경(title의 bg_base1+파티클 합성) + `image_file` 헬퍼. skin_dump --strict 9화면 0 경고·0 실패. README(출처·비커밋 정책·재생성/검증법) 동봉
   - [x] A7. 검증 — `skin_external` 캡처 테스트 통과(14/21 샷, lua 실패 0, 로드 경고 0, 폰트·텍스처 디코드 정상). 픽셀 검증: 선곡 상단 마젠타 밴드 2.5%·금색 1.7만 px, 플레이 빨강 5.3만·금색 7.5만 px. 캡처: `temp/ldj/iidx33-capture/`. 저장소 커밋은 문서(이 파일 + reference)만
+  - 2026-12-01 재작업(사용자 지적 "iidx와 똑같은 스킨" 요구, 사진은 모델이 볼 수 없음). 원인: 1차 iidx33은 rbms-default 배치에 소재만 교체. AFP(게임 2D 씬) 디코딩으로 전환: bemaniutils `afp/bsi/geo/tex` 쌍 렌더러 자체 구현(`temp/ldj/afp_render.py`, 루프 애니메이션 무한 yield 버그 수정). 렌더 성공: title·result·d_result/x_merge_test 1920x1080(2~5분/씬, Python 블렌딩). 실패/한계: mselect `x_music_sel`=820x120 헤더 조각, `x_merge_test`=빈 화면, `bpm`/`mlist_sel`=런타임 값 없이 검정, `sp_rnd_lane_1p`=25분+ 과부하. 선곡 배경·캐릭터는 3D/동영상+`sub_customize_bg`(덤프에 없음)라 평면 추출 불가 판명
+  - [x] A8. 스킨 2차 반영: 리절트/코스 배경에 실제 게임 렌더(bg_result/bg_course), 선곡 배경(title bg_base1+파티클 합성, bg_select), 플레이 레인 배경을 실제 `rnd_lane_use`로 교체. 함정 기록: `image_file`로 등록한 소스는 `reference`가 아니라 `image`로 배치해야 그려진다(1차 캡처에서 안 그려져 픽셀로 발견·수정). skin_dump 9화면 0 경고, skin_external 통과(캡처 40장, result avg 20→38·select avg 26→113로 배경 반영 확인)
 
 - A3 포맷 조사 실측(메인): LDJ .ifs = AVS2 imagefs(게임 DLL 내부 `vfs-driver-imagefs.c`,avs2-core.dll). 헤더 0x40: 0x00 마법수 6CAD8F89·0x04 버전(0003FFFC)·0x08+0x14~0x23 MD5 지문 추정·0x0C/0x10/0x28 u32 테이블 오프셋(평문)·0x24 이후 상수부. 파일 꼬리 super 인덱스는 평문: `u32BE 길이+C문자열` 토큰(`avslz` 코덱·`argb8888rev` 픽셀 포맷·`nearest`/`clamp`·텍스처 이름 tex000·u16BE 가로/세로·쿼드 좌표) + 푸터 버전 문자열(1.3.83/linux). 본문은 평문 매직 없음·deflate 아님·`fe 1e`류 이스케이프 토큰 반복 → avslz(AVS LZ77 계열) 압축 추정. INFINITAS(macfinitas)의 .ifs는 같은 마법수의 v7(0007FFF8) 평문 세대로 LDJ와 다름. macfinitas 저장소에는 디코더 없음(Wine/DXVK 설치 스크립트뿐)
 

@@ -68,6 +68,7 @@ mod discord_presence;
 mod download;
 mod favorites;
 mod format;
+mod frame_log;
 mod gamepad;
 mod ghost;
 mod gpu;
@@ -981,6 +982,10 @@ struct AppShared {
     soak: SoakLogger,
     /// Set once a soak row failed to write, so the failure is reported once rather than per row.
     soak_failed: bool,
+    /// Where each frame's time went, kept only when `RBMS_FRAME_LOG` names a path.
+    frame_log: frame_log::FrameLog,
+    /// The frame rate and the longest frame of the last half second, behind `fps`.
+    frame_meter: frame_log::FrameMeter,
     scores: ScoreBook,
     scores_path: PathBuf,
     /// The durable store the book above is a read-through cache of. `None` when the database could
@@ -1253,6 +1258,8 @@ impl App {
                 timing: TimingProbe::default(),
                 soak: SoakLogger::from_env(),
                 soak_failed: false,
+                frame_log: frame_log::FrameLog::from_env(),
+                frame_meter: frame_log::FrameMeter::begun(Instant::now()),
                 scores,
                 scores_path,
                 scoredb,
@@ -1394,12 +1401,11 @@ impl App {
         self.sync_window();
         self.sync_ime();
         let now = Instant::now();
-        let dt = now.duration_since(self.shared.last_frame).as_secs_f32();
+        let interval = now.duration_since(self.shared.last_frame);
+        let dt = interval.as_secs_f32();
         self.shared.last_frame = now;
-        if dt > 0.0 {
-            let inst = 1.0 / dt;
-            self.shared.fps = if self.shared.fps <= 0.0 { inst } else { self.shared.fps * 0.9 + inst * 0.1 };
-        }
+        self.shared.frame_meter.count(now, interval);
+        self.shared.fps = self.shared.frame_meter.rate();
         self.shared.frame_count = self.shared.frame_count.wrapping_add(1);
         self.shared.soak.record_frame(dt);
         self.shared.language.follow(self.shared.config.display.language);
@@ -1440,6 +1446,7 @@ impl App {
             return;
         };
         self.shared.hot.clear();
+        let updated = Instant::now();
         {
             let mut canvas = Canvas::Window(&mut gpu);
             let mut ctx = FrameCtx { shared: &mut self.shared, now, dt };
@@ -1447,7 +1454,25 @@ impl App {
             ctx.shared.finish_skin_frame(&mut canvas);
             App::draw_overlays(&self.stage, &mut ctx, &mut canvas);
         }
+        let drawn = Instant::now();
+        let quads = gpu.quad_count();
+        let arrival = gpu.arrival();
         gpu.render();
+        if self.shared.frame_log.enabled() {
+            let rendered = Instant::now();
+            self.shared.frame_log.record(frame_log::FrameRow {
+                at_us: self.shared.frame_log.since_opened(now),
+                stage: self.stage.id().label(),
+                interval_us: frame_log::micros(interval),
+                image_wait_us: arrival.map_or(0, |arrival| frame_log::micros(arrival.waited)),
+                show_us: arrival.map_or(0, |arrival| frame_log::micros(arrival.showing)),
+                wake_us: arrival.map_or(0, |arrival| frame_log::micros(now.saturating_duration_since(arrival.at))),
+                update_us: frame_log::micros(updated.duration_since(now)),
+                draw_us: frame_log::micros(drawn.duration_since(updated)),
+                render_us: frame_log::micros(rendered.duration_since(drawn)),
+                quads: u32::try_from(quads).unwrap_or(u32::MAX),
+            });
+        }
         self.shared.gpu = Some(gpu);
     }
 
@@ -1470,9 +1495,10 @@ impl App {
             return;
         }
         let frame_ms = if ctx.shared.fps > 0.0 { 1000.0 / ctx.shared.fps } else { 0.0 };
+        let slowest_ms = us_to_millis(ctx.shared.frame_meter.slowest().as_micros() as f64);
         let mut lines = vec![
             "DEBUG".to_string(),
-            format!("FPS {:.0}  ({:.1} MS)", ctx.shared.fps, frame_ms),
+            format!("FPS {:.0}  ({:.1} MS, WORST {:.1} MS)", ctx.shared.fps, frame_ms, slowest_ms),
             format!("RAM {:.1} MB", ctx.shared.ram_mb),
             format!("QUADS {}  STAGE {:?}", canvas.quad_count(), stage),
         ];
@@ -1654,6 +1680,9 @@ impl App {
         self.keep_what_quitting_cuts_short();
         self.shared.finish_saves();
         self.shared.discord.stop();
+        if let Err(e) = self.shared.frame_log.write() {
+            notify(Level::Warn, format!("frame log write failed: {e}"));
+        }
     }
 
     /// Keep the run, or the course, the player was in when the app was told to quit: closing the

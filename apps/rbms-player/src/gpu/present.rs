@@ -1,14 +1,24 @@
 //! Waiting for the display on a thread of its own, so the thread the window's events reach is never
 //! the one the display holds up.
 //!
-//! A surface hands out the image the next frame is drawn into only once the display has room for
-//! it, which under vsync is up to a whole refresh away. The window's events reach the app on the
-//! thread that runs its event loop, and they reach it only between the handlers that thread runs. A
-//! frame that waited for its image there held every key that came in meanwhile, and a key is judged
-//! at the instant it reaches the app (test-debt 3.53). Here a worker asks for the image and waits
-//! for it; the event loop is woken once it has come ([`Presenter::start`]'s `wake`), draws into it,
-//! submits it and gives it back to the worker to present. Between frames the event loop waits on
-//! nothing but the window, so a key reaches it as it comes in.
+//! A surface hands out the image the next frame is drawn into only once it has one free, and a
+//! frame is drawn only when it is due ([`Pace`]). The window's events reach the app on the thread
+//! that runs its event loop, and they reach it only between the handlers that thread runs. A frame
+//! that waited for its image or its turn there held every key that came in meanwhile, and a key is
+//! judged at the instant it reaches the app (test-debt 3.53). Here a worker waits until the frame
+//! is due, asks for the image and waits for it; the event loop is woken once it has come
+//! ([`Presenter::start`]'s `wake`), draws into it, submits it and gives it back to the worker to
+//! present. Between frames the event loop waits on nothing but the window, so a key reaches it as
+//! it comes in.
+//!
+//! Frames are not tied to the display's refresh: the surface is configured without vsync
+//! ([`super::Gpu::new`]). Under vsync a surface gives an image back only after the display has
+//! shown it, and with the three images a surface has, each held three or four refreshes, a 120 Hz
+//! display ran at 120, 90 or 60 frames a second by turns (three images every four refreshes is
+//! 90), every drop a frame shown twice (`docs/reference/frame-pacing.md`). Without it an image a
+//! later one has replaced comes back without being shown first. The worker spaces frames itself,
+//! [`FRAMES_PER_SECOND`] a second, and where the system hands images out more slowly than that the
+//! frames come as the images do.
 //!
 //! This is the arrangement every rhythm game that judges input precisely settles on: input is
 //! never read by a thread the display holds up (LR2 polls input while it waits for vblank,
@@ -63,6 +73,27 @@ const HIDDEN_FRAMES_PER_SECOND: u64 = 60;
 
 /// Nanoseconds in a second.
 const NANOS_PER_SECOND: u64 = 1_000_000_000;
+
+/// How many frames a second are drawn while the window can be shown, on any display. The player's
+/// target is 360 at 3840x2160 (`docs/acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md`); the
+/// frames are spaced for more than that, so one that comes late does not take a second under it,
+/// and for no more than this so a screen that costs nothing to draw does not run the processor
+/// and the graphics adapter flat out.
+pub(crate) const FRAMES_PER_SECOND: u64 = 480;
+
+/// How long after one frame the next is due ([`Pace`]).
+pub(crate) const FRAME_INTERVAL: Duration = Duration::from_nanos(NANOS_PER_SECOND / FRAMES_PER_SECOND);
+
+/// How much of the time left until a frame is due the worker sleeps at once. A sleep comes back
+/// late, on macOS by a quarter of what was asked for (measured, `docs/reference/frame-pacing.md`),
+/// so the wait is taken in halves: each sleep may come back as late again as it was long and
+/// still be in time.
+const SLEEP_SHARE: f64 = 0.5;
+
+/// The time left under which the worker stops sleeping and watches the clock instead: longer than a
+/// sleep this short comes back late by, so the frame starts on its instant. Windows wakes a sleeping
+/// thread on a coarser clock than the others.
+const WATCHED: Duration = Duration::from_micros(if cfg!(target_os = "windows") { 1_000 } else { 250 });
 
 /// How long the next image is not asked for after the window said it cannot be shown
 /// ([`Presenter::settle`]).
@@ -132,9 +163,70 @@ impl Swapchain for wgpu::Surface<'static> {
     }
 }
 
+/// When an image asked for came, and what the worker spent on the way to it: what the frame log
+/// reads to tell a frame that waited for the display from one the event loop was late to start
+/// ([`crate::frame_log`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Arrival {
+    /// The instant the image came.
+    pub(crate) at: Instant,
+    /// How long the worker waited for it once it had asked.
+    pub(crate) waited: Duration,
+    /// How long showing the frame drawn before it took.
+    pub(crate) showing: Duration,
+}
+
+/// When each frame is due: one interval after the one before it, or now when that has already
+/// passed. A frame that ran long is not made up for by a burst of short ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Pace {
+    interval: Duration,
+    due: Instant,
+}
+
+impl Pace {
+    /// Frames `interval` apart, counted from `now`.
+    pub(crate) fn every(interval: Duration, now: Instant) -> Pace {
+        Pace { interval, due: now }
+    }
+
+    /// When the frame asked for at `now` is due.
+    fn next(&mut self, now: Instant) -> Instant {
+        self.due = (self.due + self.interval).max(now);
+        self.due
+    }
+}
+
+/// Wait on this thread until `due`: sleep through most of what is left, a share at a time, and
+/// watch the clock for the last of it ([`SLEEP_SHARE`], [`WATCHED`]).
+fn wait_until(due: Instant) {
+    while let Some(left) = due.checked_duration_since(Instant::now()) {
+        if left > WATCHED {
+            thread::sleep(left.mul_f64(SLEEP_SHARE));
+        } else {
+            std::hint::spin_loop();
+        }
+    }
+}
+
+/// An image that has come, on its way from the worker to the event loop, with the surface it came
+/// from held for as long as the image is.
+///
+/// An image has to be let go of before its surface is: wgpu looks the surface up as it drops a
+/// surface texture, and panics when it is gone (wgpu 29.0.4 `SurfaceTexture::drop`). One that came
+/// as the app was closing is never taken, and waits here until the presenter is dropped, by when
+/// the app has let go of the surface. The fields are dropped in the order they are written in, so
+/// the image goes first and the surface it holds after it.
+struct Came<S: Swapchain> {
+    image: S::Acquired,
+    arrival: Arrival,
+    _chain: Arc<S>,
+}
+
 /// What the event loop asks the worker to do, in order.
 enum Job<F> {
-    Acquire,
+    /// Ask for the next image, no sooner than the instant the frame is due.
+    Acquire(Option<Instant>),
     Present(F),
     Stop,
 }
@@ -159,10 +251,14 @@ impl<W: Fn()> Drop for Leaving<W> {
 /// must not hold up the app's exit.
 pub(crate) struct Presenter<S: Swapchain> {
     jobs: Sender<Job<S::Frame>>,
-    acquired: Receiver<S::Acquired>,
+    acquired: Receiver<Came<S>>,
     done: Receiver<()>,
     /// Whether an image has been asked for and not yet taken.
     asked: bool,
+    /// How the image last taken came ([`Presenter::arrival`]).
+    arrival: Option<Arrival>,
+    /// When each frame is due; `None` asks for every image at once.
+    pace: Option<Pace>,
     /// When the next image is asked for, while a window that cannot be shown holds asking back.
     held_until: Option<Instant>,
 }
@@ -170,31 +266,46 @@ pub(crate) struct Presenter<S: Swapchain> {
 impl<S: Swapchain> Presenter<S> {
     /// Start the worker on `chain`. `wake` is called on the worker each time an image asked for has
     /// come, to have the event loop take it ([`Presenter::take`]), and once more as the worker ends.
-    pub(crate) fn start(chain: Arc<S>, wake: impl Fn() + Send + 'static) -> std::io::Result<Presenter<S>> {
+    /// With a `pace`, an image is asked for only once its frame is due.
+    pub(crate) fn start(chain: Arc<S>, pace: Option<Pace>, wake: impl Fn() + Send + 'static) -> std::io::Result<Presenter<S>> {
         let (jobs, inbox) = mpsc::channel::<Job<S::Frame>>();
-        let (outbox, acquired) = mpsc::channel();
+        let (outbox, acquired) = mpsc::channel::<Came<S>>();
         let (done_tx, done) = mpsc::channel();
         thread::Builder::new().name(PRESENT_THREAD.to_string()).spawn(move || {
             let leaving = Leaving { wake, _done: done_tx };
             let outbox = outbox;
             let chain = chain;
+            let mut showing = Duration::ZERO;
             for job in inbox {
                 match job {
-                    Job::Acquire => {
-                        if outbox.send(chain.acquire()).is_err() {
+                    Job::Acquire(due) => {
+                        if let Some(due) = due {
+                            wait_until(due);
+                        }
+                        let asked = Instant::now();
+                        let image = chain.acquire();
+                        let at = Instant::now();
+                        let arrival = Arrival { at, waited: at.duration_since(asked), showing };
+                        if outbox.send(Came { image, arrival, _chain: chain.clone() }).is_err() {
                             return;
                         }
+                        showing = Duration::ZERO;
                         (leaving.wake)();
                     }
-                    Job::Present(frame) => chain.present(frame),
+                    Job::Present(frame) => {
+                        let began = Instant::now();
+                        chain.present(frame);
+                        showing = began.elapsed();
+                    }
                     Job::Stop => return,
                 }
             }
         })?;
-        Ok(Presenter { jobs, acquired, done, asked: false, held_until: None })
+        Ok(Presenter { jobs, acquired, done, asked: false, arrival: None, pace, held_until: None })
     }
 
-    /// Ask for the next image, unless one is already asked for and not taken. Returns at once.
+    /// Ask for the next image, unless one is already asked for and not taken: the worker asks the
+    /// surface once the frame is due. Returns at once.
     ///
     /// # Panics
     ///
@@ -204,7 +315,8 @@ impl<S: Swapchain> Presenter<S> {
         if self.asked {
             return;
         }
-        if self.jobs.send(Job::Acquire).is_err() {
+        let due = self.pace.as_mut().map(|pace| pace.next(Instant::now()));
+        if self.jobs.send(Job::Acquire(due)).is_err() {
             panic!("the {PRESENT_THREAD} thread stopped");
         }
         self.asked = true;
@@ -227,13 +339,20 @@ impl<S: Swapchain> Presenter<S> {
             return None;
         }
         match self.acquired.try_recv() {
-            Ok(acquired) => {
+            Ok(Came { image, arrival, .. }) => {
                 self.asked = false;
-                Some(acquired)
+                self.arrival = Some(arrival);
+                Some(image)
             }
             Err(TryRecvError::Empty) => None,
             Err(TryRecvError::Disconnected) => panic!("the {PRESENT_THREAD} thread stopped"),
         }
+    }
+
+    /// How the image last taken came: when, and what the worker spent on the way to it. `None`
+    /// until the first image has been taken.
+    pub(crate) fn arrival(&self) -> Option<Arrival> {
+        self.arrival
     }
 
     /// What a frame does with `answer`, the one it took: the image to draw into, or a surface to
@@ -345,7 +464,7 @@ mod tests {
         let (shown_tx, shown) = mpsc::channel();
         let (wake, woken) = mpsc::channel();
         let display = Arc::new(HeldDisplay { vblanks: Mutex::new(vblanks), handed: Mutex::new(0), shown: shown_tx });
-        let presenter = Presenter::start(display.clone(), move || {
+        let presenter = Presenter::start(display.clone(), None, move || {
             wake.send(()).ok();
         })
         .expect("the worker starts");
@@ -471,7 +590,7 @@ mod tests {
     #[test]
     fn a_worker_that_panics_wakes_the_event_loop_and_fails_it() {
         let (wake, woken) = mpsc::channel();
-        let mut presenter = Presenter::start(Arc::new(BrokenDisplay), move || {
+        let mut presenter = Presenter::start(Arc::new(BrokenDisplay), None, move || {
             wake.send(()).ok();
         })
         .expect("the worker starts");
@@ -534,7 +653,7 @@ mod tests {
     fn a_window_that_cannot_be_shown_is_asked_once_a_hidden_frame_and_never_reconfigured() {
         let display = Arc::new(HiddenDisplay::default());
         let (wake, woken) = mpsc::channel();
-        let mut presenter = Presenter::start(display.clone(), move || {
+        let mut presenter = Presenter::start(display.clone(), None, move || {
             wake.send(()).ok();
         })
         .expect("the worker starts");
@@ -572,7 +691,7 @@ mod tests {
     fn a_window_shown_again_is_asked_at_once() {
         let display = Arc::new(HiddenDisplay::default());
         let (wake, woken) = mpsc::channel();
-        let mut presenter = Presenter::start(display.clone(), move || {
+        let mut presenter = Presenter::start(display.clone(), None, move || {
             wake.send(()).ok();
         })
         .expect("the worker starts");
@@ -592,6 +711,138 @@ mod tests {
         assert_eq!(presenter.settle(answer, Instant::now()), Settled::Held);
         presenter.request();
         assert!(presenter.held_until().is_none(), "a request left asking held back");
+    }
+
+    /// A surface whose images say, as each is let go of, whether the surface was still there.
+    struct WatchedDisplay {
+        open: Arc<std::sync::atomic::AtomicBool>,
+        let_go: Sender<bool>,
+    }
+
+    impl Drop for WatchedDisplay {
+        fn drop(&mut self) {
+            self.open.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    /// An image of a [`WatchedDisplay`].
+    struct WatchedImage {
+        open: Arc<std::sync::atomic::AtomicBool>,
+        let_go: Sender<bool>,
+    }
+
+    impl Drop for WatchedImage {
+        fn drop(&mut self) {
+            self.let_go.send(self.open.load(std::sync::atomic::Ordering::SeqCst)).ok();
+        }
+    }
+
+    impl Swapchain for WatchedDisplay {
+        type Acquired = WatchedImage;
+        type Frame = WatchedImage;
+
+        fn acquire(&self) -> WatchedImage {
+            WatchedImage { open: self.open.clone(), let_go: self.let_go.clone() }
+        }
+
+        fn present(&self, _: WatchedImage) {}
+
+        fn image(acquired: WatchedImage) -> Result<WatchedImage, NoImage> {
+            Ok(acquired)
+        }
+    }
+
+    /// An image that came as the app was closing is never taken. It is still let go of before its
+    /// surface is, whatever order the app lets go of the surface and the presenter in: wgpu panics
+    /// on a surface texture dropped after its surface, which is what closing the app did.
+    #[test]
+    fn an_image_never_taken_is_let_go_of_before_its_surface() {
+        let (let_go, was_open) = mpsc::channel();
+        let (wake, woken) = mpsc::channel();
+        let display = Arc::new(WatchedDisplay { open: Arc::new(std::sync::atomic::AtomicBool::new(true)), let_go });
+        let mut presenter = Presenter::start(display.clone(), None, move || {
+            wake.send(()).ok();
+        })
+        .expect("the worker starts");
+        presenter.request();
+        woken.recv_timeout(PATIENCE).expect("the event loop was woken for the image");
+        presenter.stop(PATIENCE);
+        drop(display);
+        drop(presenter);
+        assert!(was_open.recv_timeout(PATIENCE).expect("the image was let go of"), "the surface was gone before the image it handed out");
+    }
+
+    /// Frames are due an interval apart, and one asked for late is due at once, with the one after
+    /// it an interval on from then: a frame that ran long is not made up for by a burst.
+    #[test]
+    fn a_frame_is_due_an_interval_after_the_one_before_or_at_once_when_that_has_passed() {
+        let began = Instant::now();
+        let mut pace = Pace::every(PACED_INTERVAL, began);
+        assert_eq!(pace.next(began), began + PACED_INTERVAL);
+        assert_eq!(pace.next(began + PACED_INTERVAL / 2), began + PACED_INTERVAL * 2, "a frame asked for early was not held to its turn");
+        let late = began + PACED_INTERVAL * 10;
+        assert_eq!(pace.next(late), late, "a frame asked for late was held back");
+        assert_eq!(pace.next(late), late + PACED_INTERVAL, "the frame after a late one came in a burst");
+    }
+
+    /// A surface with an image always free: every ask is answered at once, and noted with the
+    /// instant it came.
+    #[derive(Default)]
+    struct ReadyDisplay {
+        asked_at: Mutex<Vec<Instant>>,
+    }
+
+    impl Swapchain for ReadyDisplay {
+        type Acquired = u32;
+        type Frame = u32;
+
+        fn acquire(&self) -> u32 {
+            let mut asked_at = self.asked_at.lock().expect("the display's lock");
+            asked_at.push(Instant::now());
+            asked_at.len() as u32
+        }
+
+        fn present(&self, _: u32) {}
+
+        fn image(acquired: u32) -> Result<u32, NoImage> {
+            Ok(acquired)
+        }
+    }
+
+    /// How far apart the frames of the paced tests are due, and how many the worker test draws.
+    const PACED_INTERVAL: Duration = Duration::from_millis(4);
+    const PACED_FRAMES: u32 = 5;
+
+    /// A surface that could hand out an image at once is still asked for one only when its frame is
+    /// due: the worker, not the display, spaces the frames. The event loop's side is to take each
+    /// image, give it back and ask for the next, as fast as it is woken.
+    #[test]
+    fn a_paced_presenter_asks_for_an_image_no_sooner_than_its_frame_is_due() {
+        let display = Arc::new(ReadyDisplay::default());
+        let (wake, woken) = mpsc::channel();
+        let began = Instant::now();
+        let mut presenter = Presenter::start(display.clone(), Some(Pace::every(PACED_INTERVAL, began)), move || {
+            wake.send(()).ok();
+        })
+        .expect("the worker starts");
+        assert!(presenter.arrival().is_none(), "an image had come before any was asked for");
+        for _ in 0..PACED_FRAMES {
+            presenter.request();
+            let image = loop {
+                woken.recv_timeout(PATIENCE).expect("the event loop was woken");
+                if let Some(image) = presenter.take() {
+                    break image;
+                }
+            };
+            let arrival = presenter.arrival().expect("the image taken says how it came");
+            assert!(arrival.at >= began && arrival.at <= Instant::now(), "the image came at an instant outside the test");
+            presenter.present(image);
+        }
+        let asked_at = display.asked_at.lock().expect("the display's lock").clone();
+        assert_eq!(asked_at.len(), PACED_FRAMES as usize);
+        for (frame, asked) in (1..).zip(&asked_at) {
+            assert!(*asked >= began + PACED_INTERVAL * frame, "frame {frame} was asked for {:?} in, before it was due", *asked - began);
+        }
     }
 
     /// wgpu's answers sorted the way wgpu says to handle them: a hidden window and a display that

@@ -29,7 +29,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use batch::{Batch, BatchKind, ColoredInstance, DistanceFieldInstance, DrawList, TexturedInstance, scissor_rect, whole_image};
-use present::{Presenter, Settled};
+use present::{Pace, Presenter, Settled};
 use rbms_render::{
     BlendFactor, BlendMode, Color, DISTANCE_FIELD_EDGE, DISTANCE_FIELD_SMOOTHING, DistanceFieldParams, QuadParams, Rect, Renderer, TexelRect, TextureFilter,
     TextureId,
@@ -234,6 +234,12 @@ const INITIAL_DISTANCE_FIELD_CAPACITY: usize = 1024;
 /// Instances the buffers are sized for before they have to grow.
 const INITIAL_INSTANCE_CAPACITY: usize = 8192;
 
+/// How many frames the surface may hold that have been drawn and not yet shown, which on Metal is
+/// one less than the images it hands out: three images. Fewer starves the frame loop: with two, a
+/// 120 Hz display gave 77 images a second where three gave 112 or more
+/// (`docs/reference/frame-pacing.md`).
+const SURFACE_FRAME_LATENCY: u32 = 2;
+
 /// Bytes the uniform holding the size of the space a frame is drawn in takes: one `vec4<f32>`.
 const SCREEN_UNIFORM_BYTES: u64 = 16;
 
@@ -255,12 +261,17 @@ enum Target {
     /// on the presenter's thread ([`present`]); `acquired` is the one the next frame is drawn into,
     /// once the event loop has taken it, and `reconfigure` is whether the surface is to be
     /// reconfigured as soon as the image being asked for has come ([`Gpu::resize`]).
+    ///
+    /// The fields are dropped in the order they are written in, and an image has to be let go of
+    /// before its surface is (wgpu panics otherwise): the image in hand first, then the presenter
+    /// with whatever it was handed and never took, then the surface, and the window last. The
+    /// presenter is kept behind a pointer so a target with no window is not sized for one.
     Window {
-        window: Arc<Window>,
+        acquired: Option<wgpu::CurrentSurfaceTexture>,
+        presenter: Box<Presenter<wgpu::Surface<'static>>>,
         surface: Arc<wgpu::Surface<'static>>,
         config: wgpu::SurfaceConfiguration,
-        presenter: Presenter<wgpu::Surface<'static>>,
-        acquired: Option<wgpu::CurrentSurfaceTexture>,
+        window: Arc<Window>,
         reconfigure: bool,
     },
     /// A texture nothing shows, read back by [`Gpu::capture`].
@@ -476,19 +487,19 @@ impl Gpu {
             format: formats.surface,
             width: size.width.max(1),
             height: size.height.max(1),
-            present_mode: wgpu::PresentMode::AutoVsync,
+            present_mode: wgpu::PresentMode::AutoNoVsync,
             alpha_mode: caps.alpha_modes[0],
             view_formats: if formats.render == formats.surface { vec![] } else { vec![formats.render] },
-            desired_maximum_frame_latency: 2,
+            desired_maximum_frame_latency: SURFACE_FRAME_LATENCY,
         };
         surface.configure(&device, &config);
-        let mut presenter = Presenter::start(surface.clone(), wake)?;
+        let mut presenter = Presenter::start(surface.clone(), Some(Pace::every(present::FRAME_INTERVAL, Instant::now())), wake)?;
         presenter.request();
         Ok(Gpu::assemble(
             device,
             queue,
             formats.render,
-            Target::Window { window, surface, config, presenter, acquired: None, reconfigure: false },
+            Target::Window { window, surface, config, presenter: Box::new(presenter), acquired: None, reconfigure: false },
             shape,
             letterbox,
         ))
@@ -795,6 +806,16 @@ impl Gpu {
             }
             #[cfg(test)]
             Target::Offscreen { .. } => true,
+        }
+    }
+
+    /// How the image the frame in progress is drawn into came ([`present::Arrival`]); `None` before
+    /// the first image and for a target with no window.
+    pub(crate) fn arrival(&self) -> Option<present::Arrival> {
+        match &self.target {
+            Target::Window { presenter, .. } => presenter.arrival(),
+            #[cfg(test)]
+            Target::Offscreen { .. } => None,
         }
     }
 
