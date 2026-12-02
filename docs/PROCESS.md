@@ -12,7 +12,7 @@
 
 ## 상태 (2026-12-02)
 
-- 클라이언트 v1.0.0 이 draft 다(2026-12-02, release run 46816485125, 버전 커밋 `6caa752`). 게시는 사용자. `v0.1.13` 은 게시돼 Latest 다(`gh release list`, 2026-12-02 확인). Cargo 버전 1.0.0.
+- 클라이언트 v1.0.0 이 게시돼 Latest 다(2026-12-02, release run 46816485125, 버전 커밋 `6caa752`, `gh release list` 로 확인). Cargo 버전 1.0.0.
 
 - 2026-12-02 프레임 끊김 진단과 성능 최적화. 사용자 요청 원문: "성능개선을 진행할거야 플레이하다 자꾸90프레임으로 떨어져서 끊기는 느낌이 멈추질않아 실제로 debug모드 켜서 녹화해봐도 90프레임으로 떨어지는거 확인했고. 목표는 항시 360fps 를 유지하는거야 모든 성능상 문제를 점검하고 최적화를진행해". 추가 지시(같은 날): "360fps의 목표는 UHD기준", "수직동기 기능 없애", "360은 목표프레임이지 이 이상나와도 상관없어", "곡은 nps 30 평균으로 가진곡 + (default 의) wide스킨으로 확인", "우회는 금지야 근본적으로 원인을 찾고 수정", workflow 는 필요할 때 메인이 모델을 골라 쓰되 subagent 는 쓰지 않음. 진행 방식: 메인 단독(측정 위주라 workflow 를 쓰지 않음). 측정 기록은 [reference/frame-pacing.md](reference/frame-pacing.md).
   - [x] F1. 프레임 루프·표시 경로 조사(수직동기 `AutoVsync`, 표시 스레드, 이미지 3장)
@@ -29,7 +29,7 @@
   - 사용자 지시(2026-12-02): "그럼 이대로 마무리해 release + draft까지 다 잘 해놔 이제 버전은 1.0.0에서 시작하면 될것같아", "README.md 도 잘 갱신해두는거 잊지말고"
   - [x] F11. README(창·프레임률, 알림 배너, `RBMS_FRAME_LOG`)와 릴리스 노트 초안([history/2026-12-02-release-notes-v1.0.0-draft.md](history/2026-12-02-release-notes-v1.0.0-draft.md))
   - [x] F12. v1.0.0 draft: ci run 46814292618(3 OS 통과)·`signing-check` run 46814317166 확인 뒤 메인이 `gh workflow run release.yml --ref dev -f bump=major` 실행(run 46816485125, 네 잡 success, 버전 커밋 `6caa752`, 태그 `v1.0.0`). 내려받아 점검(SHA-256, 공증 티켓, Gatekeeper, 서명, `x86_64 arm64`, 버전 1.0.0, Game Mode 키), 노트를 한글로 교체. 이력 [ci-release.md](ci-release.md) 2.3절
-  - [ ] F13. 사용자: v1.0.0 draft 확인 뒤 게시
+  - [x] F13. v1.0.0 게시됨(2026-12-02 05:57 UTC 에 `gh release view` 로 `isDraft` false·Latest 확인. 메인은 draft 까지만 만들었다). 마지막 문서 푸시 `364d4ff` 의 ci 3 OS 통과
   - 측정 요지(사용자 조건: 4K 120Hz, 기본 스킨 wide, 평균 밀도 30 곡, 앱 번들): 수직동기 평균 111.8fps·가장 나쁜 0.5초 68fps·두 주기 표시 20.4% → 수직동기 끔 115~189fps·90~108fps·2.1~10.9%. 원인은 이미지 3장이 수직동기에서 3~4주기씩 묶이는 것(4주기면 90fps). macOS 는 120Hz 에서 약 240fps 가 상한이라 360 은 화면에 내는 프레임으로는 나오지 않는다. 표시가 합성 경유 상태에 머무는 실행(115fps, 10.9%)의 조건은 확인하지 못했다
 
 ## 상태 (2026-12-01)

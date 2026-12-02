@@ -4,7 +4,7 @@
 
 복기 신뢰도: 2026-11-19 세션은 한 번 요약(compact)을 거쳤고, 도중에 세션 임시 폴더가 사라졌으며, 테스트 웨이브 첫 실행이 5시간 사용량 한도로 끊겼다. 결정·사용자 원문·커밋·CI run 번호는 대화와 `git log`·`gh run` 으로 확인한 값이다. 구현·테스트·수리 단위의 보고 원문은 `docs/history/2026-11-19-feature-upgrade-unit-reports/` 에 있다. 사실이 의심되면 이 문서보다 코드와 `git log` 를 믿는다.
 
-> 2026-12-02 덧붙임(이 문서의 나머지는 2026-11-19 의 것이다): `v0.1.13` 은 게시됐고, 2026-12-02 에 수직동기 제거·프레임 간격 조절·내장 글자 최적화를 하고 **v1.0.0 draft** 를 만들었다(Cargo 버전 1.0.0, 릴리스는 이제 `bump=patch` 면 1.0.1). 상태와 체크리스트는 [PROCESS.md](PROCESS.md) 의 "상태 (2026-12-02)", 측정은 [reference/frame-pacing.md](reference/frame-pacing.md), 결정은 [acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md](acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md). 성능·화면 측정은 사용자의 조건(4K 120Hz 주 모니터, 기본 스킨 `Lane Width = Wide`, 평균 밀도 30 곡)으로 한다.
+> 2026-12-02 덧붙임(이 문서의 나머지는 2026-11-19 의 것이다): `v0.1.13` 은 게시됐고, 2026-12-02 에 수직동기 제거·프레임 간격 조절·내장 글자 최적화를 하고 **v1.0.0** 을 냈다(draft 를 만든 뒤 게시됨, Latest. Cargo 버전 1.0.0, 릴리스는 이제 `bump=patch` 면 1.0.1). 상태와 체크리스트는 [PROCESS.md](PROCESS.md) 의 "상태 (2026-12-02)", 측정은 [reference/frame-pacing.md](reference/frame-pacing.md), 결정은 [acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md](acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md). 성능·화면 측정은 사용자의 조건(4K 120Hz 주 모니터, 기본 스킨 `Lane Width = Wide`, 평균 밀도 30 곡)으로 한다.
 
 ## 1. 프로젝트 한 줄 정의
 
