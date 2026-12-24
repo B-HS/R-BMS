@@ -17,9 +17,9 @@ use crate::{App, Config, LaunchOptions};
 const CAPTURE_DIR_ENV: &str = "RBMS_SKIN_CAPTURE_DIR";
 
 /// The two sizes the editor is captured at: the one it is laid out for, and a full HD window.
-const CAPTURE_SIZES: [(u32, u32); 2] = [(CW, CH), (1920, 1080)];
+pub(super) const CAPTURE_SIZES: [(u32, u32); 2] = [(CW, CH), (1920, 1080)];
 
-fn app(tag: &str) -> App {
+pub(super) fn app(tag: &str) -> App {
     rbms_render::font::use_embedded_fonts_only();
     let dir = std::env::temp_dir().join(format!("rbms-keyconfig-stage-tests-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -30,24 +30,24 @@ fn app(tag: &str) -> App {
     app
 }
 
-fn press(app: &mut App, state: &mut KeyConfigState, code: KeyCode) -> Transition {
+pub(super) fn press(app: &mut App, state: &mut KeyConfigState, code: KeyCode) -> Transition {
     let key = KeyInput { code, pressed: true, released: false, text: None };
     state.handle_key(&mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 }, key)
 }
 
-fn release(app: &mut App, state: &mut KeyConfigState, code: KeyCode) -> Transition {
+pub(super) fn release(app: &mut App, state: &mut KeyConfigState, code: KeyCode) -> Transition {
     let key = KeyInput { code, pressed: false, released: true, text: None };
     state.handle_key(&mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 }, key)
 }
 
 /// A key pressed and let go, as a person types one.
-fn tap(app: &mut App, state: &mut KeyConfigState, code: KeyCode) {
+pub(super) fn tap(app: &mut App, state: &mut KeyConfigState, code: KeyCode) {
     press(app, state, code);
     release(app, state, code);
 }
 
 /// An editor with its cursor on the keyboard cell of `target`.
-fn on(app: &App, target: Bindable) -> KeyConfigState {
+pub(super) fn on(app: &App, target: Bindable) -> KeyConfigState {
     let sel =
         lines(app.shared.kc_edit_mode).iter().position(|line| matches!(line, Line::Bind { target: bound, .. } if *bound == target)).expect("the row is listed");
     KeyConfigState { sel, ..KeyConfigState::new() }
@@ -60,13 +60,13 @@ fn rebind(app: &mut App, state: &mut KeyConfigState, code: KeyCode) {
     assert!(!state.capturing, "the capture stayed armed after a key");
 }
 
-fn key_of(app: &App, target: Bindable) -> Option<KeyCode> {
+pub(super) fn key_of(app: &App, target: Bindable) -> Option<KeyCode> {
     app.shared.keyconfig.bound_keys(app.shared.kc_edit_mode).into_iter().find(|(bound, _)| *bound == target).and_then(|(_, key)| key).and_then(KeyBind::single)
 }
 
 /// Draw the editor at `size`, save the frame as `name` when a capture folder was asked for, and
 /// answer the frame.
-fn drawn(app: &mut App, state: &mut KeyConfigState, name: &str, size: (u32, u32)) -> HeadlessCanvas {
+pub(super) fn drawn(app: &mut App, state: &mut KeyConfigState, name: &str, size: (u32, u32)) -> HeadlessCanvas {
     let mut pixels = HeadlessCanvas::new(size.0, size.1);
     state.draw(&mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 }, &mut Canvas::Headless(&mut pixels));
     if let Some(folder) = std::env::var_os(CAPTURE_DIR_ENV) {

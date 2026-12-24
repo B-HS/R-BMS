@@ -671,6 +671,15 @@ enum Hot {
     PlayMenuRow(usize),
     /// A tab of the play menu's strip of modes, by its place on the strip.
     PlayMenuMode(usize),
+    /// A cell of the key editor's table: the line, by its place in the whole table, and whether it is
+    /// the controller's cell of it.
+    KeyConfigCell {
+        line: usize,
+        pad: bool,
+    },
+    /// A lane of the key editor's picture, and a key of its keyboard that does something.
+    KeyConfigLane(usize),
+    KeyConfigKey(KeyCode),
     /// A row of the practice panel, by its place in the panel.
     PracticeRow(usize),
     RankingRow(usize),

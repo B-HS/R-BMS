@@ -46,6 +46,13 @@ rbms_model::translations! {
         RestoreArmedValue => ("ENTER AGAIN", "ENTER 한 번 더", "もう一度ENTER"),
         Capturing => ("PRESS...", "누르세요...", "押してください..."),
         AnyDevice => ("ANY", "모두", "すべて"),
+        ScratchShort => ("SCR"),
+        AlsoOnTheKey => ("ALSO ON THIS KEY", "같은 키의 다른 동작", "同じキーの他の操作"),
+        PictureHint => (
+            "CLICK A LANE OR A KEY, OR PRESS A KEY, TO GO TO WHAT IT IS BOUND TO",
+            "레인이나 키를 클릭하거나 키보드의 키를 누르면 그 키에 지정된 항목으로 이동합니다",
+            "レーンやキーをクリックするか、キーボードのキーを押すと、割り当てられた項目に移動します",
+        ),
     }
 }
 

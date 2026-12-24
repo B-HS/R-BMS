@@ -14,31 +14,51 @@
 //! two keys held together: the first held while the second goes down
 //! ([`crate::keyconfig::ChordCapture`]). The controller's cell takes elements the same way.
 //!
+//! Beside the table is a picture of the same bindings ([`picture`]): the lanes of the mode and a
+//! keyboard, each key in the colour of the lane it plays. A press of the mouse on a line, a lane or a
+//! key moves the cursor to what it stands for, and on the cell the cursor is on already it asks for a
+//! new binding. A key that is none of the editor's own moves the cursor to what that key does.
+//!
 //! The editor's own keys are fixed: they are what binds every other.
 #![allow(clippy::wildcard_imports)]
 
 #[cfg(test)]
 mod chord_tests;
+mod picture;
+#[cfg(test)]
+mod picture_tests;
 mod table;
 #[cfg(test)]
 mod tests;
 
 use crate::gamepad::{AnalogMode, PadBinding};
 use crate::keyconfig::{Bindable, Captured, ChordCapture, Clash, KeyBind, KeyConfig};
-use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition};
+use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition, is_left_press};
 use crate::text::menus::key_editor::{KeyEditorNoticeText, KeyEditorText};
 use crate::*;
 use rbms_model::translations::Catalog;
-use rbms_render::fit_text;
 use rbms_render::text::language;
+use rbms_render::{fit_text, text_width};
 use table::{Bindings, Line, lines};
+use winit::event::MouseButton;
 
-/// The editor's panel: how wide it is, and where its columns end. A value is set against the right
-/// edge of its column.
-const PANEL_W: f32 = 1080.0;
-const KEYBOARD_RIGHT: f32 = 760.0;
-const COLUMN_W: f32 = 300.0;
-const CELL_PAD: f32 = 16.0;
+/// The editor's own margin, and how wide the title and the lines under it may run.
+const PANEL_X: f32 = 28.0;
+const PANEL_W: f32 = 1224.0;
+
+/// The table: how wide it is, where its keyboard column ends and how wide its two columns of cells
+/// are. A value is set against the right edge of its column.
+const TABLE_W: f32 = 464.0;
+const KEYBOARD_RIGHT: f32 = 352.0;
+const KEYBOARD_W: f32 = 124.0;
+const PAD_W: f32 = TABLE_W - KEYBOARD_RIGHT;
+const CELL_PAD: f32 = 10.0;
+
+/// The most of a line a value may take on a row that is stepped or pressed rather than bound.
+const WORDS_VALUE_SHARE: f32 = 0.6;
+
+/// The strip of colour at the left of a lane's line, which is the lane's in the picture.
+const LANE_STRIP_W: f32 = 5.0;
 
 /// Where the title, the two hint lines and the column headings stand.
 const TITLE_Y: f32 = 24.0;
@@ -171,6 +191,39 @@ impl KeyConfigState {
             Some(_) => {}
             None if !forward => self.sel = 0,
             None => {}
+        }
+    }
+
+    /// Put the cursor on the line of `target`, in the column it is in.
+    fn go_to(&mut self, shared: &AppShared, target: Bindable) {
+        let found = lines(shared.kc_edit_mode).iter().position(|line| matches!(line, Line::Bind { target: bound, .. } if *bound == target));
+        self.sel = found.unwrap_or(self.sel);
+    }
+
+    /// Put the cursor on what the key `code` does: the next of them, when the cursor is on one of
+    /// the things it does already, so that pressing it again goes through them all. A key that does
+    /// nothing leaves the cursor where it is.
+    fn go_to_the_key(&mut self, shared: &AppShared, code: KeyCode) {
+        let bound = Bindings::read(&shared.keyconfig, shared.kc_edit_mode);
+        let does = picture::on_the_key(&bound, code);
+        let own = self.focused_target(shared).and_then(|target| does.iter().position(|bound| *bound == target));
+        let next = own.map_or(0, |at| (at + 1) % does.len());
+        if let Some(target) = does.get(next) {
+            self.column = Column::Keyboard;
+            self.go_to(shared, *target);
+        }
+    }
+
+    /// Do what Enter does on the line under the cursor. `armed` is whether the row that puts
+    /// everything back was asked once already.
+    fn press_focused(&mut self, shared: &mut AppShared, armed: bool) {
+        if self.focused(shared) != Some(Line::RestoreAll) {
+            self.enter(shared);
+        } else if armed {
+            shared.keyconfig.restore_everything();
+            self.notice = Notice::Restored;
+        } else {
+            self.notice = Notice::RestoreArmed;
         }
     }
 
@@ -511,16 +564,48 @@ impl StageHandler for KeyConfigState {
             KeyCode::Tab => self.cycle_edit_mode(ctx.shared, STEP_FORWARD),
             KeyCode::Delete => self.clear(ctx.shared),
             KeyCode::Backspace => self.restore(ctx.shared),
-            KeyCode::Enter | KeyCode::NumpadEnter if self.focused(ctx.shared) == Some(Line::RestoreAll) => {
-                if armed {
-                    ctx.shared.keyconfig.restore_everything();
-                    self.notice = Notice::Restored;
-                } else {
-                    self.notice = Notice::RestoreArmed;
+            KeyCode::Enter | KeyCode::NumpadEnter => self.press_focused(ctx.shared, armed),
+            code => self.go_to_the_key(ctx.shared, code),
+        }
+        Transition::Stay
+    }
+
+    /// A press of the left button moves the cursor to the cell, the lane or the key under it, and on
+    /// the cell the cursor is on already does what Enter does. While a cell waits for its binding a
+    /// press calls that off, as Escape does, and does nothing more.
+    fn handle_mouse(&mut self, ctx: &mut FrameCtx<'_>, at: (f32, f32), button: MouseButton, pressed: bool) -> Transition {
+        if !is_left_press(button, pressed) {
+            return Transition::Stay;
+        }
+        let armed = std::mem::take(&mut self.notice) == Notice::RestoreArmed;
+        if std::mem::take(&mut self.capturing) {
+            return Transition::Stay;
+        }
+        match ctx.shared.hit_test(at) {
+            Some(Hot::KeyConfigCell { line, pad }) => {
+                let column = if pad { Column::Pad } else { Column::Keyboard };
+                let binds = matches!(lines(ctx.shared.kc_edit_mode).get(line), Some(Line::Bind { .. }));
+                let was_there = self.sel == line && (self.column == column || !binds);
+                self.sel = line;
+                if binds {
+                    self.column = column;
+                }
+                if was_there {
+                    self.press_focused(ctx.shared, armed);
                 }
             }
-            KeyCode::Enter | KeyCode::NumpadEnter => self.enter(ctx.shared),
+            Some(Hot::KeyConfigLane(lane)) => self.go_to(ctx.shared, Bindable::Lane(lane)),
+            Some(Hot::KeyConfigKey(code)) => self.go_to_the_key(ctx.shared, code),
             _ => {}
+        }
+        Transition::Stay
+    }
+
+    /// The wheel moves the cursor, which the table scrolls to keep on show.
+    fn handle_scroll(&mut self, ctx: &mut FrameCtx<'_>, lines: f32) -> Transition {
+        if !self.capturing && lines != 0.0 && lines.is_finite() {
+            self.notice = Notice::None;
+            self.move_cursor(ctx.shared, if lines > 0.0 { STEP_BACK } else { STEP_FORWARD });
         }
         Transition::Stay
     }
@@ -537,11 +622,11 @@ impl StageHandler for KeyConfigState {
         canvas.clear(th.bg);
         let keys: &KeyConfig = &ctx.shared.keyconfig;
         let bound = Bindings::read(keys, edit_mode);
-        let x0 = (CW as f32 - PANEL_W) * 0.5;
+        let x0 = PANEL_X;
         let keyboard_right = x0 + KEYBOARD_RIGHT;
-        let pad_right = x0 + PANEL_W;
+        let pad_right = x0 + TABLE_W;
         draw_text(canvas, x0, TITLE_Y, TITLE_SCALE, th.text, KeyEditorText::Title.get(language()));
-        draw_text_right(canvas, pad_right, TITLE_Y + HEADING_TEXT_Y, ROW_SCALE, th.accent, mode_short(edit_mode));
+        draw_text_right(canvas, x0 + PANEL_W, TITLE_Y + HEADING_TEXT_Y, ROW_SCALE, th.accent, mode_short(edit_mode));
         let chord = self.focused_target(ctx.shared).is_some_and(Bindable::takes_a_chord);
         let (hint, hint_col) = match (self.capturing, self.column, chord) {
             (true, Column::Keyboard, false) => (KeyEditorText::CaptureKeyHint, th.accent),
@@ -560,23 +645,31 @@ impl StageHandler for KeyConfigState {
 
         let rows = lines(edit_mode);
         let start = self.first_visible(rows.len());
+        let mut pressed_at = Vec::with_capacity(VISIBLE_ROWS);
         for (slot, index) in (start..(start + VISIBLE_ROWS).min(rows.len())).enumerate() {
             let y = ROW_TOP + slot as f32 * (ROW_H + ROW_GAP);
+            if rows[index].takes_the_cursor() {
+                pressed_at.push((Rect::new(x0, y, KEYBOARD_RIGHT, ROW_H), Hot::KeyConfigCell { line: index, pad: false }));
+                pressed_at.push((Rect::new(keyboard_right, y, PAD_W, ROW_H), Hot::KeyConfigCell { line: index, pad: true }));
+            }
             let on = index == self.sel;
-            let row_rect = Rect::new(x0, y, PANEL_W, ROW_H);
+            let row_rect = Rect::new(x0, y, TABLE_W, ROW_H);
             let label_col = if on { th.text } else { th.text_dim };
             let value_col = if on { th.accent } else { th.text };
             let label_and_value = |canvas: &mut Canvas<'_>, label: &str, value: &str, right: f32| {
                 canvas.fill_rect(row_rect, if on { th.button } else { th.panel });
-                draw_text(canvas, x0 + CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, label_col, label);
-                draw_text_right(canvas, right - CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, value_col, value);
+                let value_room = (right - x0) * WORDS_VALUE_SHARE;
+                let value = fit_text(value, ROW_SCALE, value_room);
+                let label_room = right - x0 - CELL_PAD * 3.0 - text_width(&value, ROW_SCALE);
+                draw_text(canvas, x0 + CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, label_col, &fit_text(label, ROW_SCALE, label_room));
+                draw_text_right(canvas, right - CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, value_col, &value);
             };
             match rows[index] {
                 Line::Heading(title) => {
                     draw_text(canvas, x0, y + HEADING_TEXT_Y, HEADING_SCALE, th.accent, title);
-                    canvas.fill_rect(Rect::new(x0, y + ROW_H - RULE_THICKNESS, PANEL_W, RULE_THICKNESS), th.divider);
+                    canvas.fill_rect(Rect::new(x0, y + ROW_H - RULE_THICKNESS, TABLE_W, RULE_THICKNESS), th.divider);
                 }
-                Line::Mode => label_and_value(canvas, KeyEditorText::ModeLabel.get(language()), &format!("< {} >", mode_short(edit_mode)), keyboard_right),
+                Line::Mode => label_and_value(canvas, KeyEditorText::ModeLabel.get(language()), &format!("< {} >", mode_short(edit_mode)), pad_right),
                 Line::PadDevice => label_and_value(
                     canvas,
                     KeyEditorText::PadDeviceLabel.get(language()),
@@ -588,25 +681,30 @@ impl StageHandler for KeyConfigState {
                 }
                 Line::RestoreAll => {
                     let value = if self.notice == Notice::RestoreArmed { KeyEditorText::RestoreArmedValue.get(language()) } else { RESTORE_VALUE };
-                    label_and_value(canvas, KeyEditorText::RestoreLabel.get(language()), value, keyboard_right);
+                    label_and_value(canvas, KeyEditorText::RestoreLabel.get(language()), value, pad_right);
                 }
                 Line::Bind { target, pad: takes_a_pad } => {
                     canvas.fill_rect(row_rect, if on { th.panel_hi } else { th.panel });
-                    draw_text(canvas, x0 + CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, label_col, &target.label(edit_mode));
+                    if let Some(color) = picture::color_of(edit_mode, target) {
+                        canvas.fill_rect(Rect::new(x0, y, LANE_STRIP_W, ROW_H), color);
+                    }
+                    let label = fit_text(&target.label(edit_mode), ROW_SCALE, KEYBOARD_RIGHT - KEYBOARD_W - CELL_PAD);
+                    draw_text(canvas, x0 + CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, label_col, &label);
                     let cells = [
-                        (Column::Keyboard, keyboard_right, key_token(bound.key_of(target)), bound.key_clash(target).is_some()),
+                        (Column::Keyboard, keyboard_right, KEYBOARD_W, key_token(bound.key_of(target)), bound.key_clash(target).is_some()),
                         (
                             Column::Pad,
                             pad_right,
+                            PAD_W,
                             if takes_a_pad { pad_token(bound.pad_of(target), bound.pad_chord_of(target)) } else { String::new() },
                             bound.pad_clash(target).is_some(),
                         ),
                     ];
-                    for (column, right, token, clashes) in cells {
+                    for (column, right, width, token, clashes) in cells {
                         let focused = on && column == self.column;
                         let waiting = focused && self.capturing;
                         if focused {
-                            canvas.fill_rect(Rect::new(right - COLUMN_W, y, COLUMN_W, ROW_H), if waiting { th.focus } else { th.button });
+                            canvas.fill_rect(Rect::new(right - width, y, width, ROW_H), if waiting { th.focus } else { th.button });
                         }
                         let (text, color) = if waiting {
                             (KeyEditorText::Capturing.get(language()).to_string(), th.bg)
@@ -617,6 +715,7 @@ impl StageHandler for KeyConfigState {
                         } else {
                             (token, th.text)
                         };
+                        let text = fit_text(&text, ROW_SCALE, width - CELL_PAD * 2.0);
                         draw_text_right(canvas, right - CELL_PAD, y + ROW_TEXT_Y, ROW_SCALE, color, &text);
                     }
                 }
@@ -624,5 +723,8 @@ impl StageHandler for KeyConfigState {
         }
         let counter = format!("{} / {}", self.sel + 1, rows.len());
         draw_text_right(canvas, pad_right, COUNTER_Y, COUNTER_SCALE, th.text_muted, &counter);
+        let focused = self.focused_target(ctx.shared);
+        ctx.shared.hot.extend(pressed_at);
+        picture::draw(ctx.shared, canvas, edit_mode, &bound, focused, self.column);
     }
 }
