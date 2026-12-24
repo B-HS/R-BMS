@@ -69,8 +69,15 @@ const FIGURE_ROOM: f32 = 8.0;
 const LANE_WIDTH_OPTION: &str = "LANE WIDTH";
 
 /// The rows of the settings table the menu lists, group by group in the order it lists them.
-const SPEED_ROWS: [SettingId; 6] =
-    [SettingId::KeepGreenNumber, SettingId::GreenNumber, SettingId::HiSpeed, SettingId::HiSpeedStep, SettingId::FixHiSpeed, SettingId::SpeedFix];
+const SPEED_ROWS: [SettingId; 7] = [
+    SettingId::KeepGreenNumber,
+    SettingId::GreenNumber,
+    SettingId::HiSpeed,
+    SettingId::HiSpeedStep,
+    SettingId::FixHiSpeed,
+    SettingId::SpeedFix,
+    SettingId::SpeedPerChart,
+];
 const LANE_ROWS: [SettingId; 7] = [
     SettingId::EnableCover,
     SettingId::LaneCover,
@@ -80,7 +87,8 @@ const LANE_ROWS: [SettingId; 7] = [
     SettingId::Hidden,
     SettingId::LaneCoverFineStep,
 ];
-const JUDGE_ROWS: [SettingId; 4] = [SettingId::JudgeOffset, SettingId::AutoCal, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom];
+const JUDGE_ROWS: [SettingId; 5] =
+    [SettingId::JudgeOffset, SettingId::AutoCal, SettingId::OffsetPerChart, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom];
 const CHART_ROWS: [SettingId; 17] = [
     SettingId::Random,
     SettingId::LaneOption,
@@ -394,13 +402,13 @@ fn the_list_is_the_tempo_row_and_the_four_groups_under_their_names() {
     assert_eq!(menu.state.focused(), Some(Row::PreviewBpm), "the cursor does not open on the first row");
     let labels: Vec<String> = menu.state.rows.iter().map(|row| menu.line(*row).label).collect();
     assert_eq!(
-        &labels[..9],
-        ["PREVIEW", "PREVIEW BPM", "SPEED", "KEEP GREEN NUMBER", "GREEN NUMBER", "HI-SPEED", "HI-SPEED STEP", "HI-SPEED FIX", "SPEED FIX"]
+        &labels[..10],
+        ["PREVIEW", "PREVIEW BPM", "SPEED", "KEEP GREEN NUMBER", "GREEN NUMBER", "HI-SPEED", "HI-SPEED STEP", "HI-SPEED FIX", "SPEED FIX", "SPEED PER CHART"]
     );
-    assert_eq!(&labels[9..17], ["LANE", "LANE COVER ON", "LANE COVER", "LIFT ON", "LIFT", "HIDDEN+ ON", "HIDDEN+", "COVER FINE STEP"]);
-    assert_eq!(&labels[17..22], ["JUDGE", "JUDGE OFFSET", "AUTO ADJUST", "FAST-SLOW KEYS FROM", "FAST-SLOW SCR FROM"]);
+    assert_eq!(&labels[10..18], ["LANE", "LANE COVER ON", "LANE COVER", "LIFT ON", "LIFT", "HIDDEN+ ON", "HIDDEN+", "COVER FINE STEP"]);
+    assert_eq!(&labels[18..24], ["JUDGE", "JUDGE OFFSET", "AUTO ADJUST", "OFFSET PER CHART", "FAST-SLOW KEYS FROM", "FAST-SLOW SCR FROM"]);
     assert_eq!(
-        &labels[22..],
+        &labels[24..],
         [
             "CHART",
             "RANDOM",
@@ -1072,7 +1080,8 @@ fn the_cursor_steps_over_the_names_of_the_groups_and_stays_on_show() {
     }
     assert_eq!((menu.state.sel, menu.state.top), (1, 0), "a page up from near the top did not land on the first row with its group's name on show");
     menu.key(KeyCode::PageDown);
-    assert_eq!(menu.state.sel, 1 + VISIBLE_ROWS);
+    let a_page_down = (1 + VISIBLE_ROWS..).find(|at| !menu.state.rows[*at].is_heading()).expect("a row follows a page");
+    assert_eq!(menu.state.sel, a_page_down, "a page down onto the name of a group did not go on to its first row");
     for _ in 0..pages {
         menu.key(KeyCode::PageDown);
     }
@@ -1241,6 +1250,7 @@ fn what_the_menu_changed_survives_the_settings_file() {
         SettingId::GreenNumber,
         SettingId::HiSpeedStep,
         SettingId::FixHiSpeed,
+        SettingId::SpeedPerChart,
         SettingId::EnableLift,
         SettingId::Lift,
         SettingId::LaneCover,
@@ -1248,6 +1258,7 @@ fn what_the_menu_changed_survives_the_settings_file() {
         SettingId::Hidden,
         SettingId::JudgeOffset,
         SettingId::AutoCal,
+        SettingId::OffsetPerChart,
         SettingId::FastSlowKeyFrom,
         SettingId::FastSlowScratchFrom,
         SettingId::Random,
@@ -1495,4 +1506,16 @@ fn the_grade_gauge_rows_can_be_captured() {
     (0..2).for_each(|_| drop(menu.key(KeyCode::ArrowRight)));
     assert_eq!((menu.value(SettingId::GradeGauge), menu.value(SettingId::CarryGauge)), ("EX GRADE".to_string(), "ON".to_string()));
     assert_eq!(menu.capture_at("grade-gauge-play-menu", RUN_SECONDS), PreviewStatus::Drawn);
+}
+
+/// The rows that have a chart remember its speed and its offset, as they are looked at.
+#[test]
+fn the_rows_of_what_a_chart_remembers_can_be_captured() {
+    let mut menu = Menu::over(app_with_shipped_pack("chart-memory-capture"));
+    for (id, name) in [(SettingId::OffsetPerChart, "chart-memory-offset"), (SettingId::SpeedPerChart, "chart-memory-speed")] {
+        menu.focus_setting(id);
+        menu.key(KeyCode::ArrowRight);
+        assert_eq!(menu.value(id), "ON");
+        assert_eq!(menu.capture_at(name, RUN_SECONDS), PreviewStatus::Drawn);
+    }
 }

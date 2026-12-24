@@ -93,7 +93,9 @@ fn default_config_has_every_mode_and_control() {
 /// for the finer step is among them because no one key is free on every shipped layout: unbound,
 /// it is the shift that plays no lane. ESC is among them because Escape itself is always there, and
 /// the two that start the chart again because a stray press of one would throw the run away.
-const UNBOUND_BY_DEFAULT: [ControlAction; 12] = [
+const UNBOUND_BY_DEFAULT: [ControlAction; 14] = [
+    ControlAction::HiSpeedHalf,
+    ControlAction::HiSpeedDouble,
     ControlAction::HiddenUp,
     ControlAction::HiddenDown,
     ControlAction::LiftToggle,
@@ -391,7 +393,7 @@ fn control_token_matches_default_strings() {
 
 #[test]
 fn control_action_all_has_distinct_nonempty_labels() {
-    assert_eq!(ControlAction::ALL.len(), 24);
+    assert_eq!(ControlAction::ALL.len(), 26);
     let mut labels: Vec<&str> = ControlAction::ALL.iter().map(|a| a.label()).collect();
     for l in &labels {
         assert!(!l.is_empty(), "label non-empty");

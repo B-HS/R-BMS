@@ -111,6 +111,7 @@ bun run db:status            # which migrations a database has
 | `user-folders/` | the copy of the signed-in account's folders (`MY FOLDERS`), `<hash of the server and the login id>.ron` (has a `version`; a copy of an older version is fetched again whole once); deleted on sign-out |
 | `favorites.ron` | starred chart MD5 values |
 | `practice.ron` | per-chart practice properties |
+| `chart_memory.ron` | per-chart scroll speed and judge offset (SPEED PER CHART, OFFSET PER CHART) |
 | `theme.ron` | UI-theme file; a template that sets no colour is written on first run, and an untouched template of an earlier version is replaced (see `theme.md`) |
 | `replays/` | saved replays (`<md5[:8]>-<ms>.ron`) |
 | `courses/` | user course documents |

@@ -73,12 +73,12 @@
 use std::time::{Duration, Instant};
 
 use rbms_config::{
-    GREEN_NUMBER_FINE_STEP, GREEN_NUMBER_STEP, HISPEED_MAX, HISPEED_MIN, LANE_SHADE_MAX, LANE_SHADE_MIN, PlayOptions, SettingId, duration_stepped,
-    duration_stepped_by_green, move_number_steps,
+    DURATION_MAX_MS, DURATION_MIN_MS, GREEN_NUMBER_FINE_STEP, GREEN_NUMBER_STEP, HISPEED_MAX, HISPEED_MIN, LANE_SHADE_MAX, LANE_SHADE_MIN, PlayOptions,
+    SettingId, duration_stepped, duration_stepped_by_green, move_number_steps,
 };
 
 use super::PlayState;
-use crate::app_input::{ControlContext, FixedSpeed};
+use crate::app_input::{ControlContext, DOUBLE_SPEED, FixedSpeed, HALF_SPEED};
 use crate::keyconfig::{KEY_INDEX_COUNT, SCRATCH_BACKWARD_INDEX, SCRATCH_FORWARD_INDEX};
 use crate::{AppShared, ControlAction};
 use repeat::{HeldRepeat, SHADE_PACE, STEADY_PACE};
@@ -540,6 +540,8 @@ impl PlayState {
         match action {
             ControlAction::HiSpeedUp => self.step_held_green(shared, FASTER),
             ControlAction::HiSpeedDown => self.step_held_green(shared, SLOWER),
+            ControlAction::HiSpeedHalf => PlayState::scale_held_travel(shared, HALF_SPEED),
+            ControlAction::HiSpeedDouble => PlayState::scale_held_travel(shared, DOUBLE_SPEED),
             _ => {
                 let ctx = ControlContext { fine: shared.fine_pressed(), base_hispeed: shared.config.play.hispeed, fixed: None };
                 shared.apply_control(action, &ctx);
@@ -547,6 +549,16 @@ impl PlayState {
         }
         self.hold_green_number(shared);
         true
+    }
+
+    /// Scroll a run that holds its green number at `speed` times its speed: the travel time that is held
+    /// becomes that much shorter. One that would leave its range is not taken, as
+    /// [`AppShared::apply_control`] does not take such a speed.
+    fn scale_held_travel(shared: &mut AppShared, speed: f64) {
+        let travel_ms = f64::from(shared.config.play.duration_ms) / speed;
+        if (f64::from(DURATION_MIN_MS)..=f64::from(DURATION_MAX_MS)).contains(&travel_ms) {
+            shared.config.play.duration_ms = travel_ms.round() as i32;
+        }
     }
 
     /// Move the held green number one step: down for a faster scroll, up for a slower one.

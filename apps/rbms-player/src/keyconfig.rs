@@ -369,6 +369,10 @@ pub fn mode_config_key(mode: Mode) -> &'static str {
 pub enum ControlAction {
     HiSpeedUp,
     HiSpeedDown,
+    /// The scroll speed halved, for a chart that doubles its tempo.
+    HiSpeedHalf,
+    /// The scroll speed doubled.
+    HiSpeedDouble,
     CoverUp,
     CoverDown,
     CoverToggle,
@@ -401,9 +405,11 @@ pub enum ControlAction {
 
 impl ControlAction {
     /// Every control, in the order the key editor and the key guide list them.
-    pub const ALL: [ControlAction; 24] = [
+    pub const ALL: [ControlAction; 26] = [
         ControlAction::HiSpeedUp,
         ControlAction::HiSpeedDown,
+        ControlAction::HiSpeedHalf,
+        ControlAction::HiSpeedDouble,
         ControlAction::CoverUp,
         ControlAction::CoverDown,
         ControlAction::CoverToggle,
@@ -438,6 +444,8 @@ impl ControlAction {
         let text = match self {
             ControlAction::HiSpeedUp => ControlLabelText::HiSpeedUp,
             ControlAction::HiSpeedDown => ControlLabelText::HiSpeedDown,
+            ControlAction::HiSpeedHalf => ControlLabelText::HiSpeedHalf,
+            ControlAction::HiSpeedDouble => ControlLabelText::HiSpeedDouble,
             ControlAction::CoverUp => ControlLabelText::CoverUp,
             ControlAction::CoverDown => ControlLabelText::CoverDown,
             ControlAction::CoverToggle => ControlLabelText::CoverToggle,
@@ -472,6 +480,8 @@ impl ControlAction {
         match self {
             ControlAction::HiSpeedUp => "HI-SPEED UP",
             ControlAction::HiSpeedDown => "HI-SPEED DOWN",
+            ControlAction::HiSpeedHalf => "HI-SPEED HALF",
+            ControlAction::HiSpeedDouble => "HI-SPEED DOUBLE",
             ControlAction::CoverUp => "COVER UP",
             ControlAction::CoverDown => "COVER DOWN",
             ControlAction::CoverToggle => "COVER TOGGLE",
@@ -558,6 +568,10 @@ pub struct ControlBinds {
     /// asks for, not one a run needs.
     pub lift_toggle: String,
     pub hidden_toggle: String,
+    /// The scroll speed halved and doubled. They ship unbound: a stray press would halve the speed of
+    /// a player who has no chart to use them on.
+    pub hispeed_half: String,
+    pub hispeed_double: String,
     pub green_up: String,
     pub green_down: String,
     pub keep_green_toggle: String,
@@ -599,6 +613,8 @@ impl Default for ControlBinds {
             cover_toggle: DEFAULT_COVER_TOGGLE_KEY.into(),
             lift_toggle: String::new(),
             hidden_toggle: String::new(),
+            hispeed_half: String::new(),
+            hispeed_double: String::new(),
             green_up: String::new(),
             green_down: String::new(),
             keep_green_toggle: String::new(),
@@ -670,6 +686,8 @@ impl ControlBinds {
         match action {
             ControlAction::HiSpeedUp => &mut self.hispeed_up,
             ControlAction::HiSpeedDown => &mut self.hispeed_down,
+            ControlAction::HiSpeedHalf => &mut self.hispeed_half,
+            ControlAction::HiSpeedDouble => &mut self.hispeed_double,
             ControlAction::CoverUp => &mut self.cover_up,
             ControlAction::CoverDown => &mut self.cover_down,
             ControlAction::CoverToggle => &mut self.cover_toggle,
@@ -699,6 +717,8 @@ impl ControlBinds {
         match action {
             ControlAction::HiSpeedUp => &self.hispeed_up,
             ControlAction::HiSpeedDown => &self.hispeed_down,
+            ControlAction::HiSpeedHalf => &self.hispeed_half,
+            ControlAction::HiSpeedDouble => &self.hispeed_double,
             ControlAction::CoverUp => &self.cover_up,
             ControlAction::CoverDown => &self.cover_down,
             ControlAction::CoverToggle => &self.cover_toggle,

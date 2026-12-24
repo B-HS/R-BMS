@@ -63,6 +63,7 @@ rbms_model::translations! {
 
         /// The controls of a run that come as a pair of keys.
         HiSpeedDownUp => ("HI-SPEED DOWN / UP", "HI-SPEED 내리기 / 올리기", "HI-SPEED下げる / 上げる"),
+        HiSpeedHalfDouble => ("HI-SPEED x0.5 / x2", "HI-SPEED 절반 / 두 배", "HI-SPEED半分 / 2倍"),
         LaneCoverLessMore => ("LANE COVER LESS / MORE", "레인 커버 줄이기 / 늘리기", "レーンカバー減らす / 増やす"),
         LiftDownUp => ("LIFT DOWN / UP", "LIFT 내리기 / 올리기", "LIFT下げる / 上げる"),
         HiddenLessMore => ("HIDDEN+ LESS / MORE", "HIDDEN+ 줄이기 / 늘리기", "HIDDEN+減らす / 増やす"),
@@ -165,6 +166,7 @@ mod tests {
             (GuideText::NextBar, vec![], "NEXT BAR"),
             (GuideText::PreviousBar, vec![], "PREVIOUS BAR"),
             (GuideText::HiSpeedDownUp, vec![], "HI-SPEED DOWN / UP"),
+            (GuideText::HiSpeedHalfDouble, vec![], "HI-SPEED x0.5 / x2"),
             (GuideText::LaneCoverLessMore, vec![], "LANE COVER LESS / MORE"),
             (GuideText::LiftDownUp, vec![], "LIFT DOWN / UP"),
             (GuideText::HiddenLessMore, vec![], "HIDDEN+ LESS / MORE"),

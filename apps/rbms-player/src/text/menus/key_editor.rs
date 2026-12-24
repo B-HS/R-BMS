@@ -153,6 +153,8 @@ rbms_model::translations! {
     pub(crate) enum ControlLabelText {
         HiSpeedUp => ("HI-SPEED UP", "HI-SPEED 올리기", "HI-SPEEDを上げる"),
         HiSpeedDown => ("HI-SPEED DOWN", "HI-SPEED 내리기", "HI-SPEEDを下げる"),
+        HiSpeedHalf => ("HI-SPEED x0.5", "HI-SPEED 절반", "HI-SPEEDを半分"),
+        HiSpeedDouble => ("HI-SPEED x2", "HI-SPEED 두 배", "HI-SPEEDを2倍"),
         CoverUp => ("LANE COVER DOWN (COVER MORE)", "레인 커버 내리기 (더 가림)", "レーンカバーを下げる（隠す量を増やす）"),
         CoverDown => ("LANE COVER UP (COVER LESS)", "레인 커버 올리기 (덜 가림)", "レーンカバーを上げる（隠す量を減らす）"),
         CoverToggle => ("LANE COVER ON/OFF", "레인 커버 ON/OFF", "レーンカバーON/OFF"),

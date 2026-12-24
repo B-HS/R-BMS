@@ -132,7 +132,8 @@ impl AppShared {
 
     /// The settings as the settings file is to hold them: the ones in force, with the player's own
     /// options in place of the ones a replay is being watched with, and the player's own play
-    /// settings in place of the ones a course's constraints narrowed them to.
+    /// settings in place of the ones a course's constraints narrowed them to and of the ones the chart
+    /// being played remembers ([`crate::chart_memory`]).
     ///
     /// A course's constraints are the course's, as the reference applies them to the run alone
     /// (`BMSPlayer`) and never to the configuration: a file saved mid-course holds what the player set,
@@ -142,10 +143,11 @@ impl AppShared {
     /// ([`crate::course_ui::CourseOverrides::put_back_into`]). What an ONLINE MATCH room's rules took over
     /// is the room's in the same way.
     pub(crate) fn settings_to_save(&self) -> std::borrow::Cow<'_, Config> {
-        if self.own_play_options.is_none() && self.course_settings_backup.is_none() && !self.online.is_in_a_song() {
+        if self.own_play_options.is_none() && self.course_settings_backup.is_none() && !self.online.is_in_a_song() && !self.chart_memory.is_standing_in() {
             return std::borrow::Cow::Borrowed(&self.config);
         }
         let mut config = self.config.clone();
+        self.chart_memory.put_settings_back_into(&mut config);
         if let Some(own) = self.own_play_options {
             own.put_into(&mut config.play);
         }
@@ -652,7 +654,20 @@ impl AppShared {
     /// once they are all in. The shared output stream stays open across stages: entering Play only
     /// releases the namespaces the previous chart and the select preview held.
     pub(crate) fn load(&mut self) -> Option<LoadedChart> {
+        self.load_with(AppShared::prepare_audio_for_run)
+    }
+
+    /// The same load with no output stream opened for it, which is how a test loads a chart. The host
+    /// that opens one belongs to the thread that first asks it, and a test's thread does not outlive the
+    /// test: on Windows the next to ask reads what went with it, and the whole run of tests dies.
+    #[cfg(test)]
+    pub(crate) fn load_without_audio(&mut self) -> Option<LoadedChart> {
+        self.load_with(|_| {})
+    }
+
+    fn load_with(&mut self, prepare_audio: impl FnOnce(&mut AppShared)) -> Option<LoadedChart> {
         let carried_seed = self.retry_seed.take();
+        self.settle_chart_values();
         let bytes = match std::fs::read(&self.chart_path) {
             Ok(b) => b,
             Err(e) => {
@@ -674,6 +689,7 @@ impl AppShared {
         {
             notify_text(Level::Warn, NoticeText::ChartMd5Mismatch, &[&rp.md5, &decoded.md5]);
         }
+        self.take_up_chart_values(&decoded.md5);
         let (random, seed) = self.layout_to_load(&decoded.md5, carried_seed);
         let (mut judge_setup, course_stage) = self.stage_judge_setup(&mode);
         let grade = self.grade_gauge_of(&mode, &decoded.md5);
@@ -731,7 +747,7 @@ impl AppShared {
         let dir = Path::new(&self.chart_path).parent().unwrap_or(Path::new(".")).to_path_buf();
 
         self.audio_failed = false;
-        self.prepare_audio_for_run();
+        prepare_audio(self);
         let mut keysounds: Option<KeysoundLoad> = None;
         let chart_gain = rbms_chart::chart_gain(model.meta.volwav);
         self.chart_gain = chart_gain;

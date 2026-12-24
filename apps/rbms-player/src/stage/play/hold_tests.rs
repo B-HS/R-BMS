@@ -240,6 +240,25 @@ fn the_speed_keys_move_the_held_number_and_the_settings_keep_it() {
     assert_eq!(green_of_duration(app.shared.config.play.duration_ms), start + GREEN_NUMBER_FINE_STEP, "the settings hold what the keys left");
 }
 
+/// A run that holds its number is scrolled at half and at twice its speed by doubling and halving the
+/// number, which is what the settings hold afterwards.
+#[test]
+fn a_run_that_holds_its_number_halves_and_doubles_it() {
+    let mut app = app_on("half", holding());
+    let mut state = run_at(SLOW_BPM);
+    enter(&mut state, &mut app);
+    let (held, speed) = (app.shared.config.play.duration_ms, hispeed(&app));
+
+    state.in_play_control(&mut app.shared, ControlAction::HiSpeedHalf);
+    assert_eq!(app.shared.config.play.duration_ms, held * 2);
+    assert!((hispeed(&app) - speed / 2.0).abs() < 1e-9);
+    state.in_play_control(&mut app.shared, ControlAction::HiSpeedDouble);
+    assert_eq!(app.shared.config.play.duration_ms, held);
+    app.shared.config.play.duration_ms = rbms_config::DURATION_MAX_MS;
+    state.in_play_control(&mut app.shared, ControlAction::HiSpeedHalf);
+    assert_eq!(app.shared.config.play.duration_ms, rbms_config::DURATION_MAX_MS, "a number past its range was taken");
+}
+
 /// How far one notch of these tests' wheel moves the cover, as a share of the field.
 const WHEEL_NOTCH: f32 = 0.005;
 

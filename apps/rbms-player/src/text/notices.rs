@@ -417,6 +417,21 @@ rbms_model::translations! {
             "곡 목록을 읽지 못했습니다: {0}",
             "曲リストを読み込めませんでした: {0}",
         ),
+        ChartMemoryNotLoaded => (
+            "what charts remember was not loaded ({0}); starting with none, the file is kept as chart_memory.ron.bad",
+            "차트별로 기억한 값을 불러오지 못했습니다 ({0}). 없는 상태로 시작하고, 파일은 chart_memory.ron.bad로 남겨 둡니다",
+            "譜面ごとに記憶した値を読み込めませんでした（{0}）。記憶なしで開始し、ファイルはchart_memory.ron.badとして残します",
+        ),
+        ChartMemorySaveFailed => (
+            "what this chart remembers was not saved: {0}",
+            "이 차트에 기억할 값을 저장하지 못했습니다: {0}",
+            "この譜面に記憶する値を保存できませんでした: {0}",
+        ),
+        ChartValuesTaken => (
+            "this chart's own: {0}",
+            "이 차트에 기억한 값으로 시작합니다: {0}",
+            "この譜面に記憶した値で始めます: {0}",
+        ),
         PracticeSettingsNotLoaded => (
             "practice settings not loaded ({0}); starting with none",
             "연습 설정을 불러오지 못했습니다 ({0}). 설정 없이 시작합니다",
@@ -1080,6 +1095,13 @@ mod tests {
             (NoticeText::KeptRunsNotReadIn, vec![&"kept", &"denied"], "kept runs not read in (kept): denied"),
             (NoticeText::SongDatabaseNotOpened, vec![&"songs.db", &"locked"], "song database not opened (songs.db): locked"),
             (NoticeText::SongListNotRead, vec![&"locked"], "song list not read: locked"),
+            (
+                NoticeText::ChartMemoryNotLoaded,
+                vec![&"bad ron"],
+                "what charts remember was not loaded (bad ron); starting with none, the file is kept as chart_memory.ron.bad",
+            ),
+            (NoticeText::ChartMemorySaveFailed, vec![&"disk full"], "what this chart remembers was not saved: disk full"),
+            (NoticeText::ChartValuesTaken, vec![&"HI-SPEED 2.50"], "this chart's own: HI-SPEED 2.50"),
             (NoticeText::PracticeSettingsNotLoaded, vec![&"bad ron"], "practice settings not loaded (bad ron); starting with none"),
             (NoticeText::PracticeSettingsSaveFailed, vec![&"disk full"], "practice settings save failed: disk full"),
             (NoticeText::PracticeSettingsSaveFailedAt, vec![&"p.ron", &"disk full"], "practice settings save failed (p.ron): disk full"),

@@ -306,6 +306,10 @@ pub enum SettingId {
     FastSlowKeyFrom,
     /// The same for a PGREAT on a turntable.
     FastSlowScratchFrom,
+    /// Whether a chart is played at the speed it was last left on.
+    SpeedPerChart,
+    /// Whether a chart is played at the judge offset it was last left on.
+    OffsetPerChart,
     /// The course gauge a chart of its own is played on.
     GradeGauge,
     /// Whether what is left of it is the next chart's to start on.
@@ -313,7 +317,7 @@ pub enum SettingId {
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 115;
+pub const SETTING_COUNT: usize = 117;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -431,6 +435,8 @@ impl SettingId {
         SettingId::OutputLatency,
         SettingId::FastSlowKeyFrom,
         SettingId::FastSlowScratchFrom,
+        SettingId::SpeedPerChart,
+        SettingId::OffsetPerChart,
         SettingId::GradeGauge,
         SettingId::CarryGauge,
     ];
@@ -648,6 +654,13 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         SettingKind::Cycle { values: SPEED_FIX_LABELS },
         "Whether the scroll speed follows the chart's tempo changes",
     ),
+    row(
+        SettingId::SpeedPerChart,
+        SettingTab::PlaySpeed,
+        "SPEED PER CHART",
+        SettingKind::Toggle,
+        "Play a chart at the scroll speed and lane cover you last left it on; what you move during a run is that chart's",
+    ),
     row(SettingId::EnableCover, SettingTab::PlayLane, "LANE COVER ON", SettingKind::Toggle, "Apply the LANE COVER height"),
     row(
         SettingId::LaneCover,
@@ -698,6 +711,13 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         "AUTO ADJUST",
         SettingKind::Toggle,
         "Move JUDGE OFFSET a little after every hit that lands early or late, so the notes come to where you hit them",
+    ),
+    row(
+        SettingId::OffsetPerChart,
+        SettingTab::PlayJudge,
+        "OFFSET PER CHART",
+        SettingKind::Toggle,
+        "Play a chart at the judge offset you last left it on, kept as how far it is from JUDGE OFFSET",
     ),
     row(
         SettingId::FastSlowKeyFrom,
@@ -1207,6 +1227,8 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::Gauge => cycle_label(id, gauge_at(config.play.gauge)),
         SettingId::GradeGauge => cycle_label(id, cycle_at(options::GradeGauge::ALL, config.play.grade_gauge)),
         SettingId::CarryGauge => on_off(config.play.carry_gauge),
+        SettingId::SpeedPerChart => on_off(config.play.speed_per_chart),
+        SettingId::OffsetPerChart => on_off(config.play.offset_per_chart),
         SettingId::Lift | SettingId::LaneCover | SettingId::Hidden => number_text(config, id),
         SettingId::ScratchSide => cycle_label(id, usize::from(config.play.scratch_left)),
         SettingId::ScratchAuto => on_off(config.play.scratch_auto),
@@ -1392,6 +1414,8 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
             store(&mut config.play.grade_gauge, options::GradeGauge::ALL[at])
         }
         SettingId::CarryGauge => toggle(&mut config.play.carry_gauge),
+        SettingId::SpeedPerChart => toggle(&mut config.play.speed_per_chart),
+        SettingId::OffsetPerChart => toggle(&mut config.play.offset_per_chart),
         SettingId::LegacyNote => toggle(&mut config.play.legacy_note),
         SettingId::NoMine => toggle(&mut config.play.no_mine),
         SettingId::BpmGuide => toggle(&mut config.play.bpm_guide),
@@ -2502,7 +2526,15 @@ mod tests {
         let config = Config::default();
         assert_eq!(
             tab_rows(SettingTab::PlaySpeed, &config),
-            vec![SettingId::KeepGreenNumber, SettingId::GreenNumber, SettingId::HiSpeed, SettingId::HiSpeedStep, SettingId::FixHiSpeed, SettingId::SpeedFix,]
+            vec![
+                SettingId::KeepGreenNumber,
+                SettingId::GreenNumber,
+                SettingId::HiSpeed,
+                SettingId::HiSpeedStep,
+                SettingId::FixHiSpeed,
+                SettingId::SpeedFix,
+                SettingId::SpeedPerChart
+            ]
         );
         assert_eq!(
             tab_rows(SettingTab::PlayLane, &config),
@@ -2518,7 +2550,7 @@ mod tests {
         );
         assert_eq!(
             tab_rows(SettingTab::PlayJudge, &config),
-            vec![SettingId::JudgeOffset, SettingId::AutoCal, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom]
+            vec![SettingId::JudgeOffset, SettingId::AutoCal, SettingId::OffsetPerChart, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom]
         );
         assert_eq!(
             tab_rows(SettingTab::PlayChart, &config),
