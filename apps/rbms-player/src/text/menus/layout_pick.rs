@@ -144,6 +144,12 @@ rbms_model::translations! {
             "배치를 저장하지 않음: {0} 옵션은 레인 순서가 아니라 노트마다 배치함",
             "配置を保存しません: {0}はレーン順ではなくノーツごとに配置します",
         ),
+        /// The chart was flipped or dealt to both sides first.
+        RefusedLaneOption => (
+            "layout not captured: the run was played on {0}, which LAYOUT PICK does not lay out",
+            "배치를 저장하지 않음: 배치 지정은 {0} 플레이를 지원하지 않음",
+            "配置を保存しません: 配置指定は{0}のプレーに対応していません",
+        ),
         /// LAYOUT PICK does not lay out charts of the mode.
         RefusedMode => (
             "layout not captured: LAYOUT PICK does not lay out {0} charts",

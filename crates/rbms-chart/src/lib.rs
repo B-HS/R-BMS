@@ -11,6 +11,7 @@ mod long_note;
 pub mod radar;
 pub mod scroll;
 pub mod shuffle;
+pub mod sides;
 
 use long_note::{LnLane, LnPhase};
 

@@ -17,7 +17,7 @@ use rbms_store::scoredb::ReplayState;
 use crate::ir_ext::PrimaryProfileDirection;
 use crate::ir_outcome::{IrReport, IrStatus, format_submit_outcome, short_error};
 use crate::ir_ranking::{RankingFetch, RankingState, accept_fetch, fetch_board, fetch_board_page};
-use crate::ir_replay::{replay_download_is_applicable, to_ir_replay, wire_carries_judge};
+use crate::ir_replay::{replay_download_is_applicable, to_ir_replay, wire_carries};
 use crate::notify::notify_text;
 use crate::record_sync::{RATE_LIMITED_DETAIL, ScoreOutcome, course_outcome, course_sync_row, sync_row};
 use crate::stage::StageId;
@@ -246,10 +246,10 @@ impl AppShared {
 
     /// The replay payload to upload with this run, or `None` when the setting is off, no replay was
     /// recorded, the client is a guest (the server rejects anonymous replay uploads), or the run was
-    /// judged by widths the upload cannot state ([`wire_carries_judge`]), which would download as
-    /// another run.
+    /// played under what the upload cannot state ([`wire_carries`]), which would download as another
+    /// run.
     pub(crate) fn replay_upload_payload(&self, replay: &Replay, chart: &ChartId, lntype: i32) -> Option<ReplayData> {
-        if !self.config.network.auto_upload_replay || !self.session.is_logged_in() || replay.events.is_empty() || !wire_carries_judge(&replay.judge) {
+        if !self.config.network.auto_upload_replay || !self.session.is_logged_in() || replay.events.is_empty() || !wire_carries(replay) {
             return None;
         }
         Some(to_ir_replay(replay, chart, self.config.play.constant_speed, lntype, self.build_sha256.clone()))

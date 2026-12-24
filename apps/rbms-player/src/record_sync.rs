@@ -53,7 +53,7 @@ use rbms_store::scoredb::{
 use rbms_store::{REFERENCE_RECORD_RULE_VERSION, SCRATCH_AUTO_ASSIST};
 
 use crate::ir_outcome::{IrLineKind, truncate};
-use crate::ir_replay::{to_ir_replay, wire_carries_judge};
+use crate::ir_replay::{to_ir_replay, wire_carries};
 use crate::notify::{notify_text, notify_with};
 use crate::text::menus::ir_outcome::RecordIrLineText;
 use crate::text::notices::{StatusText, installed, installed_with};
@@ -855,11 +855,11 @@ fn chart_sha256(path: &Path, md5: &str) -> Option<String> {
 }
 
 /// The replay of a play, ready to upload: `None` when its file is gone or unreadable, `Some(None)`
-/// when the upload cannot state the widths it was judged by ([`wire_carries_judge`]).
+/// when the upload cannot state what it was played under ([`wire_carries`]).
 fn replay_upload_of(candidate: &SyncCandidate, replay_dir: &Path) -> Option<Option<(ChartId, ReplayData)>> {
     let file = candidate.log.replay_file.as_deref()?;
     let replay = Replay::load(&replay_dir.join(file)).ok()?;
-    if !wire_carries_judge(&replay.judge) {
+    if !wire_carries(&replay) {
         return Some(None);
     }
     let kept = candidate.body.as_deref().and_then(ScoreSubmission::from_json);

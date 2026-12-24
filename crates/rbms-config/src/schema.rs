@@ -575,11 +575,22 @@ pub struct PlayOptions {
     pub random: NoteOption,
     #[serde(with = "gauge_kind_token")]
     pub gauge: GaugeKind,
-    /// What is done to the lanes as a whole, which the note shuffle above is applied inside of.
+    /// What is done to the lanes as a whole, which the note shuffle above is applied inside of. It is
+    /// kept for the charts it applies to: FLIP on a double chart, a battle on a five or seven-key one.
     #[serde(with = "crate::options::lane_option_token")]
     pub lane_option: LaneOption,
     /// Draw long notes as the plain notes an older skin would have shown.
     pub legacy_note: bool,
+    /// NO MINE: take the landmines off a chart before it is played (`PlayerConfig.mineMode` at its
+    /// `REMOVE`). A run of a chart that had any is an assisted run that sets no best.
+    pub no_mine: bool,
+    /// BPM GUIDE: draw a line across the lanes where the tempo changes and where the chart stops
+    /// (`PlayerConfig.bpmguide`). A run of a chart whose tempo changes is an assisted run that sets
+    /// no best.
+    pub bpm_guide: bool,
+    /// JUDGE AREA: colour the lanes above the judge line by the judgement a press there gets
+    /// (`PlayerConfig.showjudgearea`). It is no assist, as in the reference.
+    pub judge_area: bool,
     pub lift: f32,
     /// Whether the LIFT value is applied. Kept apart from the value so switching it off and back on
     /// does not lose the height that was dialled in (`PlayConfig.java:74`).
@@ -629,6 +640,9 @@ impl Default for PlayOptions {
             gauge: GaugeKind::Normal,
             lane_option: LaneOption::default(),
             legacy_note: false,
+            no_mine: false,
+            bpm_guide: false,
+            judge_area: false,
             lift: LANE_SHADE_MIN,
             enable_lift: false,
             cover: LANE_SHADE_MIN,

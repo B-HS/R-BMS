@@ -14,6 +14,7 @@ local BEAM = { height = 280, release = 120 }
 local BOMB = { cycle = 250 }
 local LINE = { open = 400, pulse_height = 16, pulse_fade = 500, beat = 1000 }
 local SECTION_LINE = 2
+local GUIDE_LINE = 6
 
 local NOTE_IMAGES = {
     { list = "note", sprite = "note_", tint = "note_tint" },
@@ -151,7 +152,7 @@ end
 local function note_field(s, view)
     local grid = layout.FIELD
     local line_id = s:define_image("block")
-    local def = { dst = {}, size = {}, group = {}, hcnreactive = {}, mine = {} }
+    local def = { dst = {}, size = {}, group = {}, bpm = {}, stop = {}, hcnreactive = {}, mine = {} }
     for _, entry in ipairs(NOTE_IMAGES) do
         def[entry.list] = {}
     end
@@ -188,6 +189,11 @@ local function note_field(s, view)
             def.group[index] = colors.tinted(s:dst(line_id, rule, { color = colors.base(theme.color.line, bar), offset = props.offset.LIFT }), bar)
         end
     end)
+    for index, side in ipairs(view.fields) do
+        local rule = { x = side.x, top = grid.top + grid.height - GUIDE_LINE, w = side.w, h = GUIDE_LINE }
+        def.bpm[index] = s:dst(line_id, rule, { color = theme.tone.green, offset = props.offset.LIFT })
+        def.stop[index] = s:dst(line_id, rule, { color = theme.tone.yellow, offset = props.offset.LIFT })
+    end
     s:within(layout.PART.NOTE, function()
         s:single("note", def, nil, { offset = props.offset.NOTES_1P })
     end)

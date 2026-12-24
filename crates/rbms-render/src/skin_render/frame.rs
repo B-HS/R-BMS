@@ -37,6 +37,7 @@ pub use super::notes::{
     AUTO_LANE_LONG_BODY, AUTO_LANE_NOTE, ConstantScroll, JUDGE_AREA_WINDOWS, JudgeArea, LaneLong, LaneNotes, LaneOffsets, NOTE_UNJUDGED, NoteDisplay,
     NoteStates, Unplayed, auto_long_body, current_duration_ms, first_lane_rect, fixed_hispeed, lane_offsets,
 };
+pub(crate) use super::notes::{BPM_LABEL_COLOR, JUDGE_AREA_COLORS, STOP_LABEL_COLOR};
 use super::object::SkinObject;
 use super::refs::ReferenceImages;
 use super::songlist::SongBars;

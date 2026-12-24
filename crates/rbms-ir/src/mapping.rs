@@ -122,44 +122,104 @@ pub const LIGHT_ASSIST: u8 = 1;
 /// (`BMSPlayer.java:208-214`). Demotes the lamp to `AssistEasy`.
 pub const CUSTOM_JUDGE_ASSIST: u8 = 2;
 
+/// Assist level of a run eased by what was done to its chart or shown over it -- BATTLE, the BPM
+/// GUIDE on a chart whose tempo changes, or NO MINE on a chart with mines. The reference gives each
+/// the level it gives a light assist and clears its `score` flag (`BMSPlayer.java:202-206, 233-237,
+/// 252-253`): the lamp is demoted to `LightAssistEasy` and the run sets no best. It is a level of its
+/// own because [`LIGHT_ASSIST`] here is SCRATCH AUTO alone, which does set bests.
+pub const LIGHT_CHART_ASSIST: u8 = 3;
+
 /// Tag reported for a run with an auto-played scratch lane.
 pub const AUTO_SCRATCH_FLAG: &str = "AUTO_SCRATCH";
 
 /// Tag reported for a run judged more leniently than the chart asks.
 pub const CUSTOM_JUDGE_FLAG: &str = "CUSTOM_JUDGE";
 
-/// How much assist a run used, on the reference implementation's own 0/1/2 scale
-/// (`BMSPlayer.java:200-252`). The level decides which lamp the run is demoted to, and the
-/// submission names the assists themselves ([`assist_flags`]).
+/// Tag reported for a run of a single chart dealt to both sides.
+pub const BATTLE_FLAG: &str = "BATTLE";
+
+/// Tag reported for a run shown where the tempo of its chart changes.
+pub const BPM_GUIDE_FLAG: &str = "BPM_GUIDE";
+
+/// Tag reported for a run whose chart had its mines taken off.
+pub const NO_MINE_FLAG: &str = "NO_MINE";
+
+/// The assists a run was played with, or a course over all its stages.
 ///
-/// What a level costs beyond the lamp is the client's rule, not this crate's. In rbms every run
-/// played by hand is kept and submitted whatever its level (the player's decision of 2026-10-14):
-/// a SCRATCH AUTO run, whose turntable notes are taken off the chart it is judged on, sets bests
-/// like any other, and only a [`CUSTOM_JUDGE_ASSIST`] run sets none, as the reference's cleared
-/// `score` flag has it.
-pub fn assist_level(scratch_auto: bool, custom_judge: bool) -> u8 {
-    if custom_judge {
-        return CUSTOM_JUDGE_ASSIST;
-    }
-    if scratch_auto {
-        return LIGHT_ASSIST;
-    }
-    NO_ASSIST
+/// What an assist costs is the client's rule, not this crate's: in rbms every run played by hand is
+/// kept and submitted whatever it was played with (the player's decision of 2026-10-14). A SCRATCH
+/// AUTO run, whose turntable notes are taken off the chart it is judged on, sets bests like any
+/// other; every other assist costs the run its best, as the reference's cleared `score` flag does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RunAssists {
+    /// SCRATCH AUTO, or a battle's own, played some turntable note.
+    pub scratch_auto: bool,
+    /// The run was judged wider than its chart asks, or on a TOTAL of the player's own.
+    pub custom_judge: bool,
+    /// The chart was a single one dealt to both sides.
+    pub battle: bool,
+    /// The BPM GUIDE was on for a chart whose tempo changes.
+    pub bpm_guide: bool,
+    /// The chart had mines and they were taken off.
+    pub no_mine: bool,
 }
 
-/// Assist tags reported with a submission, one per active assist. Mirrors the reference implementation's assist level
-/// sources for the options this client exposes: an auto-played lane (`AutoplayModifier` raises
-/// `AssistLevel.ASSIST`, `BMSPlayer.java:233-234`) and a judge window or long-note margin widened
-/// past 100% (`BMSPlayer.java:208-214`). Empty when the run used no assist.
-pub fn assist_flags(scratch_auto: bool, custom_judge: bool) -> Vec<String> {
-    let mut out = Vec::new();
-    if scratch_auto {
-        out.push(AUTO_SCRATCH_FLAG.to_string());
+impl RunAssists {
+    /// A run played with no assist.
+    pub const NONE: RunAssists = RunAssists { scratch_auto: false, custom_judge: false, battle: false, bpm_guide: false, no_mine: false };
+
+    /// Whether what was done to the chart, or shown over it, was a light assist.
+    fn eases_the_chart(self) -> bool {
+        self.battle || self.bpm_guide || self.no_mine
     }
-    if custom_judge {
-        out.push(CUSTOM_JUDGE_FLAG.to_string());
+
+    /// How much assist the run used, which decides the lamp it is demoted to: the reference's 0/1/2
+    /// scale (`BMSPlayer.java:200-252`) with [`LIGHT_CHART_ASSIST`] beside it.
+    pub fn level(self) -> u8 {
+        if self.custom_judge {
+            return CUSTOM_JUDGE_ASSIST;
+        }
+        if self.eases_the_chart() {
+            return LIGHT_CHART_ASSIST;
+        }
+        if self.scratch_auto {
+            return LIGHT_ASSIST;
+        }
+        NO_ASSIST
     }
-    out
+
+    /// The tags a submission of the run reports, one per assist it used, and none for a run that
+    /// used none.
+    pub fn tags(self) -> Vec<String> {
+        [
+            (self.scratch_auto, AUTO_SCRATCH_FLAG),
+            (self.custom_judge, CUSTOM_JUDGE_FLAG),
+            (self.battle, BATTLE_FLAG),
+            (self.bpm_guide, BPM_GUIDE_FLAG),
+            (self.no_mine, NO_MINE_FLAG),
+        ]
+        .into_iter()
+        .filter(|(used, _)| *used)
+        .map(|(_, tag)| tag.to_string())
+        .collect()
+    }
+
+    /// Whether the run may set a best: SCRATCH AUTO costs it nothing, and every other assist costs it
+    /// the best.
+    pub fn sets_best(self) -> bool {
+        !self.custom_judge && !self.eases_the_chart()
+    }
+
+    /// These assists with `stage`'s folded in, which is how a course takes the assists of its stages.
+    pub fn with_stage(self, stage: RunAssists) -> RunAssists {
+        RunAssists {
+            scratch_auto: self.scratch_auto || stage.scratch_auto,
+            custom_judge: self.custom_judge || stage.custom_judge,
+            battle: self.battle || stage.battle,
+            bpm_guide: self.bpm_guide || stage.bpm_guide,
+            no_mine: self.no_mine || stage.no_mine,
+        }
+    }
 }
 
 /// How many judgments in `counts` (indexed PG, GR, GD, BD, PR, MS) actually broke the combo, per
@@ -211,15 +271,29 @@ mod tests {
 
     #[test]
     fn assist_flags_empty_for_an_unassisted_run() {
-        assert!(assist_flags(false, false).is_empty());
-        assert_eq!(assist_level(false, false), NO_ASSIST);
+        assert!(RunAssists::NONE.tags().is_empty());
+        assert_eq!(RunAssists::NONE.level(), NO_ASSIST);
+        assert!(RunAssists::NONE.sets_best());
     }
 
     #[test]
-    fn assist_flags_report_auto_scratch_and_custom_judge() {
-        assert_eq!(assist_flags(true, false), vec![AUTO_SCRATCH_FLAG.to_string()]);
-        assert_eq!(assist_flags(false, true), vec![CUSTOM_JUDGE_FLAG.to_string()]);
-        assert_eq!(assist_flags(true, true), vec![AUTO_SCRATCH_FLAG.to_string(), CUSTOM_JUDGE_FLAG.to_string()]);
+    fn each_assist_reports_its_own_tag_level_and_what_it_costs() {
+        let none = RunAssists::NONE;
+        let cases = [
+            (RunAssists { scratch_auto: true, ..none }, AUTO_SCRATCH_FLAG, LIGHT_ASSIST, true),
+            (RunAssists { custom_judge: true, ..none }, CUSTOM_JUDGE_FLAG, CUSTOM_JUDGE_ASSIST, false),
+            (RunAssists { battle: true, ..none }, BATTLE_FLAG, LIGHT_CHART_ASSIST, false),
+            (RunAssists { bpm_guide: true, ..none }, BPM_GUIDE_FLAG, LIGHT_CHART_ASSIST, false),
+            (RunAssists { no_mine: true, ..none }, NO_MINE_FLAG, LIGHT_CHART_ASSIST, false),
+        ];
+        let mut folded = none;
+        for (assists, tag, level, sets_best) in cases {
+            assert_eq!(assists.tags(), vec![tag.to_string()]);
+            assert_eq!((assists.level(), assists.sets_best()), (level, sets_best), "{tag}");
+            folded = folded.with_stage(assists);
+        }
+        assert_eq!(folded.tags(), cases.map(|(_, tag, ..)| tag.to_string()));
+        assert_eq!((folded.level(), folded.sets_best()), (CUSTOM_JUDGE_ASSIST, false), "a widened judge outranks every light assist");
     }
 
     #[test]

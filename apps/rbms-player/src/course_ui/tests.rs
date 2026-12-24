@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use rbms_chart::shuffle::NoteOption;
-use rbms_config::PlayOptions;
+use rbms_config::{LaneOption, PlayOptions};
 use rbms_course::{Course, CourseChart, CourseConstraint, CourseRun, StageResult, TrophyRule, genoside_2018};
 use rbms_judge::GaugeKind;
 use rbms_judge::gauge::GaugeIndex;
@@ -496,4 +496,17 @@ fn a_cleared_run_that_earns_a_trophy_reports_it() {
     let rows = result_rows(&run, CourseGaugeMode::default());
     assert_eq!(rows.last().map(|(label, value)| (label.as_str(), value.as_str())), Some(("TROPHY", "bronzemedal")));
     assert!(rows.iter().all(|(label, _)| label != "FAILED AT"));
+}
+
+/// A battle is no grade of the chart a course names, and FLIP is what the course's own arrangement
+/// leaves of it: nothing on a grade played as written, the whole double chart mirrored on a mirror
+/// grade, and the player's on a random one.
+#[test]
+fn a_grade_course_leaves_flip_as_far_as_its_arrangement_goes_and_no_battle() {
+    let locks = [RandomLock::Free, RandomLock::Off, RandomLock::Mirror, RandomLock::Random];
+    let left = |chosen, random| locks.map(|lock| lock.clamp_lane_option(chosen, random));
+    let (off, flip, battle) = (LaneOption::Off, LaneOption::Flip, LaneOption::Battle);
+    assert_eq!(left(flip, NoteOption::Mirror), [flip, off, flip, flip]);
+    assert_eq!(left(flip, NoteOption::Off), [flip, off, off, flip]);
+    assert_eq!(left(battle, NoteOption::Mirror), [battle, off, off, off]);
 }

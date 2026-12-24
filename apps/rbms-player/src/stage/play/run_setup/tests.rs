@@ -150,6 +150,7 @@ fn a_course_stage_and_a_watched_replay_name_no_folder_whatever_the_browser_has_o
     shared.course_run = None;
 
     shared.replay = Some(rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: String::new(),

@@ -18,9 +18,9 @@
 //! the fixed tempo by their events and scrolls the target with the turntable and the mouse wheel;
 //! the second flips the assists; the third steps the background animation, the gauge auto shift and
 //! the judge timing, and moves the note display time while its two keys are held. Of the
-//! reference's seven assists only the constant speed and the legacy notes are settings here, and
-//! the custom judge window, the judge area, the processed note mark, the BPM guide and no mines are
-//! taken and do nothing. The double option is stepped, though no run applies it.
+//! reference's seven assists the constant speed, the judge area, the legacy notes, the BPM guide and
+//! no mines are settings here, and the custom judge window and the processed note mark are taken and
+//! do nothing.
 //!
 //! That is the table of a skin that does not say it knows this player's own ids. To one that does,
 //! the keys the reference gives to what this player has not got step what it has instead: on the
@@ -80,6 +80,12 @@ pub(super) enum AssistSwitch {
     Constant,
     /// Long notes drawn as plain notes (`longnoteMode` between 0 and 1).
     LegacyNote,
+    /// The judgement windows drawn above the line (`showjudgearea`).
+    JudgeArea,
+    /// A line where the tempo changes and where the chart stops (`bpmguide`).
+    BpmGuide,
+    /// The mines taken off the chart (`mineMode` between 0 and 1).
+    NoMine,
 }
 
 impl AssistSwitch {
@@ -89,6 +95,9 @@ impl AssistSwitch {
         match self {
             AssistSwitch::Constant => Some(SettingId::SpeedFix),
             AssistSwitch::LegacyNote => Some(SettingId::LegacyNote),
+            AssistSwitch::JudgeArea => Some(SettingId::JudgeArea),
+            AssistSwitch::BpmGuide => Some(SettingId::BpmGuide),
+            AssistSwitch::NoMine => Some(SettingId::NoMine),
             AssistSwitch::CustomJudge => None,
         }
     }
@@ -109,8 +118,8 @@ pub(super) enum PanelAct {
 
 /// What a press of the key carrying `role` asks of the panel it belongs to, or `None` for a role no
 /// panel takes a press of (`MusicSelectInputProcessor.input`, the three panel branches) and for the
-/// reference's assists this player has no setting for: a key carrying one of those is the panel's
-/// and asks for nothing.
+/// reference's assist this player has no setting for, the processed note mark: a key carrying it is
+/// the panel's and asks for nothing.
 pub(super) fn press_act(role: SelectKey) -> Option<PanelAct> {
     let setting = |event: SettingEvent, arg1: i32| Some(PanelAct::Setting { event, arg1 });
     match role {
@@ -125,6 +134,9 @@ pub(super) fn press_act(role: SelectKey) -> Option<PanelAct> {
         SelectKey::JudgeWindowUp => Some(PanelAct::Assist(AssistSwitch::CustomJudge)),
         SelectKey::Constant => Some(PanelAct::Assist(AssistSwitch::Constant)),
         SelectKey::LegacyNote => Some(PanelAct::Assist(AssistSwitch::LegacyNote)),
+        SelectKey::JudgeArea => Some(PanelAct::Assist(AssistSwitch::JudgeArea)),
+        SelectKey::BpmGuide => Some(PanelAct::Assist(AssistSwitch::BpmGuide)),
+        SelectKey::NoMine => Some(PanelAct::Assist(AssistSwitch::NoMine)),
         SelectKey::ScratchAuto => setting(SettingEvent::ScratchAuto, NEXT),
         SelectKey::KeepGreenNumber => setting(SettingEvent::KeepGreenNumber, NEXT),
         SelectKey::LaneCover => setting(SettingEvent::LaneCover, NEXT),
@@ -411,17 +423,14 @@ mod tests {
         }
     }
 
-    /// The reference's assists this player has no setting for are taken by the panel and ask for
-    /// nothing, as the judge area, the processed note mark, the BPM guide and no mines did before
-    /// their keys were given to options this player has.
+    /// The reference's one assist this player has no setting for is taken by the panel and asks for
+    /// nothing.
     #[test]
-    fn the_reference_assists_this_player_has_not_got_ask_for_nothing() {
-        for role in [SelectKey::JudgeArea, SelectKey::MarkNote, SelectKey::BpmGuide, SelectKey::NoMine] {
-            assert_eq!(press_act(role), None, "{role:?}");
-        }
+    fn the_reference_assist_this_player_has_not_got_asks_for_nothing() {
+        assert_eq!(press_act(SelectKey::MarkNote), None);
     }
 
-    /// The second panel's rows: the three keys the reference's assists keep flip them, and the rest
+    /// The second panel's rows: the keys of the reference's assists flip them, and the rest
     /// switch this player's own options by their events.
     #[test]
     fn the_second_panels_keys_flip_the_assists() {
@@ -429,12 +438,17 @@ mod tests {
             (SelectKey::JudgeWindowUp, AssistSwitch::CustomJudge),
             (SelectKey::Constant, AssistSwitch::Constant),
             (SelectKey::LegacyNote, AssistSwitch::LegacyNote),
+            (SelectKey::JudgeArea, AssistSwitch::JudgeArea),
+            (SelectKey::BpmGuide, AssistSwitch::BpmGuide),
+            (SelectKey::NoMine, AssistSwitch::NoMine),
         ];
         for (role, switch) in rows {
             assert_eq!(press_act(role), Some(PanelAct::Assist(switch)), "{role:?}");
         }
         let settings = rows.map(|(_, switch)| switch.row());
-        assert_eq!(settings, [None, Some(SettingId::SpeedFix), Some(SettingId::LegacyNote)]);
+        let rows = [SettingId::SpeedFix, SettingId::LegacyNote, SettingId::JudgeArea, SettingId::BpmGuide, SettingId::NoMine];
+        assert_eq!(settings.first(), Some(&None), "the custom judge window is no switch here");
+        assert_eq!(settings[1..], rows.map(Some));
 
         let switches = [
             (SelectKey::ScratchAuto, SettingEvent::ScratchAuto),

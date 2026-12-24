@@ -81,10 +81,14 @@ const LANE_ROWS: [SettingId; 7] = [
     SettingId::LaneCoverFineStep,
 ];
 const JUDGE_ROWS: [SettingId; 2] = [SettingId::JudgeOffset, SettingId::AutoCal];
-const CHART_ROWS: [SettingId; 11] = [
+const CHART_ROWS: [SettingId; 15] = [
     SettingId::Random,
+    SettingId::LaneOption,
     SettingId::Gauge,
     SettingId::LegacyNote,
+    SettingId::NoMine,
+    SettingId::BpmGuide,
+    SettingId::JudgeArea,
     SettingId::PlaybackRate,
     SettingId::Target,
     SettingId::TargetFallback,
@@ -398,8 +402,12 @@ fn the_list_is_the_tempo_row_and_the_four_groups_under_their_names() {
         [
             "CHART",
             "RANDOM",
+            "LANE OPTION",
             "GAUGE",
             "LEGACY NOTE",
+            "NO MINE",
+            "BPM GUIDE",
+            "JUDGE AREA",
             "PLAYBACK RATE",
             "TARGET",
             "TARGET FALLBACK",
@@ -417,14 +425,14 @@ fn the_list_is_the_tempo_row_and_the_four_groups_under_their_names() {
     }
 }
 
-/// PLAYBACK RATE is a row of the CHART group under LEGACY NOTE: a key moves it a percent and Shift
+/// PLAYBACK RATE is a row of the CHART group under JUDGE AREA: a key moves it a percent and Shift
 /// ten, it stops at 50%, the default key puts the chart's own speed back, and what it says under the
 /// preview is that a run at another rate keeps nothing, in the language the menu is drawn in.
 #[test]
 fn the_playback_rate_row_steps_a_percent_ten_with_shift_and_the_default_key_puts_100_back() {
     let mut menu = Menu::over(bare_app("playback-rate"));
-    let legacy = menu.at(Row::Setting(SettingId::LegacyNote));
-    assert_eq!(menu.state.rows[legacy + 1], Row::Setting(SettingId::PlaybackRate), "the rate does not follow LEGACY NOTE");
+    let above = menu.at(Row::Setting(SettingId::JudgeArea));
+    assert_eq!(menu.state.rows[above + 1], Row::Setting(SettingId::PlaybackRate), "the rate does not follow JUDGE AREA");
     assert_eq!(menu.line(Row::Setting(SettingId::PlaybackRate)).label, "PLAYBACK RATE");
     assert_eq!(menu.value(SettingId::PlaybackRate), "100%", "the chart's own speed");
 
@@ -465,7 +473,6 @@ fn every_row_of_the_play_menus_groups_is_listed_once_and_no_other() {
         })
         .collect();
     assert_eq!(listed, offered);
-    assert!(!listed.contains(&SettingId::LaneOption), "a row nothing acts on is offered");
     for id in &listed {
         assert!(SettingTab::PLAY_MENU.contains(&descriptor(*id).tab), "{id:?} is a row of {:?}", descriptor(*id).tab);
     }
@@ -1049,13 +1056,16 @@ fn the_cursor_steps_over_the_names_of_the_groups_and_stays_on_show() {
     assert_eq!((menu.state.sel, menu.state.top), (last, last_top(menu.state.rows.len())));
 
     menu.key(KeyCode::PageUp);
-    assert_eq!(menu.state.sel, last - VISIBLE_ROWS);
+    let page_up = last - VISIBLE_ROWS;
+    assert!(menu.state.rows[page_up].is_heading(), "the page up lands on a row, so nothing here steps off a name");
+    assert_eq!(menu.state.sel, page_up - 1, "a page up onto the name of a group did not go on to the row above it");
     menu.key(KeyCode::PageUp);
     assert_eq!((menu.state.sel, menu.state.top), (1, 0), "a page up from near the top did not land on the first row with its group's name on show");
     menu.key(KeyCode::PageDown);
     assert_eq!(menu.state.sel, 1 + VISIBLE_ROWS);
     menu.key(KeyCode::PageDown);
-    assert_eq!(menu.state.sel, last);
+    menu.key(KeyCode::PageDown);
+    assert_eq!(menu.state.sel, last, "a page down past the end did not stop on the last row");
 
     let judge = menu.at(Row::Group("JUDGE"));
     menu.state.focus(judge, ROW_STEP_BACK);

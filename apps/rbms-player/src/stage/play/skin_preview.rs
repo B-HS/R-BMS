@@ -382,6 +382,7 @@ pub(crate) struct Carried {
 fn sample_session(model: Model, config: &Config, carried: Option<Carried>) -> PlaySession {
     let area = judge_area(&PlaySession::new(model.clone(), SessionOptions::default()));
     let replay = Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: model.md5.clone(),
         mode: model.mode.name.to_owned(),

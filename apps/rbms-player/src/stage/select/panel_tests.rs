@@ -437,9 +437,9 @@ fn the_keys_of_the_third_panel_step_the_detail_options() {
 /// To a skin that names none of this player's ids the keys of the panels are the reference's. On the
 /// first panel key four steps the double option and key six the second side's random option back,
 /// where they are the gauge and the fixed tempo before for a skin that knows the ids. On the second
-/// panel keys three, five, six and seven are the judge area, the processed note mark, the BPM guide
-/// and no mines, which this player has no setting for and which the panel takes and does nothing
-/// with, and the turntable has no role on the second panel or on the third.
+/// panel keys three, six and seven switch the judge area, the BPM guide and no mines, key five is the
+/// processed note mark, which this player has no setting for and which the panel takes and does
+/// nothing with, and the turntable has no role on the second panel or on the third.
 #[test]
 fn on_a_skin_that_names_no_extensions_the_panels_keys_are_the_references() {
     let reference = |name: &str| reference_browser(&format!("panel-reference-{name}"));
@@ -457,7 +457,10 @@ fn on_a_skin_that_names_no_extensions_the_panels_keys_are_the_references() {
 
     assert!(tapped_on_reference("select-two", &[SELECT], KEY_TWO).play.constant_speed, "CONSTANT is where it always was");
     assert!(tapped_on_reference("select-four", &[SELECT], KEY_FOUR).play.legacy_note, "LEGACYNOTE is where it always was");
-    for (key, name) in [(KEY_ONE, "one"), (KEY_THREE, "three"), (KEY_FIVE, "five"), (KEY_SIX, "six"), (KEY_SEVEN, "seven")] {
+    assert!(tapped_on_reference("select-three", &[SELECT], KEY_THREE).play.judge_area, "JUDGEAREA switches its row");
+    assert!(tapped_on_reference("select-six", &[SELECT], KEY_SIX).play.bpm_guide, "BPMGUIDE switches its row");
+    assert!(tapped_on_reference("select-seven", &[SELECT], KEY_SEVEN).play.no_mine, "NOMINE switches its row");
+    for (key, name) in [(KEY_ONE, "one"), (KEY_FIVE, "five")] {
         assert!(changes_nothing_in(reference(&format!("select-{name}")), &[SELECT], key), "key {name} of the second panel changed a setting");
     }
     for (key, name) in [(TURNTABLE_FORWARD, "forward"), (TURNTABLE_BACKWARD, "backward")] {

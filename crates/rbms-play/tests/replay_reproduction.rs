@@ -99,6 +99,7 @@ fn play_by_hand_with(judge: JudgeSetup) -> (PlaySummary, Vec<ReplayEvent>) {
 
 fn replay_of(events: Vec<ReplayEvent>) -> Replay {
     Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: rbms_model::Mode::BEAT_7K.name.to_string(),

@@ -92,7 +92,8 @@
 | TOTAL 을 직접 지정(`total_override > 0`, `lib.rs:358,367`) | 2 | ASSIST EASY 2 | 갱신 안 함 | unranked(`TOTAL_OVERRIDE`) |
 | 위 둘과 SCRATCH AUTO 의 조합 | 2 (큰 쪽) | ASSIST EASY 2. SCRATCH AUTO 라는 사실은 단계에서 사라진다 | 갱신 안 함 | unranked |
 | LEGACY NOTE (`schema.rs:557`) | 0 | 영향 없음. 그리기만 바꾼다("판정은 그대로", `playfield.rs:26-28`) | - | - |
-| LANE OPTION FLIP·BATTLE·BATTLE AUTO-SC | 0 | 영향 없음. 설정 값은 있으나 판에 적용되지 않고 메뉴에서도 숨긴다(`settings.rs:1681-1682` 테스트) | - | - |
+| LANE OPTION FLIP | 0 | 영향 없음(2026-12-24 부터 판에 적용된다) | - | - |
+| LANE OPTION BATTLE·BATTLE AUTO-SC, 지뢰를 지운 NO MINE, 변속 차트의 BPM GUIDE | 3 | LIGHT ASSIST, 등급 없음, 최고 기록을 바꾸지 않는다(2026-12-24) | - | - |
 | RANDOM 의 H-RANDOM, ALL-SCRATCH 등 | 0 | 영향 없음. 원본은 이 옵션들을 LIGHT_ASSIST 로 센다(5절). rbms 는 세지 않는다 | - | - |
 | GAUGE AUTO SHIFT 로 게이지가 바뀐 판 | 위와 같다 | 끝난 게이지 기준 | - | - |
 | AUTOPLAY | 0 | 결과 화면에는 정상 램프(완주면 MAX)가 뜨지만 저장·전송하지 않는다(`ir_submission_block_reason` `lib.rs:330-339`, `contract/client-requests/score-autoplay.json` 은 `Max`) | 안 함 | 보내지 않음 |

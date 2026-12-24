@@ -27,9 +27,9 @@
 //! long note mode, the lane covers, the judge algorithm, the gauge auto shift and its floor, the
 //! target, the judge timing, the hi-speed, the guide sound and, while the green number is held from
 //! chart to chart, the note travel time that holds it. What the configuration of this player
-//! has no setting for -- the 7 to 9 conversion, the extra note depth, the mine mode, the judge area,
-//! the processed note mark, the BPM guide, the replay auto-save conditions, the constant, the
-//! automatic hi-speed adjustment -- reads as absent, not as off: the reference always has a value
+//! has no setting for -- the 7 to 9 conversion, the extra note depth, the mine mode beyond taking
+//! mines off, the processed note mark, the replay auto-save conditions, the constant, the automatic
+//! hi-speed adjustment -- reads as absent, not as off: the reference always has a value
 //! there, and a skin that shows one has nothing true to show.
 //!
 //! These are the fields the browser's events step (`stage/select/events.rs`), so what a skin's
@@ -66,6 +66,7 @@ use super::{
     ClusterState, INDEX_CONSTANT, INDEX_GUIDE_SOUND, INDEX_TARGET_OPTION_FIRST, INDEX_TARGET_OPTION_LAST, INDEX_TIMING_AUTO_ADJUST, STRING_TARGET_NAME,
     STRING_TARGET_NEXT_FIRST, STRING_TARGET_PREVIOUS_FIRST,
 };
+use crate::chart_options::ChartOptions;
 use crate::judge_setup::{is_custom_judge, judge_setup_of};
 
 /// What a favourite mark reads as: not marked, marked, and hidden. The player has no way to hide a
@@ -111,6 +112,20 @@ pub struct PlayedOptions {
     pub no_mine: bool,
     /// The long note mode, as the reference numbers it (0 long note, 1 charge note, 2 hell charge).
     pub long_note_mode: i32,
+}
+
+impl PlayedOptions {
+    /// The choices a run played under `config` was played with, `came_out` being the ones that did
+    /// something to its chart: an option left on that the chart had nothing for shows as off, as the
+    /// reference takes a battle back on a chart it is not played on (`BMSPlayer.java:255-257`).
+    pub(crate) fn of_run(config: &Config, came_out: ChartOptions) -> PlayedOptions {
+        PlayedOptions {
+            double_option: i32::from(came_out.lane_option.recorded_value()),
+            no_mine: came_out.no_mine,
+            bpm_guide: came_out.bpm_guide,
+            ..SettingsView::of_config(config).played
+        }
+    }
 }
 
 /// What `Config.getBga` numbers the background animation as: shown, shown in auto-play only, off.
@@ -195,6 +210,9 @@ impl SettingsView {
                 custom_judge: is_custom_judge(&judge_setup_of(config)),
                 constant_scroll: play.constant_speed,
                 legacy_long_note: play.legacy_note,
+                judge_area: play.judge_area,
+                bpm_guide: play.bpm_guide,
+                no_mine: play.no_mine,
                 long_note_mode: i32::from(judge.ln_mode.id()),
                 ..PlayedOptions::default()
             },
@@ -316,10 +334,10 @@ impl SettingsView {
             BUTTON_HIDDEN => i32::from(self.hidden),
             BUTTON_JUDGEALGORITHM => self.judge_algorithm.unwrap_or(IMAGE_INDEX_ABSENT),
             INDEX_GUIDE_SOUND => i32::from(self.guide_se),
-            BUTTON_ASSIST_JUDGEAREA
-            | BUTTON_ASSIST_MARKNOTE
-            | BUTTON_ASSIST_BPMGUIDE
-            | BUTTON_ASSIST_NOMINE
+            BUTTON_ASSIST_JUDGEAREA => i32::from(options.judge_area),
+            BUTTON_ASSIST_BPMGUIDE => i32::from(options.bpm_guide),
+            BUTTON_ASSIST_NOMINE => i32::from(options.no_mine),
+            BUTTON_ASSIST_MARKNOTE
             | BUTTON_AUTOSAVEREPLAY_1..=BUTTON_AUTOSAVEREPLAY_4
             | BUTTON_HISPEEDAUTOADJUST
             | BUTTON_EXTRANOTE

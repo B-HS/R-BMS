@@ -15,13 +15,14 @@
 use std::sync::Arc;
 
 use rbms_chart::shuffle::NoteOption;
-use rbms_config::{Config, LN_MODE_LABELS};
+use rbms_config::{Config, LN_MODE_LABELS, LaneOption};
 use rbms_judge::ln::LnMode;
 use rbms_model::Mode;
 use rbms_play::PlaySession;
 
 use crate::AppShared;
 use crate::app_play::scratch_auto_lanes;
+use crate::chart_options::{ChartOptions, lane_option_on};
 use crate::judge_setup::{is_custom_judge, judge_setup_of};
 use crate::skin_host::play::{ARRANGED_SIDES, RunSetup};
 
@@ -40,6 +41,8 @@ const SCRATCH_AUTO: &str = "SCRATCH AUTO";
 const EX_JUDGE: &str = "EX JUDGE";
 const CONSTANT: &str = "CONSTANT";
 const LEGACY_NOTE: &str = "LEGACY NOTE";
+const NO_MINE: &str = "NO MINE";
+const BPM_GUIDE: &str = "BPM GUIDE";
 
 /// Where a run starting now was picked: the last [`ORIGIN_DEPTH`] titles of the folders open in the
 /// song browser, outermost first, joined by [`ORIGIN_SEPARATOR`]. Nothing for a run the browser did
@@ -55,9 +58,10 @@ fn origin_of(shared: &AppShared) -> Arc<str> {
     Arc::from(open.get(innermost..).unwrap_or_default().join(ORIGIN_SEPARATOR))
 }
 
-/// The assists a run is played with as [`assists_of`] names them: whether SCRATCH AUTO plays a lane
-/// of it, the LN MODE it is judged by, and whether it is judged wider than its chart asks.
+/// The assists a run is played with as [`assists_of`] names them: what was done to its chart or
+/// shown over it, whether SCRATCH AUTO plays a lane of it, the LN MODE it is judged by, and whether it is judged wider than its chart asks.
 struct Assisted {
+    options: ChartOptions,
     scratch_auto: bool,
     ln_mode: LnMode,
     ex_judge: bool,
@@ -65,14 +69,16 @@ struct Assisted {
 
 impl Assisted {
     /// The assists `session` is played with.
-    fn of_session(session: &PlaySession) -> Assisted {
-        Assisted { scratch_auto: session.auto_lanes().contains(&true), ln_mode: session.ln_mode(), ex_judge: is_custom_judge(&session.judge_setup()) }
+    fn of_session(session: &PlaySession, options: ChartOptions) -> Assisted {
+        Assisted { options, scratch_auto: session.auto_lanes().contains(&true), ln_mode: session.ln_mode(), ex_judge: is_custom_judge(&session.judge_setup()) }
     }
 
     /// The assists the settings hold for a run of `mode` started now: SCRATCH AUTO only where the
     /// mode has a turntable for it to play.
     fn of_settings(config: &Config, mode: Mode) -> Assisted {
+        let options = ChartOptions { lane_option: lane_option_on(config.play.lane_option, mode), ..ChartOptions::of_settings(&config.play) };
         Assisted {
+            options,
             scratch_auto: scratch_auto_lanes(mode, config.play.scratch_auto).contains(&true),
             ln_mode: config.judge.ln_mode,
             ex_judge: is_custom_judge(&judge_setup_of(config)),
@@ -80,20 +86,24 @@ impl Assisted {
     }
 }
 
-/// The assists `assisted` names, in the order SCRATCH AUTO, the LN MODE, EX JUDGE, CONSTANT and
-/// LEGACY NOTE, each only when it is on. The LN MODE is named only where it is not LN and
+/// The assists `assisted` names, in the order LANE OPTION, SCRATCH AUTO, the LN MODE, EX JUDGE,
+/// CONSTANT, LEGACY NOTE, NO MINE and BPM GUIDE, each only when it is on. The LN MODE is named only where it is not LN and
 /// `ln_mode_decides` -- the chart leaves its long notes to it -- since it changes nothing of a chart
 /// that states its own.
 fn assists_of(shared: &AppShared, assisted: &Assisted, ln_mode_decides: bool) -> Arc<str> {
     let play = &shared.config.play;
     let ln_mode = assisted.ln_mode;
     let ln_mode_name = (ln_mode_decides && ln_mode != LnMode::LongNote).then(|| LN_MODE_LABELS.get(usize::from(ln_mode.id())).copied()).flatten();
+    let lane_option = assisted.options.lane_option;
     let named = [
+        (lane_option != LaneOption::Off).then(|| lane_option.label()),
         assisted.scratch_auto.then_some(SCRATCH_AUTO),
         ln_mode_name,
         assisted.ex_judge.then_some(EX_JUDGE),
         play.constant_speed.then_some(CONSTANT),
         play.legacy_note.then_some(LEGACY_NOTE),
+        assisted.options.no_mine.then_some(NO_MINE),
+        assisted.options.bpm_guide.then_some(BPM_GUIDE),
     ];
     Arc::from(named.into_iter().flatten().collect::<Vec<_>>().join(ASSIST_SEPARATOR))
 }
@@ -110,7 +120,7 @@ fn setup_of(shared: &AppShared, mode: Mode, arrangement: NoteOption, assisted: &
 /// arrangement `arrangement` the run laid its lanes out with, on each side the chart has, and the
 /// assists it is played with.
 pub(crate) fn run_setup(shared: &AppShared, session: &PlaySession, arrangement: NoteOption, ln_mode_decides: bool) -> RunSetup {
-    setup_of(shared, session.model().mode, arrangement, &Assisted::of_session(session), ln_mode_decides)
+    setup_of(shared, session.model().mode, arrangement, &Assisted::of_session(session, shared.run_options), ln_mode_decides)
 }
 
 /// What a run of `mode` started now would be started with and from, by the settings: the folder the

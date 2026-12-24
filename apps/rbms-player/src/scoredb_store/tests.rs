@@ -50,6 +50,7 @@ fn finished<'a>(summary: &'a PlaySummary, md5: &'a str) -> FinishedPlay<'a> {
         summary,
         gauge: GaugeIndex::Normal,
         random: NoteOption::Mirror,
+        lane_option: LaneOption::Off,
         seed: 42,
         assist: 0,
         avg_duration_us: AVG_DURATION_US,

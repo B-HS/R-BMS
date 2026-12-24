@@ -48,6 +48,7 @@ mod hold_tests;
 #[cfg(test)]
 mod input_time_tests;
 mod key_gate;
+mod press_windows;
 mod run_setup;
 mod scene;
 #[cfg(test)]
@@ -69,7 +70,7 @@ use crate::app_play::{schedule_position_us, scratch_auto_color};
 use crate::app_result::{enter_result, run_target};
 use crate::ghost::{GhostPace, RunGhosts};
 use crate::keyconfig::{Shortcut, ShortcutScreen, mode_config_key};
-use crate::skin_host::options::SettingsView;
+use crate::skin_host::options::{PlayedOptions, SettingsView};
 use crate::skin_host::play::{LaneSettings, PlayClock, PlayKind, PlayLive, PlayPhase, PlayShown, RunSetup, Scroll, travel_region_ms};
 use crate::skin_host::play_timers::{CHART_PREVIEW, FieldOffsets, PlayingFrame, SceneEvent};
 use crate::skin_host::score::standing::PacedScores;
@@ -81,6 +82,7 @@ use crate::text::menus::analysis::AnalysisText;
 use crate::*;
 use controls::HeldControls;
 use field::FieldChart;
+use press_windows::PressWindows;
 use rbms_config::{FixHiSpeed, ScoreTarget};
 use rbms_model::translations::Catalog;
 use rbms_render::playfield::LaneShade;
@@ -222,6 +224,8 @@ fn pace_ex_at(target_ex: u32, judged: u32, total: u32) -> i64 {
 /// timeline), the chart's decoded BGA images, and the LN mode the score submission reports.
 pub(crate) struct PlayState {
     pub(crate) session: PlaySession,
+    /// How early a press of the run is taken for each judgement, which the JUDGE AREA is drawn by.
+    press_windows: PressWindows,
     bga: std::collections::HashMap<i32, crate::DecodedImage>,
     /// IR `lntype` of this run (0=LN, 1=CN, 2=HCN): the chart's own `#LNMODE` when it states one,
     /// and the LN MODE the run was judged under when it does not.
@@ -341,7 +345,9 @@ impl PlayState {
         let bpm = BpmStats::of(session.model());
         let background = BgaPlayhead::of_chart(&session.model().timelines);
         let carried_combo = session.judge().combo;
+        let press_windows = PressWindows::of(&session);
         PlayState {
+            press_windows,
             session,
             bga,
             lntype,
@@ -1137,7 +1143,7 @@ impl PlayState {
             bga_on: shared.config.display.bga,
             cover_keys_held: shared.start_pressed() || shared.select_pressed() || shade_is_changing(self.shade_moved_us, standing.now_us),
             long_note_mode: settings.played.long_note_mode,
-            played: settings.played,
+            played: PlayedOptions::of_run(&shared.config, shared.run_options),
             load_progress: self.load_progress(),
             setup: self.setup.clone().unwrap_or_default(),
         }
@@ -1269,6 +1275,7 @@ impl PlayState {
             longs: feed.longs(),
             auto_lanes: self.session.auto_lanes(),
             auto_note: Color::from(scratch_auto_color(play)),
+            show: self.press_windows.shown_by(play),
             ..LaneNotes::new(shown_chart, self.drawn_chart_us(shared), opening_bpm)
         };
         let overview = feed.overview();
@@ -1779,6 +1786,7 @@ impl StageHandler for PlayState {
             legacy_note: ctx.shared.config.play.legacy_note,
             auto_lanes: self.session.auto_lanes(),
             auto_note: Color::from(scratch_auto_color(&ctx.shared.config.play)),
+            show: self.press_windows.shown_by(&ctx.shared.config.play),
         };
         let shade = LaneShade { cover, hidden: ctx.shared.effective_hidden() };
         render_playfield_view(canvas, &ctx.shared.skin, &playfield);

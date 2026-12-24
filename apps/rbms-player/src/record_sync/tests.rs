@@ -282,6 +282,7 @@ fn own_folder(tag: &str) -> PathBuf {
 
 fn saved_replay(dir: &Path, name: &str) {
     let replay = Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: "aa".into(),
         mode: Mode::BEAT_7K.name.into(),

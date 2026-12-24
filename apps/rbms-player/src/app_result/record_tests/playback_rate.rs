@@ -95,6 +95,7 @@ fn a_course_and_a_watched_replay_play_at_the_charts_own_speed() {
     shared.course_run = None;
 
     shared.replay = Some(Replay {
+        chart_options: Default::default(),
         chart_path: RECORDED_CHART_NAME.to_owned(),
         md5: recorded_model().md5,
         mode: Mode::BEAT_7K.name.to_owned(),

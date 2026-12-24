@@ -495,6 +495,7 @@ fn a_replay_file_from_before_the_record_existed_reproduces_the_record() {
 #[test]
 fn scrubbing_a_replay_starts_the_gauge_history_again() {
     let replay = Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: Mode::BEAT_7K.name.to_string(),

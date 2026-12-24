@@ -23,7 +23,17 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 /// A run of the chart on `option` from `seed`, on seven keys, played by hand.
 fn run(option: NoteOption, seed: u64) -> CapturedRun<'static> {
-    CapturedRun { md5: MD5, title: "Title", subtitle: "[ANOTHER]", mode: Mode::BEAT_7K, option, seed, ex_score: 1234, lamp: "HARD" }
+    CapturedRun {
+        md5: MD5,
+        title: "Title",
+        subtitle: "[ANOTHER]",
+        mode: Mode::BEAT_7K,
+        lane_option: LaneOption::Off,
+        option,
+        seed,
+        ex_score: 1234,
+        lamp: "HARD",
+    }
 }
 
 fn captured(option: NoteOption, seed: u64) -> CapturedLayout {

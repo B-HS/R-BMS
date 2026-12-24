@@ -149,6 +149,33 @@ impl Default for ReplayJudge {
     }
 }
 
+/// What a replay names the LANE OPTION of a run played on its chart as the chart is.
+pub const REPLAY_NO_LANE_OPTION: &str = "OFF";
+
+/// What a run did to its chart beside arranging its lanes, and showed over it: the options that did
+/// something there, recorded so playback plays the same chart the run was played on.
+///
+/// A replay written before these were recorded reads as played on the chart as it is, which every
+/// run then was.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ReplayChartOptions {
+    /// LANE OPTION: whether a double chart had its sides swapped, or a single one was dealt to both
+    /// sides, by its settings token.
+    pub lane_option: String,
+    /// Whether the chart's mines were taken off.
+    pub no_mine: bool,
+    /// Whether the run was shown where the tempo of its chart changes. It changes nothing of the
+    /// playback, and says why the run was demoted.
+    pub bpm_guide: bool,
+}
+
+impl Default for ReplayChartOptions {
+    fn default() -> Self {
+        ReplayChartOptions { lane_option: REPLAY_NO_LANE_OPTION.to_string(), no_mine: false, bpm_guide: false }
+    }
+}
+
 /// A recorded interactive play: the chart it was played on, the exact note-shuffle that was
 /// used (random + seed → identical lane layout on playback), the judge offset and JUDGE settings
 /// that were active, and the timestamped input stream.
@@ -175,6 +202,9 @@ pub struct Replay {
     /// The JUDGE settings the run was judged under.
     #[serde(default)]
     pub judge: ReplayJudge,
+    /// What the run did to its chart beside arranging its lanes.
+    #[serde(default)]
+    pub chart_options: ReplayChartOptions,
     pub events: Vec<ReplayEvent>,
 }
 

@@ -29,7 +29,6 @@ fn job_of(app: &App) -> GhostJob {
     let model = recorded_model();
     GhostJob {
         md5: model.md5.clone(),
-        mode: model.mode,
         model,
         bmson: None,
         replay_dir: app.shared.replay_dir.clone(),

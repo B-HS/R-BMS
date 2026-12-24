@@ -24,8 +24,7 @@
 use std::path::{Path, PathBuf};
 
 use rbms_chart::shuffle::NoteOption;
-use rbms_config::NetworkOptions;
-use rbms_config::gauge_token;
+use rbms_config::{LaneOption, NetworkOptions, gauge_token};
 use rbms_judge::gauge::GaugeIndex;
 use rbms_judge::{ClearType, GaugeKind, clear_type_id};
 use rbms_model::Mode;
@@ -178,8 +177,10 @@ pub(crate) struct FinishedPlay<'a> {
     /// SHIFT left it on, and for a course's stage the course gauge it ran on.
     pub(crate) gauge: GaugeIndex,
     pub(crate) random: NoteOption,
+    /// The LANE OPTION that did something to the chart, OFF for one that did nothing.
+    pub(crate) lane_option: LaneOption,
     pub(crate) seed: u64,
-    /// Assist level (`rbms_ir::mapping::assist_level`): zero for an unassisted run.
+    /// Assist level (`rbms_ir::mapping::RunAssists::level`): zero for an unassisted run.
     pub(crate) assist: u8,
     /// `ScoreData.avgjudge` of the run ([`rbms_play::PlayRecord::avg_duration_us`]):
     /// [`rbms_play::AVG_DURATION_ABSENT_US`] for a chart with nothing to judge, which is stored as
@@ -192,6 +193,16 @@ pub(crate) struct FinishedPlay<'a> {
     pub(crate) ir_submitted: bool,
     /// Basename of the saved replay, when one was recorded.
     pub(crate) replay_file: Option<String>,
+}
+
+/// The place LANE OPTION has in the reference's number of a run's options (`BMSPlayer.java:890-892`:
+/// `randomoption + randomoption2 * 10 + doubleoption * 100`).
+const DOUBLE_OPTION_PLACE: i32 = 100;
+
+/// The LANE OPTION of a run as the reference numbers the options of one. The arrangement has a
+/// column of its own here ([`PlayLog::random`]), so the lower places stay nothing.
+pub(crate) fn double_option_of(lane_option: LaneOption) -> i32 {
+    i32::from(lane_option.recorded_value()) * DOUBLE_OPTION_PLACE
 }
 
 /// One finished run as the row the database stores.
@@ -213,7 +224,7 @@ pub(crate) fn play_log(play: &FinishedPlay<'_>) -> PlayLog {
         gauge: play.gauge.index() as i32,
         gauge_value: play.summary.gauge_value,
         assist: i32::from(play.assist),
-        option: 0,
+        option: double_option_of(play.lane_option),
         seed: play.seed as i64,
         random: random_id(play.random.label()),
         playtime_ms: play.playtime_ms,

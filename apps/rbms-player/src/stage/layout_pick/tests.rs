@@ -371,7 +371,17 @@ fn the_preview_clock_counts_frames_and_measures() {
 /// captured.
 fn capture_of(app: &App, option: NoteOption, seed: u64) -> CapturedLayout {
     let entry = &app.shared.library.songs()[0];
-    let run = CapturedRun { md5: &entry.md5, title: &entry.title, subtitle: "", mode: entry.mode, option, seed, ex_score: 100, lamp: "HARD" };
+    let run = CapturedRun {
+        md5: &entry.md5,
+        title: &entry.title,
+        subtitle: "",
+        mode: entry.mode,
+        lane_option: LaneOption::Off,
+        option,
+        seed,
+        ex_score: 100,
+        lamp: "HARD",
+    };
     run.capture(RunKind::default()).expect("the run is captured")
 }
 

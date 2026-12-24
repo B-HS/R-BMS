@@ -5,7 +5,7 @@
 //! A course reaches the IR only when every stage was a real interactive play: one autoplayed or
 //! watched stage keeps the whole course out (`MusicResult.java:82`, applied per stage). A stage
 //! played with an assist does not: the course is sent like any other and says which assists its
-//! stages had ([`CourseAssist`]), as a single chart's submission does, and the server decides what
+//! stages had ([`RunAssists`]), as a single chart's submission does, and the server decides what
 //! that costs it (the player's decision of 2026-10-14). A course whose file marks it as not for
 //! release is kept out as well (`CourseResult.java:96`).
 //!
@@ -13,7 +13,7 @@
 //! consumes its public types.
 
 use rbms_course::CourseRun;
-use rbms_ir::mapping::{assist_flags, ir_clear, ir_course_gauge};
+use rbms_ir::mapping::{RunAssists, ir_clear, ir_course_gauge};
 use rbms_ir::{API_VERSION, ChartId, CourseStagePlay, JudgeBreakdown, PlayerId};
 use rbms_judge::clear_type_from_id;
 use rbms_judge::gauge_tables::CourseGaugeMode;
@@ -26,32 +26,6 @@ pub(crate) const UNRELEASED_COURSE_REASON: &str = "unreleased course";
 /// The `lntype` a course reports when its constraint set does not state one and no stage was
 /// played to say which flavour the course ran under.
 const DEFAULT_LNTYPE: i32 = 0;
-
-/// The assists the stages of a course were played with, taken over the whole course: it had SCRATCH
-/// AUTO when any stage did, and was judged wider when any stage was.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct CourseAssist {
-    /// SCRATCH AUTO played some stage's turntable notes ([`crate::app_result::scratch_auto_played`]).
-    pub(crate) scratch_auto: bool,
-    /// Some stage was judged wider than its chart asks ([`crate::judge_setup::is_custom_judge`]).
-    pub(crate) custom_judge: bool,
-}
-
-impl CourseAssist {
-    /// A course none of whose stages had an assist, which is where every course starts.
-    pub(crate) const NONE: CourseAssist = CourseAssist { scratch_auto: false, custom_judge: false };
-
-    /// The course with one more stage folded in, played with these assists.
-    pub(crate) fn with_stage(self, scratch_auto: bool, custom_judge: bool) -> CourseAssist {
-        CourseAssist { scratch_auto: self.scratch_auto || scratch_auto, custom_judge: self.custom_judge || custom_judge }
-    }
-
-    /// Whether the course may set a best, by the single chart's rule ([`crate::updates_score`]): a
-    /// SCRATCH AUTO stage costs it nothing, a stage judged wider costs it the best.
-    pub(crate) fn sets_best(self) -> bool {
-        !self.custom_judge
-    }
-}
 
 /// What a course submission states of how the course was played beyond its totals: the COURSE
 /// GAUGE rule it was played under, and every stage played, in order, as that stage's own score
@@ -76,8 +50,8 @@ impl CourseFacts {
 }
 
 /// Whether a finished course may set the course best: every stage was one that is sent, and none
-/// was judged wider ([`CourseAssist::sets_best`]).
-pub(crate) fn course_updates_score(stage_reasons: &[Option<String>], assist: CourseAssist) -> bool {
+/// was judged wider ([`RunAssists::sets_best`]).
+pub(crate) fn course_updates_score(stage_reasons: &[Option<String>], assist: RunAssists) -> bool {
     course_block_reason(stage_reasons).is_none() && assist.sets_best()
 }
 
@@ -95,7 +69,7 @@ pub(crate) fn course_updates_score(stage_reasons: &[Option<String>], assist: Cou
 ///
 /// `facts` says how the stages were played: the course states the gauge it finished on (its last
 /// stage's), the COURSE GAUGE rule, and every stage played, in order.
-pub(crate) fn build_course_submission(run: &CourseRun, player: &str, assist: CourseAssist, facts: &CourseFacts) -> rbms_ir::dto::CourseSubmission {
+pub(crate) fn build_course_submission(run: &CourseRun, player: &str, assist: RunAssists, facts: &CourseFacts) -> rbms_ir::dto::CourseSubmission {
     let totals = run.totals;
     let counts = totals.counts;
     let played_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
@@ -127,7 +101,7 @@ pub(crate) fn build_course_submission(run: &CourseRun, player: &str, assist: Cou
         minbp: totals.min_bp(),
         trophy: run.trophy().map(|t| t.name.clone()),
         scratch_auto: assist.scratch_auto,
-        assist: assist_flags(assist.scratch_auto, assist.custom_judge),
+        assist: assist.tags(),
         gauge: facts.stages.last().map(|stage| stage.gauge),
         course_gauge: Some(ir_course_gauge(facts.gauge_rule)),
         stages: facts.stages.clone(),

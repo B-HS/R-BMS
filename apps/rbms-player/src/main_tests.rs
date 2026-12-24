@@ -12,7 +12,7 @@ use super::{
 };
 use rbms_chart::{default_total, default_total_keyboard};
 use rbms_config::{Config, JUDGE_RATE_MAX_PERCENT, LN_MARGIN_DEFAULT_PERCENT, LN_MARGIN_MAX_PERCENT, LN_MARGIN_MIN_PERCENT, UNMODIFIED_JUDGE_RATES};
-use rbms_ir::mapping::{CUSTOM_JUDGE_ASSIST, LIGHT_ASSIST, NO_ASSIST, assist_level};
+use rbms_ir::mapping::{CUSTOM_JUDGE_ASSIST, LIGHT_ASSIST, LIGHT_CHART_ASSIST, NO_ASSIST, RunAssists};
 use rbms_judge::algorithm::JudgeAlgorithm;
 use rbms_judge::{ClearType, GaugeKind};
 use rbms_model::Mode;
@@ -259,6 +259,7 @@ fn ir_submission_is_held_back_only_for_a_run_nobody_played_or_one_at_another_rat
 /// SCRATCH AUTO is no part of either question any more.
 #[test]
 fn updates_score_is_a_run_that_is_sent_and_not_judged_wider() {
+    let judged = |custom_judge| RunAssists { custom_judge, ..RunAssists::NONE };
     for &autoplay in &[false, true] {
         for &replay in &[false, true] {
             for &custom_judge in &[false, true] {
@@ -266,7 +267,7 @@ fn updates_score_is_a_run_that_is_sent_and_not_judged_wider() {
                     for changed_rate in [None, Some(CHANGED_RATE)] {
                         let sent = ir_submission_block_reason(autoplay, replay, practice, changed_rate).is_none();
                         assert_eq!(
-                            updates_score(autoplay, replay, custom_judge, practice, changed_rate),
+                            updates_score(autoplay, replay, judged(custom_judge), practice, changed_rate),
                             sent && !custom_judge,
                             "autoplay={autoplay} replay={replay} custom_judge={custom_judge} practice={practice} changed_rate={changed_rate:?}"
                         );
@@ -279,12 +280,14 @@ fn updates_score_is_a_run_that_is_sent_and_not_judged_wider() {
 
 #[test]
 fn updates_score_for_every_run_by_hand_but_a_widened_judge() {
-    assert!(updates_score(false, false, false, false, None));
-    assert!(!updates_score(false, false, true, false, None), "a widened judge window does not");
-    assert!(!updates_score(true, false, false, false, None));
-    assert!(!updates_score(false, true, false, false, None));
-    assert!(!updates_score(false, false, false, true, None), "a practice slice does not");
-    assert!(!updates_score(false, false, false, false, Some(CHANGED_RATE)), "a run at another rate does not");
+    let none = RunAssists::NONE;
+    let widened = RunAssists { custom_judge: true, ..none };
+    assert!(updates_score(false, false, none, false, None));
+    assert!(!updates_score(false, false, widened, false, None), "a widened judge window does not");
+    assert!(!updates_score(true, false, none, false, None));
+    assert!(!updates_score(false, true, none, false, None));
+    assert!(!updates_score(false, false, none, true, None), "a practice slice does not");
+    assert!(!updates_score(false, false, none, false, Some(CHANGED_RATE)), "a run at another rate does not");
 }
 
 /// The exact table decision 12 states, over every judge width and long-note margin the rows can
@@ -314,7 +317,7 @@ fn assist_level_is_two_for_any_widened_width_or_margin_and_one_for_auto_scratch(
                 (false, true) => LIGHT_ASSIST,
                 (false, false) => NO_ASSIST,
             };
-            assert_eq!(assist_level(scratch_auto, custom), expected, "key={key:?} scratch_auto={scratch_auto}");
+            assert_eq!(RunAssists { scratch_auto, custom_judge: custom, ..RunAssists::NONE }.level(), expected, "key={key:?} scratch_auto={scratch_auto}");
         }
     }
 }
@@ -325,7 +328,8 @@ fn assist_level_is_two_for_any_widened_width_or_margin_and_one_for_auto_scratch(
 #[test]
 fn only_the_single_light_assist_keeps_the_higher_demoted_lamp() {
     assert_eq!(assisted_lamp(ClearType::Hard, LIGHT_ASSIST), ClearType::LightAssistEasy);
-    for stronger in [CUSTOM_JUDGE_ASSIST, CUSTOM_JUDGE_ASSIST + 1, u8::MAX] {
+    assert_eq!(assisted_lamp(ClearType::Hard, LIGHT_CHART_ASSIST), ClearType::LightAssistEasy, "an eased chart is a light assist too");
+    for stronger in [CUSTOM_JUDGE_ASSIST, LIGHT_CHART_ASSIST + 1, u8::MAX] {
         assert_eq!(assisted_lamp(ClearType::Hard, stronger), ClearType::AssistEasy, "assist {stronger} must not read as a lighter one");
     }
     assert!(

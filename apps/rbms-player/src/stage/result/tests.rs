@@ -642,6 +642,7 @@ fn standing(replay_saved: bool) -> RunStanding {
 /// A replay of the played chart, as the one a run was started from.
 fn watched_replay() -> Replay {
     Replay {
+        chart_options: Default::default(),
         chart_path: PLAYED_PATH.to_string(),
         md5: String::new(),
         mode: String::new(),
@@ -963,20 +964,24 @@ const SETTLED_MS: i64 = 3000;
 /// best like any other; a widened one does not.
 #[test]
 fn only_a_run_played_with_an_assist_on_is_told_what_it_did() {
-    assert_eq!(assist_note(false, false, false), None);
-    assert_eq!(assist_note(false, false, true), Some(SCRATCH_AUTO_NOTE));
-    assert_eq!(assist_note(true, false, false), Some(WIDENED_JUDGE_NOTE));
-    assert_eq!(assist_note(true, false, true), Some(WIDENED_JUDGE_NOTE));
-    assert_eq!(assist_note(false, true, false), Some(OWN_TOTAL_NOTE));
-    assert_eq!(assist_note(false, true, true), Some(OWN_TOTAL_NOTE), "a TOTAL of the player's own outweighs SCRATCH AUTO");
+    let none = RunAssists::NONE;
+    let scratch_auto = RunAssists { scratch_auto: true, ..none };
+    let custom = RunAssists { custom_judge: true, ..none };
+    let custom_scratch = RunAssists { custom_judge: true, ..scratch_auto };
+    assert_eq!(assist_note(false, none), None);
+    assert_eq!(assist_note(false, scratch_auto), Some(SCRATCH_AUTO_NOTE));
+    assert_eq!(assist_note(true, custom), Some(WIDENED_JUDGE_NOTE));
+    assert_eq!(assist_note(true, custom_scratch), Some(WIDENED_JUDGE_NOTE));
+    assert_eq!(assist_note(false, custom), Some(OWN_TOTAL_NOTE));
+    assert_eq!(assist_note(false, custom_scratch), Some(OWN_TOTAL_NOTE), "a TOTAL of the player's own outweighs SCRATCH AUTO");
     for note in [SCRATCH_AUTO_NOTE, WIDENED_JUDGE_NOTE] {
         assert!(note.chars().count() <= crate::ir_outcome::IR_LINE_MAX_CHARS, "{note:?} is longer than a line of the built-in screen's column");
     }
     {
         let _korean = crate::text::settings::InstalledLanguage::new(rbms_model::Language::Korean);
-        assert_eq!(assist_note(false, false, true), Some("SCRATCH AUTO: 턴테이블 제외, 어시스트 램프"));
-        assert_eq!(assist_note(true, true, true), Some("판정 폭 확대: 전송·보관됨, 최고 스코어 없음"));
-        assert_eq!(assist_note(false, true, true), Some("자체 TOTAL: 전송·보관됨, 최고 스코어 없음"));
+        assert_eq!(assist_note(false, scratch_auto), Some("SCRATCH AUTO: 턴테이블 제외, 어시스트 램프"));
+        assert_eq!(assist_note(true, custom_scratch), Some("판정 폭 확대: 전송·보관됨, 최고 스코어 없음"));
+        assert_eq!(assist_note(false, custom_scratch), Some("자체 TOTAL: 전송·보관됨, 최고 스코어 없음"));
     }
 
     let mut app = app_with_result_skin("assist-note", SKIN);
@@ -1663,9 +1668,10 @@ fn run_laid_out(app: &mut App, path: &std::path::Path, carried_seed: Option<u64>
     let mut decoded = crate::app_play::decode_chart(&bytes, &path.to_string_lossy()).expect("the chart decodes");
     app.shared.chart_path = path.to_string_lossy().into_owned();
     let (random, seed) = app.shared.layout_to_load(&decoded.md5, carried_seed);
-    crate::app_play::lay_out_notes(&mut decoded.model, random, seed, decoded.bmson.as_deref(), &decoded.mode);
+    let layout = crate::app_play::NoteLayout::of_settings(&app.shared.config.play, random, seed);
+    app.shared.run_options = crate::app_play::lay_out_notes(&mut decoded.model, layout, decoded.bmson.as_deref());
     let lanes = lanes_by_time(&decoded.model);
-    app.shared.mode = decoded.mode;
+    app.shared.mode = decoded.model.mode;
     let session = PlaySession::new(decoded.model, SessionOptions { seed, ..SessionOptions::default() });
     (PlayState::new(session, std::collections::HashMap::new(), 0, SCORE_LN_MODE_FROM_CHART.to_string()), lanes)
 }

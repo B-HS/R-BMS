@@ -59,10 +59,12 @@ use rbms_chart::shuffle::{
     NoteOption, SeedSearchError, apply_lane_permutation, is_layout_row, layout_row_text, permutation_of_layout, random_seed_for, random_seed_limit,
     side_key_lanes,
 };
+use rbms_config::LaneOption;
 use rbms_config::{HeldTravel, PlayOptions, held_speed};
 use rbms_model::translations::Catalog;
 use rbms_model::{Language, LnKind, Mode, Model, TimeLine};
 use rbms_play::ScratchDir;
+use rbms_render::skin_render::frame::NoteDisplay;
 use rbms_render::text::language;
 use rbms_render::{Color, LaneShade, PlayfieldView, Renderer, Skin, draw_text, draw_text_right, render_lane_cover, render_playfield_view, text_width, theme};
 use winit::keyboard::KeyCode;
@@ -734,11 +736,17 @@ impl LayoutPickState {
     fn request(&self) -> Option<LayoutRequest> {
         if let (SeedLook::Captured, Some(capture)) = (&self.seed, self.captured_on_show()) {
             let source = fmt_datetime(capture.captured_at);
-            return Some(LayoutRequest { md5: capture.md5.clone(), random_label: capture.random_label.clone(), seed: capture.seed, source });
+            return Some(LayoutRequest {
+                md5: capture.md5.clone(),
+                random_label: capture.random_label.clone(),
+                seed: capture.seed,
+                lane_option: LaneOption::Off,
+                source,
+            });
         }
         let seed = self.found_seed()?;
         let source = LayoutPickText::Source.fill(language(), &[&self.layout_text()]);
-        Some(LayoutRequest { md5: self.md5.clone(), random_label: NoteOption::Random.label().to_string(), seed, source })
+        Some(LayoutRequest { md5: self.md5.clone(), random_label: NoteOption::Random.label().to_string(), seed, lane_option: LaneOption::Off, source })
     }
 
     /// Play the chart laid out as the rows are, on a layout borrowed for the run ([`LayoutPickState::request`]).
@@ -875,6 +883,7 @@ impl LayoutPickState {
             legacy_note: self.legacy_note,
             auto_lanes: &self.auto_lanes,
             auto_note: self.auto_note,
+            show: NoteDisplay::default(),
         };
         render_playfield_view(canvas, &self.skin, &view);
         render_lane_cover(canvas, &self.skin, LaneShade { cover: shared.effective_cover(), hidden: shared.effective_hidden() });

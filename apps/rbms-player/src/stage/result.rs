@@ -37,6 +37,7 @@
 
 use std::path::Path;
 
+use rbms_ir::mapping::RunAssists;
 use rbms_judge::windows::JudgeWindowSet;
 use rbms_judge::{ClearType, assist_grade};
 use rbms_model::Mode;
@@ -57,7 +58,7 @@ use crate::format::lamp_label_color;
 use crate::ir_outcome::IrLineKind;
 use crate::ir_ranking::RankingState;
 use crate::keyconfig::{KEY_INDEX_COUNT, Shortcut, ShortcutScreen, key_index_of};
-use crate::skin_host::options::{PlayedOptions, random_option_index};
+use crate::skin_host::options::PlayedOptions;
 use crate::skin_host::overview::ChartOverview;
 use crate::skin_host::result::snapshot::{PreviousScore, REPLAY_SLOT_COUNT, ReplaySlot, ResultInput, ResultSnapshot};
 use crate::skin_host::{Cluster, ClusterRequest, ResultScene as SceneFacts};
@@ -709,14 +710,15 @@ impl ResultRun {
             .and_then(|folder| decode_bga_image(folder, &chart.stagefile));
         let setup = session.judge_setup();
         let stored = replay_saved || shared.replay.is_some() || shared.scores.for_md5(&chart.md5).iter().any(|past| past.replay_file.is_some());
-        let custom_judge = is_custom_judge(&setup);
+        let widened = is_custom_judge(&setup);
         let own_total = crate::overrides_total(crate::run_total_override(&shared.config, shared.replay.as_ref()));
         let scratch_auto = crate::app_result::scratch_auto_played(session);
-        let updates_score = updates_score(shared.run_plays_itself(), shared.replay.is_some(), custom_judge || own_total, false, unsaved_playback_percent);
+        let assists = shared.run_options.assists(scratch_auto, widened || own_total);
+        let updates_score = updates_score(shared.run_plays_itself(), shared.replay.is_some(), assists, false, unsaved_playback_percent);
         let snapshot = ResultSnapshot::of(ResultInput {
             previous,
             target,
-            options: PlayedOptions { random: random_option_index(shared.config.play.random), custom_judge, ..PlayedOptions::default() },
+            options: PlayedOptions { custom_judge: widened, ..PlayedOptions::of_run(&shared.config, shared.run_options) },
             favorite_chart: Some(shared.favorites.contains(&chart.md5)),
             updates_score,
             changed_playback_percent: unsaved_playback_percent,
@@ -728,6 +730,7 @@ impl ResultRun {
             title: &chart.title,
             subtitle: &chart.subtitle,
             mode: model.mode,
+            lane_option: shared.run_options.lane_option,
             option: shared.config.play.random,
             seed: session.seed(),
             ex_score: record.summary.ex_score,
@@ -743,7 +746,7 @@ impl ResultRun {
             seed: session.seed(),
             capture,
             updates_score,
-            assist_note: assist_note(custom_judge, own_total, scratch_auto).filter(|_| played_by_hand && unsaved_playback_percent.is_none()),
+            assist_note: assist_note(widened, assists).filter(|_| played_by_hand && unsaved_playback_percent.is_none()),
             playback_note: unsaved_playback_percent.filter(|_| played_by_hand).map(playback_note),
             replay: match (replay_saved, stored) {
                 (true, _) => ReplaySlot::Saved,
@@ -808,14 +811,19 @@ impl ResultRun {
     }
 }
 
-/// The windows the run's key notes were judged in, in whole milliseconds, late bound then early
-/// (`SkinTimingVisualizer.getJudgeArea`): the mode's note table at the chart's judge rank and the
-/// player's judge widths.
-pub(crate) fn judge_area(session: &PlaySession) -> [[i32; 2]; TIMING_JUDGE_AREAS] {
+/// Every window the run is judged in: its mode's table at the chart's judge rank and the player's
+/// judge widths.
+pub(crate) fn run_windows(session: &PlaySession) -> JudgeWindowSet {
     let model = session.model();
     let setup = session.judge_setup();
     let judgerank = session.judge_window_rule().judgerank_for(model.meta.rank, model.meta.defexrank);
-    let note = JudgeWindowSet::for_mode(&model.mode, judgerank, setup.judge_rate_key, setup.judge_rate_scratch).note;
+    JudgeWindowSet::for_mode(&model.mode, judgerank, setup.judge_rate_key, setup.judge_rate_scratch)
+}
+
+/// The windows the run's key notes were judged in, in whole milliseconds, late bound then early
+/// (`SkinTimingVisualizer.getJudgeArea`), of the note table of [`run_windows`].
+pub(crate) fn judge_area(session: &PlaySession) -> [[i32; 2]; TIMING_JUDGE_AREAS] {
+    let note = run_windows(session).note;
     let millis = |bound_us: i64| i32::try_from(bound_us / MICROS_PER_MILLI).unwrap_or_default();
     let mut area = [[0; 2]; TIMING_JUDGE_AREAS];
     for (window, (late, early)) in area.iter_mut().zip(note.pairs()) {
@@ -893,17 +901,19 @@ fn playback_note(percent: i32) -> String {
 
 /// Which of them an assisted run is told, or `None` for a run with no assist on. With more than one
 /// on it is the stronger assist, which is the one the lamp is demoted by (`BMSPlayer.java:866`).
-fn assist_note(custom_judge: bool, own_total: bool, scratch_auto: bool) -> Option<&'static str> {
-    let note = if custom_judge {
-        AssistNoteText::WidenedJudge
-    } else if own_total {
-        AssistNoteText::OwnTotal
-    } else if scratch_auto {
-        AssistNoteText::ScratchAuto
-    } else {
-        return None;
-    };
-    Some(note.get(language()))
+///
+/// `widened` says which of the two a [`RunAssists::custom_judge`] is: judge windows wider than the
+/// chart's, or a TOTAL of the player's own.
+fn assist_note(widened: bool, assists: RunAssists) -> Option<&'static str> {
+    let on = [
+        (widened, AssistNoteText::WidenedJudge),
+        (assists.custom_judge, AssistNoteText::OwnTotal),
+        (assists.battle, AssistNoteText::Battle),
+        (assists.no_mine, AssistNoteText::NoMine),
+        (assists.bpm_guide, AssistNoteText::BpmGuide),
+        (assists.scratch_auto, AssistNoteText::ScratchAuto),
+    ];
+    on.into_iter().find(|(on, _)| *on).map(|(_, note)| note.get(language()))
 }
 
 /// How the IR status lines are drawn over a skin: in the top right corner, right-aligned, on a dim

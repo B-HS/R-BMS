@@ -226,7 +226,7 @@ pub struct PlayLog {
     pub gauge: i32,
     /// Gauge percentage the run ended on.
     pub gauge_value: f32,
-    /// Assist level of the run (`rbms_ir::mapping::assist_level`).
+    /// Assist level of the run (`rbms_ir::mapping::RunAssists::level`).
     pub assist: i32,
     /// Reference option encoding, kept for parity; rbms writes the shuffle in `random`.
     pub option: i32,
