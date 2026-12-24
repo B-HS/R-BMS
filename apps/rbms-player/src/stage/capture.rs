@@ -79,6 +79,7 @@
 
 mod by_hand;
 mod gate;
+mod imported;
 mod long_text;
 mod panels;
 mod play_parts;

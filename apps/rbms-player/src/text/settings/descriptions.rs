@@ -405,6 +405,19 @@ rbms_model::translations! {
             "곡 목록에서 받은 차트를 압축 해제할 폴더입니다. 곡 폴더와 함께 스캔됩니다. 고르지 않으면 첫 다운로드 때 폴더를 묻습니다.",
             "曲リストでダウンロードした譜面を展開するフォルダです。曲フォルダとあわせてスキャンされます。未選択の場合、最初のダウンロード時に尋ねます。"
         ),
+        ImportScores => (
+            "Brings over the lamps, best scores and fewest misses of LR2 or beatoraja. Choose LR2's score database (LR2files/Database/Score, named after the player) \
+             or beatoraja's (player/player1/score.db). The file is only read. Close the other program first. What comes over counts as your best and is not sent to a score server.",
+            "LR2나 beatoraja의 램프, 최고 스코어, 최소 미스를 가져옵니다. LR2는 LR2files/Database/Score 안의 플레이어 이름으로 된 DB를, beatoraja는 player/player1/score.db를 고릅니다. \
+             파일은 읽기만 하며, 먼저 그 프로그램을 종료해 주세요. 가져온 것은 최고 기록으로 치고 스코어 서버에는 보내지 않습니다.",
+            "LR2やbeatorajaのランプ、ベストスコア、最少ミスを取り込みます。LR2はLR2files/Database/Score内のプレイヤー名のDB、beatorajaはplayer/player1/score.dbを選びます。\
+             ファイルは読むだけです。先に元のプログラムを終了してください。取り込んだものは自己ベストとして扱い、スコアサーバーには送りません。"
+        ),
+        ForgetImportedScores => (
+            "Takes everything brought over from LR2 and beatoraja out again. Your own records here stay as they are. It asks for a second press.",
+            "LR2와 beatoraja에서 가져온 것을 모두 지웁니다. 여기서 플레이한 기록은 그대로 남습니다. 한 번 더 눌러야 지워집니다.",
+            "LR2とbeatorajaから取り込んだものをすべて消します。ここでプレーした記録はそのまま残ります。もう一度押すと消えます。"
+        ),
         PreviewVolume => (
             "How loud the preview of the song under the cursor is played.",
             "커서가 있는 곡의 미리듣기를 재생하는 볼륨입니다.",

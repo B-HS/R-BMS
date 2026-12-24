@@ -107,6 +107,7 @@ const SELECT_SECTIONS: &[Section] = &[
     Section { heading: "SONG LIST", rows: &[SettingId::Sort, SettingId::FavoriteOnly, SettingId::ShowMissingCharts, SettingId::RankingKeys] },
     Section { heading: "PREVIEW", rows: &[SettingId::PreviewVolume, SettingId::PreviewFade] },
     Section { heading: "DOWNLOADS", rows: &[SettingId::DownloadFolder] },
+    Section { heading: "LR2 AND BEATORAJA", rows: &[SettingId::ImportScores, SettingId::ForgetImportedScores] },
 ];
 
 /// The sections one group of the settings screen is listed in, top to bottom. A group another
@@ -222,6 +223,8 @@ pub(crate) fn description(id: SettingId) -> String {
         SettingId::ShowMissingCharts => RowDescriptionText::ShowMissingCharts,
         SettingId::RankingKeys => RowDescriptionText::RankingKeys,
         SettingId::DownloadFolder => RowDescriptionText::DownloadFolder,
+        SettingId::ImportScores => RowDescriptionText::ImportScores,
+        SettingId::ForgetImportedScores => RowDescriptionText::ForgetImportedScores,
         SettingId::PreviewVolume => RowDescriptionText::PreviewVolume,
         SettingId::PreviewFade => RowDescriptionText::PreviewFade,
         _ => return descriptor(id).help.to_string(),

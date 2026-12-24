@@ -1434,3 +1434,29 @@ LR2 의 폭(± ms)
 - 미스 레이어(`#POORBGA`, 06 채널)에 놓인 동영상은 그 번호가 배경이나 레이어로 이미 나오고 있을 때만 보인다.
 
 구현 위치: `crates/rbms-video/src/{mpeg1,external}.rs`(디코더), `apps/rbms-player/src/stage/play/movies.rs`(차트 시각에 맞춘 재생), `assets.rs`(`bga_movies`, 이름 찾기), `crates/rbms-render/src/skin_render/bga/playhead.rs`(언제 불렸는지).
+
+## 30. LR2·beatoraja 점수 가져오기(2026-12-24)
+
+SETTINGS 의 SELECT 탭 `LR2 AND BEATORAJA` 묶음. 다른 프로그램에 쌓인 램프, 최고 스코어, 최소 BP 를 선곡과 결과의 최고 기록으로 쓴다. 결정은 [ADR](./acknowledge/2026-12-24-adr-score-import.md).
+
+![가져오기 전후의 선곡 화면](./assets/2026-12-24-score-import/browser-before-after.jpg)
+
+![설정 화면의 행](./assets/2026-12-24-score-import/settings.png)
+
+| 행 | 하는 일 |
+| --- | --- |
+| IMPORT SCORES | 스코어 DB 파일을 골라 가져온다. 값은 지금 가져와 둔 차트 수다 |
+| REMOVE IMPORTED SCORES | 가져온 것을 모두 지운다. 두 번 눌러야 지워진다. 여기서 친 기록은 남는다 |
+
+| 프로그램 | 고를 파일 | 차트를 찾는 법 |
+| --- | --- | --- |
+| LR2 | `LR2files/Database/Score/<플레이어 이름>.db` | MD5 가 그대로 들어 있다. 곡이 라이브러리에 없어도 가져온다 |
+| beatoraja, LR2oraja | `player/player1/score.db` | SHA-256 만 있어서 R-BMS 라이브러리나 그 위 폴더의 `songdata.db` 에서 MD5 를 찾는다. 못 찾은 수는 알림에 나온다 |
+
+- 파일은 읽기만 한다. 그 프로그램이 쓰는 중이면(저널 파일이 남아 있으면) 먼저 종료하라고 알린다.
+- 같은 파일을 다시 가져와도 된다. 더 나은 값만 바뀐다.
+- LR2 점수는 `JUDGE RULE` 이 LR2 인 판하고만 비교한다. beatoraja 점수는 R-BMS 의 기본 판정과 같은 기록으로 본다.
+- 가져온 것은 플레이가 아니다. 플레이 이력, 하루 통계, 리플레이에 없고 스코어 서버에도 보내지 않는다.
+- 코스(단위) 점수는 가져오지 않는다.
+
+구현 위치: `crates/rbms-store/src/scoredb/{foreign,imported}.rs`(읽기, 보관과 합치기), `apps/rbms-player/src/score_import.rs`(설정 행이 시작하는 작업).

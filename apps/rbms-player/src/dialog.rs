@@ -28,6 +28,9 @@ const FONT_EXTENSIONS: [&str; 3] = ["ttf", "otf", "ttc"];
 /// File extension the table picker offers.
 const TABLE_EXTENSION: &str = "json";
 
+/// File extension of a score database, LR2's and beatoraja's alike.
+const SCORE_DATABASE_EXTENSION: &str = "db";
+
 /// Where an open picker has got to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum DialogState {
@@ -95,6 +98,12 @@ pub(crate) fn pick_sound_folder() -> DialogHandle {
 pub(crate) fn pick_download_folder() -> DialogHandle {
     let title = DialogText::SelectDownloadFolder.get(language());
     open(move || pollster::block_on(rfd::AsyncFileDialog::new().set_title(title).pick_folder()))
+}
+
+/// Ask for the score database of LR2 or beatoraja whose scores are brought over.
+pub(crate) fn pick_score_database() -> DialogHandle {
+    let title = DialogText::SelectScoreDatabase.get(language());
+    open(move || pollster::block_on(rfd::AsyncFileDialog::new().set_title(title).add_filter(SCORE_DATABASE_EXTENSION, &[SCORE_DATABASE_EXTENSION]).pick_file()))
 }
 
 /// Ask for the folder of the skin pack every screen takes its document from.

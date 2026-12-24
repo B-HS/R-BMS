@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::atomic::write_atomic;
 use crate::error::StoreError;
+use crate::scoredb::ImportedBest;
 
 /// The long-note key of a record whose chart states its own long-note flavour, so the player's LN
 /// MODE setting could not have changed how it was judged. Records written before the key existed
@@ -289,12 +290,17 @@ pub struct ScoreBook {
     /// hash lookup instead of a scan of the whole book on every select-screen row.
     #[serde(skip)]
     index: HashMap<String, Vec<usize>>,
+    /// The bests brought over from another program, by lowercased md5
+    /// ([`crate::scoredb::ImportedBest`]). They count among a chart's bests and are no plays, so the
+    /// record list does not have them.
+    #[serde(skip)]
+    imported: HashMap<String, Vec<ImportedBest>>,
 }
 
 impl ScoreBook {
     /// Build a book from records already in memory, indexing them as it goes.
     pub fn from_records(records: Vec<ScoreRecord>) -> ScoreBook {
-        let mut book = ScoreBook { records, index: HashMap::new() };
+        let mut book = ScoreBook { records, ..ScoreBook::default() };
         book.rebuild_index();
         book
     }
@@ -348,6 +354,24 @@ impl ScoreBook {
         forgotten
     }
 
+    /// Take `bests` as the ones brought over from another program, in place of those it had.
+    pub fn set_imported(&mut self, bests: Vec<ImportedBest>) {
+        self.imported.clear();
+        for best in bests {
+            self.imported.entry(best.chart_key.clone()).or_default().push(best);
+        }
+    }
+
+    /// How many charts a best was brought over of.
+    pub fn imported_charts(&self) -> usize {
+        self.imported.len()
+    }
+
+    /// The bests brought over of a chart.
+    pub fn imported_for_md5(&self, md5: &str) -> &[ImportedBest] {
+        self.imported.get(&md5.to_ascii_lowercase()).map(Vec::as_slice).unwrap_or(&[])
+    }
+
     /// Rebuild the md5 lookup index from the record list. Called after a load.
     pub fn rebuild_index(&mut self) {
         self.index.clear();
@@ -386,13 +410,15 @@ impl ScoreBook {
     /// Every record counts, whatever LN MODE it was played under; use
     /// [`best_ex_for_md5_in_ln_mode`](Self::best_ex_for_md5_in_ln_mode) to compare within one.
     pub fn best_ex_for_md5(&self, md5: &str) -> Option<u32> {
-        self.scoring_records(md5).map(|r| r.ex_score).max()
+        let imported = self.imported_for_md5(md5).iter().map(ImportedBest::ex_score);
+        self.scoring_records(md5).map(|r| r.ex_score).chain(imported).max()
     }
 
     /// Best EX among the records of a chart that were played under `ln_mode`, the key described on
     /// [`ScoreRecord::ln_mode`].
     pub fn best_ex_for_md5_in_ln_mode(&self, md5: &str, ln_mode: &str) -> Option<u32> {
-        self.scoring_records(md5).filter(|r| Self::comparable_ln_mode(r, ln_mode)).map(|r| r.ex_score).max()
+        let imported = self.imported_for_md5(md5).iter().filter(|best| best.is_comparable(ln_mode)).map(ImportedBest::ex_score);
+        self.scoring_records(md5).filter(|r| Self::comparable_ln_mode(r, ln_mode)).map(|r| r.ex_score).chain(imported).max()
     }
 
     /// The record of a chart played under `ln_mode` that holds its best EX and has a replay to go
@@ -428,12 +454,14 @@ impl ScoreBook {
     /// a record this build wrote carries a demoted lamp at all, so an assisted record from an older
     /// rule version is left out rather than allowed to raise the LED with a lamp nothing demoted.
     pub fn best_lamp_for_md5(&self, md5: &str) -> Option<RecordLamp> {
-        self.lamp_records(md5).map(ScoreRecord::lamp).max()
+        let imported = self.imported_for_md5(md5).iter().map(ImportedBest::lamp);
+        self.lamp_records(md5).map(ScoreRecord::lamp).chain(imported).max()
     }
 
     /// Best lamp among the records of a chart that were played under `ln_mode`.
     pub fn best_lamp_for_md5_in_ln_mode(&self, md5: &str, ln_mode: &str) -> Option<RecordLamp> {
-        self.lamp_records(md5).filter(|r| Self::comparable_ln_mode(r, ln_mode)).map(ScoreRecord::lamp).max()
+        let imported = self.imported_for_md5(md5).iter().filter(|best| best.is_comparable(ln_mode)).map(ImportedBest::lamp);
+        self.lamp_records(md5).filter(|r| Self::comparable_ln_mode(r, ln_mode)).map(ScoreRecord::lamp).chain(imported).max()
     }
 
     /// The highest assist grade any record of a chart reached ([`ScoreRecord::assist_grade`]), counting

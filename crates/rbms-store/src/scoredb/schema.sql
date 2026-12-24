@@ -175,3 +175,30 @@ CREATE TABLE IF NOT EXISTS course_sync (
     last_attempt_at INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (course_id, server)
 );
+
+CREATE TABLE IF NOT EXISTS imported_score (
+    source     TEXT NOT NULL,
+    chart_key  TEXT NOT NULL,
+    ln_mode    TEXT NOT NULL,
+    mode       INTEGER NOT NULL DEFAULT 0,
+    clear      INTEGER NOT NULL DEFAULT 0,
+    epg        INTEGER NOT NULL DEFAULT 0,
+    lpg        INTEGER NOT NULL DEFAULT 0,
+    egr        INTEGER NOT NULL DEFAULT 0,
+    lgr        INTEGER NOT NULL DEFAULT 0,
+    egd        INTEGER NOT NULL DEFAULT 0,
+    lgd        INTEGER NOT NULL DEFAULT 0,
+    ebd        INTEGER NOT NULL DEFAULT 0,
+    lbd        INTEGER NOT NULL DEFAULT 0,
+    epr        INTEGER NOT NULL DEFAULT 0,
+    lpr        INTEGER NOT NULL DEFAULT 0,
+    ems        INTEGER NOT NULL DEFAULT 0,
+    lms        INTEGER NOT NULL DEFAULT 0,
+    notes      INTEGER NOT NULL DEFAULT 0,
+    combo      INTEGER NOT NULL DEFAULT 0,
+    minbp      INTEGER NOT NULL DEFAULT 2147483647,
+    playcount  INTEGER NOT NULL DEFAULT 0,
+    clearcount INTEGER NOT NULL DEFAULT 0,
+    date       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (chart_key, source, ln_mode)
+);

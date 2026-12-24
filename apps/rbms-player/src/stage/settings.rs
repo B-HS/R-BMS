@@ -124,6 +124,11 @@ struct FolderPickers {
     sound: Option<DialogHandle>,
     /// The picker of the folder downloads are unpacked into.
     download: Option<DialogHandle>,
+    /// The picker of the score database scores are brought over from.
+    scores: Option<DialogHandle>,
+    /// Whether the row that removes what was brought over has been pressed once, and the next press on
+    /// it removes it. Any other row that runs something takes it back.
+    asked_to_forget: bool,
 }
 
 /// How the settings screen lists the open group, beyond the rows themselves.
@@ -574,7 +579,22 @@ impl SettingsState {
     /// either way.
     fn run_action(&mut self, ctx: &mut FrameCtx<'_>, id: SettingId, delta: i32) -> Transition {
         self.dirty = true;
+        let asked_to_forget = std::mem::take(&mut self.folder_pickers.asked_to_forget);
         match id {
+            SettingId::ImportScores => {
+                if delta > 0 && self.folder_pickers.scores.is_none() {
+                    self.folder_pickers.scores = Some(crate::dialog::pick_score_database());
+                }
+            }
+            SettingId::ForgetImportedScores => {
+                let charts = ctx.shared.scores.imported_charts();
+                if delta > 0 && asked_to_forget {
+                    ctx.shared.forget_imported_scores();
+                } else if delta > 0 && charts > 0 {
+                    self.folder_pickers.asked_to_forget = true;
+                    notify_text(Level::Warn, NoticeText::AskedToRemoveImported, &[&charts]);
+                }
+            }
             SettingId::KeyConfig => {
                 if delta > 0 {
                     return Transition::Open(Stage::KeyConfig(KeyConfigState::new()));
@@ -647,6 +667,22 @@ impl SettingsState {
                 shared.config.library.download_folder = Some(path.to_string_lossy().into_owned());
             }
             DialogState::Dismissed => self.folder_pickers.download = None,
+        }
+        self.dirty = true;
+    }
+
+    /// Collect the score database picker's answer, and begin to bring its scores over.
+    fn poll_score_picker(&mut self, shared: &mut AppShared) {
+        let Some(picker) = self.folder_pickers.scores.as_ref() else {
+            return;
+        };
+        match picker.poll() {
+            DialogState::Open => return,
+            DialogState::Picked(path) => {
+                self.folder_pickers.scores = None;
+                shared.start_score_import(path);
+            }
+            DialogState::Dismissed => self.folder_pickers.scores = None,
         }
         self.dirty = true;
     }
@@ -1075,6 +1111,8 @@ impl StageHandler for SettingsState {
         self.poll_font_picker(ctx.shared);
         self.poll_sound_picker(ctx.shared);
         self.poll_download_picker(ctx.shared);
+        self.poll_score_picker(ctx.shared);
+        self.dirty |= std::mem::take(&mut ctx.shared.imported_changed);
         let rows = rival_rows(&ctx.shared.config.network.rivals).len();
         self.rivals_sel = self.rivals_sel.min(rows.saturating_sub(1));
         if self.rows.contains(&SettingRow::Fixed(SettingId::Account)) {

@@ -136,6 +136,7 @@ impl AppShared {
             SettingId::SkinDocument => self.skins.document_value(&self.config),
             SettingId::SkinInfo => self.skins.info(&self.config),
             SettingId::PadDebounce => self.setting_number(id).map_or_else(String::new, |number| number.spec.text(number.steps)),
+            SettingId::ImportScores | SettingId::ForgetImportedScores if self.scores.imported_charts() > 0 => self.scores.imported_charts().to_string(),
             _ => display_value(&self.config, id),
         };
         (label, value)
@@ -520,6 +521,8 @@ mod tests {
         (SettingId::ShowMissingCharts, "MISSING CHARTS", "ON"),
         (SettingId::RankingKeys, "RANKING KEYS", "ON"),
         (SettingId::DownloadFolder, "DOWNLOAD FOLDER", "(none)"),
+        (SettingId::ImportScores, "IMPORT SCORES", ">"),
+        (SettingId::ForgetImportedScores, "REMOVE IMPORTED SCORES", ">"),
         (SettingId::DiscordStatus, "DISCORD STATUS", "ON"),
         (SettingId::PlaybackRate, "PLAYBACK RATE", "100%"),
         (SettingId::OutputLatency, "OUTPUT LATENCY", "AUTO"),
