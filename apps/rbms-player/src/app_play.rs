@@ -3,7 +3,7 @@
 #![allow(clippy::wildcard_imports)]
 use rbms_render::skin_render::frame::AUTO_LANE_NOTE;
 
-use crate::assets::{bga_jobs, spawn_bga_decode};
+use crate::assets::{BgaMovieFile, bga_jobs, bga_movies, spawn_bga_decode};
 use crate::chart_options::ChartOptions;
 use crate::ghost::{GhostJob, GhostLoad, GhostSources};
 use crate::notify::notify_text;
@@ -180,6 +180,8 @@ pub(crate) struct PendingChart {
     ln_mode_key: String,
     /// The rate the run is played at, in percent of the chart's own speed ([`AppShared::run_playback_percent`]).
     playback_percent: i32,
+    /// The movies its background names.
+    movies: Vec<BgaMovieFile>,
 }
 
 impl PendingChart {
@@ -192,6 +194,7 @@ impl PendingChart {
     pub(crate) fn into_play(self, bga: std::collections::HashMap<i32, crate::DecodedImage>) -> PlayState {
         let mut play = PlayState::new(self.session, bga, self.lntype, self.ln_mode_key);
         play.set_playback_rate(self.playback_percent);
+        play.set_movies(self.movies);
         play
     }
 }
@@ -310,6 +313,8 @@ pub(crate) struct PracticeChart {
     mode: rbms_model::Mode,
     title: String,
     images: std::collections::HashMap<i32, crate::DecodedImage>,
+    /// The movies its background names, which every slice opens for itself.
+    movies: Vec<BgaMovieFile>,
     lntype: i32,
     ln_mode_key: String,
     judge_setup: rbms_play::JudgeSetup,
@@ -679,6 +684,7 @@ impl AppShared {
                 mode,
                 title: model.meta.title.clone(),
                 images: std::collections::HashMap::new(),
+                movies: Vec::new(),
                 lntype,
                 ln_mode_key: ln_mode_key.clone(),
                 judge_setup,
@@ -751,11 +757,16 @@ impl AppShared {
         println!("playing '{}' [{}] ({} notes) — {}", model.meta.title, mode.name, rbms_chart::count_playable_notes(&model), status);
         let bga_cancel = Arc::new(AtomicBool::new(false));
         let mut bga: Option<BgaLoad> = None;
+        let mut movies = Vec::new();
         let skin_places_bga =
             self.has_play_scene().then(|| mode_skin_type(mode).and_then(|screen| self.skins.document(screen)).is_none_or(|skin| skin.def.bga.is_some()));
         let built_in_slot = skin_places_bga.is_none() && self.skin.bga.is_some();
         if crate::assets::wants_bga_pictures(self.config.display.bga, skin_places_bga, built_in_slot) {
             let shown = (skin_places_bga == Some(true)).then(|| rbms_render::skin_render::frame::BgaPlayhead::of_chart(&model.timelines));
+            movies = bga_movies(&model.bgamap, &dir);
+            if let Some(chart) = self.practice_chart.as_mut().filter(|_| self.practice_requested) {
+                chart.movies.clone_from(&movies);
+            }
             let jobs = bga_jobs(&model.bgamap, &dir, shown.as_ref());
             let total = jobs.len();
             if total > 0 {
@@ -787,7 +798,7 @@ impl AppShared {
         let mut session = PlaySession::new(model, options);
         session.set_judge_setup(judge_setup);
         let playback_percent = self.run_playback_percent();
-        Some(LoadedChart { chart: PendingChart { session, lntype, ln_mode_key, playback_percent }, bga, keysounds, ghost, overview })
+        Some(LoadedChart { chart: PendingChart { session, lntype, ln_mode_key, playback_percent, movies }, bga, keysounds, ghost, overview })
     }
 
     /// The rate the run about to be played is played at, in percent of the chart's own speed: the
@@ -945,6 +956,7 @@ impl AppShared {
         let lntype = chart.lntype;
         let ln_mode_key = chart.ln_mode_key.clone();
         let images = std::mem::take(&mut chart.images);
+        let movies = chart.movies.clone();
         let mut judge_setup = chart.judge_setup;
         let mut model = slice_practice_model(&chart.model, practice.start_us, practice.end_us);
         rbms_chart::shuffle::apply(&mut model, practice.option, seed);
@@ -978,6 +990,7 @@ impl AppShared {
         session.set_judge_setup(judge_setup);
         let mut play = PlayState::new(session, images, lntype, ln_mode_key);
         play.set_practice(practice);
+        play.set_movies(movies);
         self.start_play();
         Some(play)
     }
@@ -1458,6 +1471,7 @@ pub(crate) fn pending_chart_for_tests() -> PendingChart {
         lntype: 0,
         ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
         playback_percent: rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT,
+        movies: Vec::new(),
     }
 }
 
@@ -1475,6 +1489,7 @@ pub(crate) fn loaded_chart_for_tests(bytes: &[u8], name: &str) -> LoadedChart {
             lntype: 0,
             ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
             playback_percent: rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT,
+            movies: Vec::new(),
         },
         bga: None,
         keysounds: None,
@@ -1524,6 +1539,7 @@ mod tests {
             model,
             mode,
             images: std::collections::HashMap::new(),
+            movies: Vec::new(),
             lntype: 0,
             ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
             judge_setup: rbms_play::JudgeSetup::default(),

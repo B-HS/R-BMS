@@ -1546,12 +1546,12 @@ mod tests {
             let held = textures.preload(
                 &mut gpu,
                 &chart,
-                |number| Some(BgaPicture { generation: generation(number), width: side, height: side, rgba: &rgba, prepared: None }),
+                |number| Some(BgaPicture { generation: generation(number), width: side, height: side, rgba: &rgba, prepared: None, moving: false }),
                 usize::MAX,
             );
             assert_eq!(held.len(), PICTURES as usize, "chart {played} did not upload every picture ahead");
             let frame = textures.frame(&mut gpu, BgaPick::Playing { base: Some(0), layer: None }, BgaExpand::Full, |number| {
-                Some(BgaPicture { generation: generation(number), width: side, height: side, rgba: &rgba, prepared: None })
+                Some(BgaPicture { generation: generation(number), width: side, height: side, rgba: &rgba, prepared: None, moving: false })
             });
             let BgaShow::Playing { base: Some(shown), .. } = frame.show else {
                 panic!("chart {played} showed {:?}", frame.show);

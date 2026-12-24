@@ -1415,3 +1415,22 @@ LR2 의 폭(± ms)
 - 이전 설정 파일에서 F7 을 다른 것에 쓰고 있었다면 스크린샷 키는 비어 있다. macOS 에서 F7 이 미디어 키로 잡혀 있으면 `Fn+F7` 다.
 
 구현 위치: `apps/rbms-player/src/stage/play/restart.rs`(누르기와 재시작), `app_result.rs`(`restart_run`), `screenshot.rs`(위치·이름·쓰기), `gpu/picture.rs`(그린 프레임 읽어 오기), `stage/mod.rs`(모든 화면의 키).
+
+## 29. 곡 배경 동영상(2026-12-24)
+
+`#BMP` 가 동영상을 가리키면 배경에서 재생한다. BGA 설정(ON·OFF)을 그대로 따른다. 결정은 [ADR](./acknowledge/2026-12-24-adr-video-bga.md).
+
+![mpg 배경을 재생하는 플레이 화면](./assets/2026-12-24-video-bga/play-with-mpg-background.jpg)
+
+| 파일 | 재생 |
+| --- | --- |
+| mp4·m4v(H.264), mpg·mpeg·m1v(MPEG-1) | 바로 된다 |
+| wmv, avi, webm, MPEG-2, 다른 코덱의 mp4 | `ffmpeg` 를 설치하면 된다(macOS `brew install ffmpeg`, Windows `winget install ffmpeg`). 앱을 다시 시작할 필요는 없지만 `PATH` 를 바꿨다면 다시 시작한다 |
+
+- 이름 찾기는 원본과 같다. 차트가 `bga.wmv` 라고 적어도 같은 이름의 `bga.mp4` 가 있으면 그쪽을 쓴다(순서 mp4, m4v, wmv, webm, mpg, mpeg, m1v, m2v, avi). 그림 이름으로 적힌 파일이 있으면 그림이 먼저고, 없으면 같은 이름의 동영상을 찾는다.
+- 동영상은 차트 시각으로 간다. 재생 속도, 연습의 FREQUENCY, 리플레이의 멈춤과 이동을 따라간다. 끝나면 그 자리는 비고, 차트가 같은 번호를 다시 부르면 처음부터다.
+- 소리는 내지 않는다.
+- 재생하지 못하는 동영상은 그 곡에서 한 번 알리고 배경 없이 친다. 판정과 기록에는 아무 영향이 없다.
+- 미스 레이어(`#POORBGA`, 06 채널)에 놓인 동영상은 그 번호가 배경이나 레이어로 이미 나오고 있을 때만 보인다.
+
+구현 위치: `crates/rbms-video/src/{mpeg1,external}.rs`(디코더), `apps/rbms-player/src/stage/play/movies.rs`(차트 시각에 맞춘 재생), `assets.rs`(`bga_movies`, 이름 찾기), `crates/rbms-render/src/skin_render/bga/playhead.rs`(언제 불렸는지).

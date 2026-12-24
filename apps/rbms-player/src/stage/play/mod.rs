@@ -50,6 +50,7 @@ mod hold_tests;
 #[cfg(test)]
 mod input_time_tests;
 mod key_gate;
+mod movies;
 mod press_windows;
 mod restart;
 mod run_setup;
@@ -71,6 +72,7 @@ mod trace;
 use crate::app_input::{ControlContext, ControlEffect, FixedSpeed, green_for_hispeed};
 use crate::app_play::{schedule_position_us, scratch_auto_color};
 use crate::app_result::{enter_result, run_target};
+use crate::assets::BgaMovieFile;
 use crate::ghost::{GhostPace, RunGhosts};
 use crate::keyconfig::{Shortcut, ShortcutScreen, mode_config_key};
 use crate::skin_host::options::{PlayedOptions, SettingsView};
@@ -85,6 +87,7 @@ use crate::text::menus::analysis::AnalysisText;
 use crate::*;
 use controls::HeldControls;
 use field::FieldChart;
+use movies::BgaMovies;
 use press_windows::PressWindows;
 use rbms_config::{FixHiSpeed, ScoreTarget};
 use rbms_model::translations::Catalog;
@@ -303,6 +306,8 @@ pub(crate) struct PlayState {
     background: BgaPlayhead,
     /// The textures those pictures are shown from.
     background_textures: BgaTextures,
+    /// The movies among them, each played on the chart's clock.
+    pub(crate) movies: BgaMovies,
     /// The chart's stage picture, shown by a skin while the chart loads.
     stagefile: Option<crate::DecodedImage>,
     /// The stage picture once the renderer has it.
@@ -383,6 +388,7 @@ impl PlayState {
             key_gates: key_gate::KeyGates::default(),
             background,
             background_textures: BgaTextures::default(),
+            movies: BgaMovies::default(),
             stagefile: None,
             stage_texture: None,
             drawn: false,
@@ -436,6 +442,12 @@ impl PlayState {
         }
         self.background_textures.set_order(BgaPreloadOrder::Part);
         self.practice = Some(practice);
+    }
+
+    /// Give the run the movies its background names. Call it before the first frame.
+    pub(crate) fn set_movies(&mut self, files: Vec<BgaMovieFile>) {
+        self.movies = BgaMovies::new(files);
+        self.background.prepare(BEFORE_PLAY_MS);
     }
 
     /// Play this run at `percent` of the chart's own speed, its sounds pitched with it, and judge it
@@ -1222,6 +1234,7 @@ impl PlayState {
         }
         if !shared.config.display.bga {
             canvas.release_bga_textures(&mut self.background_textures);
+            self.movies.stop();
             return BgaFrame::blank(BgaExpand::default());
         }
         let playing = shared.skin_timers.is_on(timer_id::PLAY);
@@ -1230,7 +1243,9 @@ impl PlayState {
         }
         let played_ms = if playing { whole_ms(self.played_chart_us(shared)) } else { BEFORE_PLAY_MS };
         self.background.prepare(played_ms);
-        canvas.bga_frame(&mut self.background_textures, self.background.pick(), BgaExpand::default(), &self.bga)
+        self.movies.follow(&self.background, if playing { self.played_chart_us(shared) } else { 0 });
+        let picture = |number| self.movies.picture(number).or_else(|| self.bga.get(&number).map(crate::assets::bga_picture));
+        canvas.bga_frame(&mut self.background_textures, self.background.pick(), BgaExpand::default(), picture)
     }
 
     /// Draw the document this run's layout is selected for, and report whether it drew.
@@ -1626,6 +1641,7 @@ impl StageHandler for PlayState {
         if self.practice.is_some() {
             ctx.shared.restore_practice_images(&mut self.bga);
         }
+        self.movies.stop();
         if let Some(gpu) = ctx.shared.gpu.as_mut() {
             self.background_textures.release(gpu);
         }
@@ -1722,14 +1738,21 @@ impl StageHandler for PlayState {
         }
         self.drawn = true;
         let has_document = skin_type.is_some_and(|skin_type| ctx.shared.has_skin_document(skin_type));
+        let one_picture = ctx.shared.config.display.bga && (!has_document || self.scene.is_none());
+        if one_picture && !self.movies.is_empty() {
+            let chart_us = self.built_in_field_us(ctx.shared);
+            self.background.prepare(whole_ms(chart_us));
+            self.movies.follow(&self.background, chart_us);
+        }
         let play = &self.session;
-        let frame_image = ctx.shared.config.display.bga.then(|| self.bga.get(&play.bga_frame())).flatten();
+        let shown = play.bga_frame();
+        let frame_image = one_picture.then(|| self.movies.picture(shown).or_else(|| self.bga.get(&shown).map(crate::assets::bga_picture))).flatten();
         let mut document_background = None;
         match (has_document, ctx.shared.skin.bga, frame_image) {
-            (false, Some(rect), Some(img)) => canvas.set_background(img.generation, &img.rgba, img.width, img.height, rect),
+            (false, Some(rect), Some(img)) => canvas.set_background(img.generation, img.rgba, img.width, img.height, rect),
             (true, _, Some(img)) if self.scene.is_none() => {
                 canvas.clear_bga();
-                document_background = canvas.background_texture(img.generation, &img.rgba, img.width, img.height);
+                document_background = canvas.background_texture(img.generation, img.rgba, img.width, img.height);
             }
             _ => canvas.clear_bga(),
         }

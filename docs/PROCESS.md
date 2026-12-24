@@ -17,7 +17,7 @@
   - [x] H1. DP 옵션 FLIP·BATTLE 과 NO MINE·BPM GUIDE·JUDGE AREA(브랜치 `feat/play-options`). [ADR](acknowledge/2026-12-24-adr-lane-option-and-note-assists.md), [play-options.md](play-options.md) 26절
   - [x] H2. LR2 판정(브랜치 `feat/lr2-judge`). [ADR](acknowledge/2026-12-24-adr-lr2-judge-rule.md), [play-options.md](play-options.md) 27절
   - [x] H3. 플레이 중 재시작과 스크린샷 키(브랜치 `feat/quick-retry-and-screenshot`). [ADR](acknowledge/2026-12-24-adr-quick-restart-and-screenshot.md), [play-options.md](play-options.md) 28절
-  - [ ] H4. 동영상 BGA(브랜치 `feat/video-bga-formats`)
+  - [x] H4. 동영상 BGA(브랜치 `feat/video-bga-formats`). [ADR](acknowledge/2026-12-24-adr-video-bga.md), [play-options.md](play-options.md) 29절
   - [ ] H5. LR2·beatoraja 점수 가져오기(브랜치 `feat/score-import`)
   - [ ] H6. 외부 랭킹 전송(브랜치 `feat/external-ranking`)
   - [ ] H7. 사용자 실기

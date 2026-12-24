@@ -1,6 +1,6 @@
-//! Decoding the movie files a skin draws from into RGBA frames.
+//! Decoding the movie files a skin or a chart's background draws from into RGBA frames.
 //!
-//! A skin may name a movie where it would name an image, and draws whatever frame of it is due.
+//! Either may name a movie where it would name an image, and draws whatever frame of it is due.
 //! This crate is everything between that file and those pixels, and nothing that draws:
 //!
 //! - [`VideoDecoder`] is one open movie read front to back: how large and how long it is, its next
@@ -13,10 +13,17 @@
 //!   on bytes: the colour conversion, the rewrite of a file's samples into the stream a decoder
 //!   reads, and the walk that checks a file's boxes before anything trusts them.
 //!
-//! The one decoder there is reads H.264 out of an MP4 file, and is compiled in by the `openh264`
-//! feature. With the feature off the crate keeps its whole surface, no decoder is left in it and
-//! [`open`] answers [`VideoError::Disabled`] for every file, so whatever is built on it draws a
-//! movie's place empty instead of failing to build.
+//! There are three decoders, and [`open`] picks one by what a file begins with and not by its name:
+//!
+//! - H.264 out of an MP4 file.
+//! - MPEG-1 out of a program stream or on its own, which is what most `.mpg` backgrounds are.
+//! - Everything else -- WMV, AVI, WebM, MPEG-2 -- through the `ffmpeg` program, when the player has
+//!   it installed. It is no part of this application, and without it such a file answers
+//!   [`VideoError::NeedsProgram`].
+//!
+//! All of them are compiled in by the `openh264` feature. With the feature off the crate keeps its
+//! whole surface, no decoder is left in it and [`open`] answers [`VideoError::Disabled`] for every
+//! file, so whatever is built on it draws a movie's place empty instead of failing to build.
 
 #![forbid(unsafe_code)]
 
@@ -27,9 +34,13 @@ pub mod bitstream;
 pub mod color;
 pub mod container;
 #[cfg(feature = "openh264")]
+mod external;
+#[cfg(feature = "openh264")]
 mod h264;
 #[cfg(feature = "openh264")]
 mod mp4;
+#[cfg(feature = "openh264")]
+mod mpeg1;
 mod player;
 
 pub use player::{DEFAULT_QUEUE_FRAMES, VideoFrame, VideoPlayer};
@@ -51,6 +62,9 @@ pub enum VideoError {
     /// The file is whole, and holds something this build does not decode.
     #[error("{0}")]
     Unsupported(String),
+    /// The file is in a format only a program the player has not installed decodes.
+    #[error("it takes the ffmpeg program to play, which is not installed")]
+    NeedsProgram,
     /// The decoder gave up on the stream.
     #[error("the stream could not be decoded: {0}")]
     Decode(String),
@@ -149,11 +163,52 @@ pub const fn is_enabled() -> bool {
 
 /// Opens the movie at `path`.
 ///
-/// Only the file's header is read here: which track is decoded, its size, its length and where its
-/// samples are. Nothing is decoded until the first frame is asked for.
+/// Nothing is decoded here. An MP4 file has its header read, an MPEG-1 file is walked for where its
+/// pictures are, and the program is asked what any other holds; all of them take long enough that this
+/// is not for the thread that draws. A file one of this crate's own decoders knows and does not decode,
+/// such as an MP4 of another codec, is the program's to try as well.
 #[cfg(feature = "openh264")]
 pub fn open(path: &Path) -> Result<Box<dyn VideoDecoder>, VideoError> {
-    Ok(Box::new(h264::Mp4H264Decoder::open(path)?))
+    let own = match format_of(path)? {
+        Format::Mp4 => h264::Mp4H264Decoder::open(path).map(|decoder| Box::new(decoder) as Box<dyn VideoDecoder>),
+        Format::Mpeg => mpeg1::Mpeg1Decoder::open(path).map(|decoder| Box::new(decoder) as Box<dyn VideoDecoder>),
+        Format::Other => Err(VideoError::Unsupported("it is in no format this application decodes".into())),
+    };
+    match own {
+        Err(why @ VideoError::Unsupported(_)) => Ok(Box::new(external::ExternalDecoder::open(path, why)?)),
+        opened => opened,
+    }
+}
+
+/// Which decoder a file is for.
+#[cfg(feature = "openh264")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Format {
+    Mp4,
+    Mpeg,
+    Other,
+}
+
+/// The names an MP4 file's first box goes by, after its length: its type, and what the files from
+/// before there was one begin with.
+#[cfg(feature = "openh264")]
+const MP4_FIRST_BOXES: [&[u8]; 6] = [b"ftyp", b"moov", b"mdat", b"free", b"skip", b"wide"];
+
+/// How much of a file its format is told from.
+#[cfg(feature = "openh264")]
+const HEAD_BYTES: usize = 12;
+
+/// Which decoder the file at `path` is for, from its first bytes.
+#[cfg(feature = "openh264")]
+fn format_of(path: &Path) -> Result<Format, VideoError> {
+    use std::io::Read;
+    let mut head = Vec::with_capacity(HEAD_BYTES);
+    std::fs::File::open(path).and_then(|file| file.take(HEAD_BYTES as u64).read_to_end(&mut head)).map_err(VideoError::io)?;
+    Ok(match head.get(size_of::<u32>()..) {
+        Some(rest) if MP4_FIRST_BOXES.iter().any(|name| rest.starts_with(name)) => Format::Mp4,
+        _ if mpeg1::is_mpeg(&head) => Format::Mpeg,
+        _ => Format::Other,
+    })
 }
 
 /// Opens the movie at `path`, which this build cannot: it has no decoder in it.

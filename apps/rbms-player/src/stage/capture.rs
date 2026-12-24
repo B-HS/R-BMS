@@ -763,6 +763,24 @@ fn write_rich_chart(tag: &str) -> PathBuf {
     chart
 }
 
+/// The movie the chart below plays behind it, and what the chart calls it.
+const CHART_MOVIE: &str = "../../crates/rbms-video/src/mpeg1/fixtures/turning.mpg";
+const CHART_MOVIE_FILE: &str = "back.mpg";
+
+/// The chart above with a movie behind it that starts over with every measure, written into a folder
+/// of this test's own beside the movie: the chart and its text.
+fn write_movie_chart(tag: &str) -> (PathBuf, String) {
+    let mut text = rich_chart();
+    text.push_str(&format!("#BMP01 {CHART_MOVIE_FILE}\n"));
+    for measure in 0..RICH_MEASURES {
+        text.push_str(&format!("#{measure:03}04:01\n"));
+    }
+    let chart = write_rich_chart(tag);
+    std::fs::write(&chart, &text).expect("the chart is written");
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join(CHART_MOVIE), chart.with_file_name(CHART_MOVIE_FILE)).expect("the movie is written");
+    (chart, text)
+}
+
 /// One frame of the stage that is up with the scene clock put at `scene_ms`: its update and then its
 /// draw, which is the order the application runs them in. Answers what the update asked for.
 ///
@@ -2469,12 +2487,15 @@ fn enter_play_scene_started(
     let play_time_ms = rbms_play::play_time_ms(&model, autoplay);
     let initial_gauge = start.gauge.or((carried > 0).then_some(COURSE_STAGE_GAUGE));
     let auto_lanes = crate::app_play::scratch_auto_lanes(mode, start.scratch_auto);
+    let movies = chart.parent().map(|folder| crate::assets::bga_movies(&model.bgamap, folder)).unwrap_or_default();
     let mut session =
         PlaySession::new(model, SessionOptions { autoplay, gauge, initial_gauge, initial_combo: carried, auto_lanes, ..SessionOptions::default() });
     if let Some(judge) = start.judge {
         session.set_judge_setup(judge);
     }
     let mut play = PlayState::new(session, std::collections::HashMap::new(), 0, start.ln_mode_key.clone());
+    play.set_movies(movies);
+    play.movies.wait_for_frames(PACK_LOAD_TIMEOUT);
     let arrived = Arc::new(AtomicUsize::new(PLAY_LOADING_DONE));
     let (sender, rx) = std::sync::mpsc::channel();
     let keysounds = KeysoundLoad { rx, progress: Arc::clone(&arrived), cancel: Arc::new(AtomicBool::new(false)), total: PLAY_LOADING_TOTAL };
@@ -2585,6 +2606,7 @@ fn the_play_scene_of_a_skin_pack_named_by_the_environment_is_captured_through_it
     let sample_text = std::fs::read_to_string(&sample).expect("the sample chart is read");
     let rich = write_rich_chart("play-rich-chart");
     let rich_text = rich_chart();
+    let (movie, movie_text) = write_movie_chart("play-movie-chart");
     let five = mode_chart("Five Keys", &[FIVE_KEYS_FIRST]);
     let nine = mode_chart("Nine Keys", &[NINE_KEYS]);
     let ten = mode_chart("Ten Keys", &[FIVE_KEYS_FIRST, FIVE_KEYS_SECOND]);
@@ -2618,6 +2640,15 @@ fn the_play_scene_of_a_skin_pack_named_by_the_environment_is_captured_through_it
             opening: false,
             shots_ms: &[],
             ending: PlayEnding::Failure,
+        },
+        PlayRun {
+            tag: "play7-movie",
+            prefix: "play7-movie",
+            model: chart_model(&movie_text, "rich.bms", None),
+            chart: movie,
+            opening: false,
+            shots_ms: &PLAY_CHART_MOVIE_SHOTS_MS,
+            ending: PlayEnding::StillPlaying,
         },
         PlayRun {
             tag: "play5",
@@ -2664,6 +2695,10 @@ fn the_play_scene_of_a_skin_pack_named_by_the_environment_is_captured_through_it
     }
     assert_eq!(files_under(&pack), before, "capturing the pack's play scene changed its folder");
 }
+
+/// The moments a run with a movie behind it is captured at: a little into its first measure, and the
+/// same a measure later, when the movie has started over.
+const PLAY_CHART_MOVIE_SHOTS_MS: [i64; 2] = [200, 1_800];
 
 /// The extension of the movies a pack carries, which is how a pack with none is told from one whose
 /// documents merely offer no row to choose them with.
