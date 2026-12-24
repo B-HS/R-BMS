@@ -134,6 +134,10 @@ JUDGE OFFSET 은 노트 필드를 그리는 시각에만 더해진다. 원본이
 | 배치 지정 | 선곡에서 `Y`(LAYOUT PICK, 설정 파일 키 `layout_pick`, 키 설정 화면의 Browser 그룹에서 바꿀 수 있고 패드에도 줄 수 있다). 커서가 차트 막대일 때만 열린다. 검색어를 치는 중에 누르면 검색을 끝내고 연다. `Y` 는 출하 레인 키·플레이 조작 키·다른 선곡 단축키 어디에도 쓰이지 않는다. 이미 `Y` 를 다른 선곡 단축키에 둔 키 설정 파일에서는 LAYOUT PICK 이 키 없이 남는다. 화면은 10.16절 |
 | 저장 | `~/.config/rbms/keyconfig.ron`. 이전 파일은 그대로 읽히고 없는 항목은 기본 키로 채워진다. 조합은 두 키 이름을 `+` 로 이은 토큰(`A+B`)이고 컨트롤러 조합은 `pad.control_chords`·`pad.shortcut_chords` 에 있다(21절). 단, 파일에 없는 단축키의 기본 키를 같은 화면의 다른 단축키가 파일에서 이미 쓰고 있으면 그 단축키는 미지정으로 읽힌다(사용자가 고른 키가 이긴다. 예: FOLDERS 를 `F8` 로 옮겨 둔 파일에서 PLAY MENU 는 키 없음으로 나오고 키 설정 화면에서 새로 지정한다). 나중에 출하 키가 생긴 것(판정 오프셋 두 키, 스크래치 역방향 키)의 규칙은 5.3절과 5.4절 |
 
+![키 설정 화면, 바꾸기 전](./assets/2026-12-24/key-config-before.png)
+
+![키 설정 화면(7키, LANE 2 에 커서)](./assets/2026-12-24/key-config-after.png)
+
 ### 5.2 플레이 중 START·SELECT 조합
 
 스킨이 그리는 플레이 화면에서 프레임마다 읽는다(`stage/play/controls.rs`). 원본은 `ControlInputProcessor.input`. START 의 키보드 기본값은 `A`, SELECT 는 `W`, 턴테이블은 스크래치 레인의 두 키(7키 기본: 정방향 `LSHIFT`, 역방향 `LCTRL`. 5.4절)와 패드의 턴테이블이다. 9키에는 턴테이블이 없어 8·9번 건반(`G`·`B`)이 그 자리다.
@@ -246,6 +250,12 @@ START + 턴테이블의 세부
 | `Esc` | 설정을 저장하고 왔던 화면(선곡 또는 SETTINGS)으로 돌아간다. 미리보기가 쓰던 텍스처와 Lua 상태는 이때 놓는다 |
 
 ### 7.2 행
+
+2026-12-24 에 치는 방법과 읽는 정보의 행은 PLAY 메뉴로, 생김새의 행은 SKIN 메뉴로 나눴다. 왼쪽이 PLAY, 오른쪽이 SKIN 이다.
+
+![전: 두 메뉴에 같은 행이 있던 때](./assets/2026-12-24/menu-before.png)
+
+![후: 나눈 뒤](./assets/2026-12-24/menu-after.png)
 
 | 묶음 | 행 | 표시 | 한 칸 / Shift |
 | --- | --- | --- | --- |
@@ -405,6 +415,16 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 | JUDGE DISPLAY 가 HIDE 일 때 | 판정 글자와 따로 켜고 끈다. 인디케이터는 그대로 보인다 |
 | DP | 필드마다 하나씩, 그 쪽에서 친 타만 보인다 |
 | 다른 스킨 | 기본 스킨 문서의 옵션이라 다른 팩에서는 나오지 않는다. 스킨이 `judgeindicator` 객체를 두면 쓸 수 있다(`docs/skin.md` 1.4절) |
+
+![FAST-SLOW DISPLAY 의 세 값, 전과 후](./assets/2026-12-24/fast-slow.png)
+
+![치는 동안의 인디케이터](./assets/2026-12-24/indicator.gif)
+
+![눈금의 세 단계](./assets/2026-12-24/indicator-zoom.png)
+
+![INDICATOR OPACITY 100%, 50%, 20%](./assets/2026-12-24/indicator-opacity.png)
+
+![5키, 9키, 14키](./assets/2026-12-24/indicator-modes.png)
 
 판정·점수·기록에는 영향이 없다.
 
