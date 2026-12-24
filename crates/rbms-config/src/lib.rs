@@ -78,4 +78,7 @@ pub use speed::{
     duration_stepped_by_green, green_of_duration, held_speed, travel_duration_ms,
 };
 pub use tables::{DEFAULT_TABLES, DefaultTable, INSANE_TABLE_ID, SATELLITE_TABLE_ID, STELLA_TABLE_ID, table_address_key};
-pub use window::{WINDOW_MODE_COUNT, WINDOW_MODE_LABELS, WINDOW_RESOLUTION_COUNT, WINDOW_RESOLUTION_LABELS, WindowMode, WindowResolution};
+pub use window::{
+    FPS_DISPLAY_COUNT, FPS_DISPLAY_LABELS, FpsDisplay, WINDOW_MODE_COUNT, WINDOW_MODE_LABELS, WINDOW_RESOLUTION_COUNT, WINDOW_RESOLUTION_LABELS, WindowMode,
+    WindowResolution,
+};

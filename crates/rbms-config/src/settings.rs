@@ -42,7 +42,7 @@ use crate::schema::{
 };
 use crate::sort::SortMode;
 use crate::speed::{GREEN_NUMBER_MAX, GREEN_NUMBER_MIN, duration_of_green, duration_stepped_by_green, green_of_duration};
-use crate::window::{WINDOW_MODE_LABELS, WINDOW_RESOLUTION_LABELS, WindowMode, WindowResolution};
+use crate::window::{FPS_DISPLAY_LABELS, FpsDisplay, WINDOW_MODE_LABELS, WINDOW_RESOLUTION_LABELS, WindowMode, WindowResolution};
 
 /// Value of a row that is on.
 pub const ON_VALUE: &str = "ON";
@@ -238,6 +238,8 @@ pub enum SettingId {
     Letterbox,
     WindowResolution,
     WindowMode,
+    Vsync,
+    FpsDisplay,
     Language,
     Sort,
     FavoriteOnly,
@@ -280,7 +282,7 @@ pub enum SettingId {
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 101;
+pub const SETTING_COUNT: usize = 103;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -347,6 +349,8 @@ impl SettingId {
         SettingId::Letterbox,
         SettingId::WindowResolution,
         SettingId::WindowMode,
+        SettingId::Vsync,
+        SettingId::FpsDisplay,
         SettingId::Language,
         SettingId::Sort,
         SettingId::FavoriteOnly,
@@ -799,6 +803,8 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         SettingKind::Cycle { values: WINDOW_MODE_LABELS },
         "An ordinary window, one covering the monitor, or exclusive full screen",
     ),
+    row(SettingId::Vsync, SettingTab::Display, "VSYNC", SettingKind::Toggle, "Show each frame for a whole refresh of the display; adds a little delay"),
+    row(SettingId::FpsDisplay, SettingTab::Display, "FPS DISPLAY", SettingKind::Cycle { values: FPS_DISPLAY_LABELS }, "The corner the frame rate is shown in"),
     row(SettingId::Bga, SettingTab::Display, "BGA", SettingKind::Toggle, "Show the chart's background animation"),
     row(SettingId::DebugMode, SettingTab::Display, "DEBUG MODE", SettingKind::Toggle, "Draw the frame and audio counters"),
     host_row(SettingId::SkinPack, SettingTab::Skin, "PACK FOLDER", SettingKind::Action, "Folder of skin documents every screen takes its own from"),
@@ -1169,6 +1175,8 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::Letterbox => on_off(config.display.letterbox),
         SettingId::WindowResolution => config.display.window_resolution.label().to_string(),
         SettingId::WindowMode => config.display.window_mode.label().to_string(),
+        SettingId::Vsync => on_off(config.display.vsync),
+        SettingId::FpsDisplay => config.display.fps_display.label().to_string(),
         SettingId::Language => config.display.language.label().to_string(),
         SettingId::Sort => config.library.sort.label().to_string(),
         SettingId::FavoriteOnly => on_off(config.library.favorite_only),
@@ -1379,6 +1387,11 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
         SettingId::WindowMode => {
             let at = stepped(cycle_at(WindowMode::ALL, config.display.window_mode), WindowMode::ALL.len(), delta);
             store(&mut config.display.window_mode, WindowMode::ALL[at])
+        }
+        SettingId::Vsync => toggle(&mut config.display.vsync),
+        SettingId::FpsDisplay => {
+            let at = stepped(cycle_at(FpsDisplay::ALL, config.display.fps_display), FpsDisplay::ALL.len(), delta);
+            store(&mut config.display.fps_display, FpsDisplay::ALL[at])
         }
         SettingId::Language => {
             let at = stepped(cycle_at(LanguageChoice::ALL, config.display.language), LanguageChoice::ALL.len(), delta);
@@ -2201,6 +2214,13 @@ mod tests {
         assert_eq!(adjust(&mut config, SettingId::WindowMode, 1), AdjustOutcome::Changed, "the list wraps");
         assert_eq!(config.display.window_mode, WindowMode::Windowed);
         assert_eq!(cycle_values(SettingId::WindowMode), WINDOW_MODE_LABELS);
+        assert_eq!(display_value(&config, SettingId::Vsync), "OFF");
+        assert_eq!(adjust(&mut config, SettingId::Vsync, 1), AdjustOutcome::Changed);
+        assert!(config.display.vsync);
+        assert_eq!(display_value(&config, SettingId::FpsDisplay), "OFF");
+        assert_eq!(adjust(&mut config, SettingId::FpsDisplay, -1), AdjustOutcome::Changed, "the list wraps");
+        assert_eq!(config.display.fps_display, FpsDisplay::BottomRight);
+        assert_eq!(cycle_values(SettingId::FpsDisplay), FPS_DISPLAY_LABELS);
     }
 
     /// RANKING KEYS ships on, is on for a file written before the row, and is switched like any
@@ -2401,6 +2421,8 @@ mod tests {
                 SettingId::Letterbox,
                 SettingId::WindowResolution,
                 SettingId::WindowMode,
+                SettingId::Vsync,
+                SettingId::FpsDisplay,
                 SettingId::Bga,
                 SettingId::DebugMode,
             ]

@@ -234,6 +234,13 @@ const INITIAL_DISTANCE_FIELD_CAPACITY: usize = 1024;
 /// Instances the buffers are sized for before they have to grow.
 const INITIAL_INSTANCE_CAPACITY: usize = 8192;
 
+/// How the surface shows its images. With `vsync` each is shown for a whole refresh, in turn;
+/// without it a later one takes the place of one still waiting, which then comes back at once
+/// (`docs/acknowledge/2026-12-24-adr-vsync-setting-and-display-clock.md`).
+fn present_mode(vsync: bool) -> wgpu::PresentMode {
+    if vsync { wgpu::PresentMode::AutoVsync } else { wgpu::PresentMode::AutoNoVsync }
+}
+
 /// How many frames the surface may hold that have been drawn and not yet shown, which on Metal is
 /// one less than the images it hands out: three images. Fewer starves the frame loop: with two, a
 /// 120 Hz display gave 77 images a second where three gave 112 or more
@@ -468,7 +475,8 @@ fn request_device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Queue)
 }
 
 impl Gpu {
-    /// Bring the backend up on a window. `shape` is the width and height whose proportions a fitted
+    /// Bring the backend up on a window. `vsync` is whether frames are shown in step with the display
+    /// ([`Gpu::set_vsync`]). `shape` is the width and height whose proportions a fitted
     /// frame keeps, and `letterbox` is whether the first frame is fitted to them: the choice
     /// [`Gpu::set_letterbox`] makes for the frames after it, made here for the one before any of
     /// them, so a window that opens fitted is never shown stretched first.
@@ -478,7 +486,7 @@ impl Gpu {
     /// [`Gpu::frame_ready`] then, and draw a frame if it says so. While a window that cannot be shown
     /// holds asking back, the event loop wakes itself at [`Gpu::held_until`] and calls
     /// [`Gpu::resume_if_due`].
-    pub(crate) fn new(window: Arc<Window>, shape: (u32, u32), letterbox: bool, wake: impl Fn() + Send + 'static) -> Result<Gpu, GpuError> {
+    pub(crate) fn new(window: Arc<Window>, vsync: bool, shape: (u32, u32), letterbox: bool, wake: impl Fn() + Send + 'static) -> Result<Gpu, GpuError> {
         let size = window.inner_size();
         let instance = instance();
         let surface = Arc::new(instance.create_surface(window.clone())?);
@@ -493,7 +501,7 @@ impl Gpu {
             format: formats.surface,
             width: size.width.max(1),
             height: size.height.max(1),
-            present_mode: wgpu::PresentMode::AutoNoVsync,
+            present_mode: present_mode(vsync),
             alpha_mode: caps.alpha_modes[0],
             view_formats: if formats.render == formats.surface { vec![] } else { vec![formats.render] },
             desired_maximum_frame_latency: SURFACE_FRAME_LATENCY,
@@ -1134,10 +1142,32 @@ impl Gpu {
         if w == 0 || h == 0 {
             return;
         }
+        self.reconfigure(|config| {
+            config.width = w;
+            config.height = h;
+        });
+    }
+
+    /// Show frames in step with the display from the next image on, or as fast as it takes them.
+    /// Does nothing while the surface shows them that way already.
+    pub(crate) fn set_vsync(&mut self, on: bool) {
+        let wanted = present_mode(on);
+        let shown_so = match &self.target {
+            Target::Window { config, .. } => config.present_mode == wanted,
+            #[cfg(test)]
+            Target::Offscreen { .. } => true,
+        };
+        if !shown_so {
+            self.reconfigure(|config| config.present_mode = wanted);
+        }
+    }
+
+    /// Configure the surface as `change` leaves its configuration, at once or as soon as the image
+    /// being asked for has come (see [`Gpu::resize`]).
+    fn reconfigure(&mut self, change: impl FnOnce(&mut wgpu::SurfaceConfiguration)) {
         match &mut self.target {
             Target::Window { surface, config, presenter, acquired, reconfigure, .. } => {
-                config.width = w;
-                config.height = h;
+                change(config);
                 *acquired = None;
                 if presenter.waiting() {
                     *reconfigure = true;

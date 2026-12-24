@@ -14,7 +14,7 @@ use crate::judge::ScoreTarget;
 use crate::language::LanguageChoice;
 use crate::options::{FixHiSpeed, LaneOption, PlayEscape};
 use crate::sort::SortMode;
-use crate::window::{WindowMode, WindowResolution};
+use crate::window::{FpsDisplay, WindowMode, WindowResolution};
 
 /// Schema version this build writes. A file without a `schema_version` field is
 /// [`LEGACY_SCHEMA_VERSION`] and is migrated on load.
@@ -776,6 +776,13 @@ pub struct DisplayOptions {
     /// Whether the window is an ordinary one or covers its whole monitor, borderless or exclusive.
     #[serde(with = "crate::window::window_mode_token")]
     pub window_mode: WindowMode,
+    /// Show frames in step with the display, each for a whole refresh. Off by default: an image then
+    /// comes back only after the display has shown it, which adds up to two refreshes between a key
+    /// and what is seen of it.
+    pub vsync: bool,
+    /// Which corner the frame rate is shown in.
+    #[serde(with = "crate::window::fps_display_token")]
+    pub fps_display: FpsDisplay,
     /// Lay a five-key chart out on its own lane widths rather than on the seven-key ones.
     pub five_key_layout: bool,
     pub debug: bool,
@@ -799,6 +806,8 @@ impl Default for DisplayOptions {
             letterbox: DEFAULT_LETTERBOX,
             window_resolution: WindowResolution::default(),
             window_mode: WindowMode::default(),
+            vsync: false,
+            fps_display: FpsDisplay::default(),
             five_key_layout: false,
             debug: false,
             language: LanguageChoice::default(),

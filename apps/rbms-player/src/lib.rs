@@ -69,6 +69,7 @@ mod display_clock;
 mod download;
 mod favorites;
 mod format;
+mod fps_overlay;
 mod frame_log;
 mod gamepad;
 mod ghost;
@@ -1399,9 +1400,13 @@ impl App {
         discord_presence::follow_screen(&self.stage, &mut self.shared);
     }
 
-    /// Bring the window to the DISPLAY tab's RESOLUTION and WINDOW MODE rows when either changed,
-    /// whichever way it changed: the settings screen, an account download or a hand-edited file.
+    /// Bring the window to the DISPLAY tab's RESOLUTION, WINDOW MODE and VSYNC rows when one of them
+    /// changed, whichever way it changed: the settings screen, an account download or a hand-edited
+    /// file.
     fn sync_window(&mut self) {
+        if let Some(gpu) = self.shared.gpu.as_mut() {
+            gpu.set_vsync(self.shared.config.display.vsync);
+        }
         let Some(size) = self.window.as_mut().and_then(|window| window.sync(&self.shared.config.display)) else {
             return;
         };
@@ -1519,6 +1524,7 @@ impl App {
             let (dot_x, dot_y) = if over_skin { SKIN_DOT_ORIGIN } else { BUILT_IN_DOT_ORIGIN };
             canvas.fill_rect(Rect::new(dot_x, dot_y, CONNECTION_DOT_SIZE, CONNECTION_DOT_SIZE), if connected { Color::GREEN } else { Color::RED });
         }
+        fps_overlay::draw(ctx.shared.config.display.fps_display, ctx.shared.fps, ctx.shared.config.display.debug && !over_skin, canvas);
         if !ctx.shared.config.display.debug {
             return;
         }
@@ -1616,7 +1622,7 @@ impl ApplicationHandler<FrameReady> for App {
         let wake = move || {
             waker.send_event(FrameReady).ok();
         };
-        match Gpu::new(window.clone(), stage::canvas::UI_SIZE, self.shared.config.display.fits_screen_shape(), wake) {
+        match Gpu::new(window.clone(), self.shared.config.display.vsync, stage::canvas::UI_SIZE, self.shared.config.display.fits_screen_shape(), wake) {
             Ok(gpu) => self.shared.gpu = Some(gpu),
             Err(e) => return self.fail_startup(event_loop, e.to_string()),
         }
