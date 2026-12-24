@@ -22,6 +22,7 @@ use crate::ir_panel::is_secret_row;
 use crate::number_row::{NumberValue, ONE_STEP, SHIFT_STEPS};
 use crate::settings_ui::{is_resettable, shipped_value};
 use crate::settings_view::{InfoScene, RESET_GROUP_KEY, RowControl, SettingsLine};
+use crate::stage::FIND_KEY_NAME;
 use crate::text::settings::panel::{KeyActionText, KeyNameText, PanelText};
 use crate::text::settings::screen::ScreenText;
 use crate::text::settings::{shown_choice, shown_value};
@@ -37,13 +38,14 @@ const CHOICE_SEPARATOR: &str = ", ";
 
 /// The keys every row of the screen hears whatever it holds, each with what it does, before the
 /// three that open the other screens.
-fn screen_keys() -> [KeyHint; 4] {
+fn screen_keys() -> [KeyHint; 5] {
     let language = language();
     [
         ("UP DOWN", KeyActionText::Move.get(language)),
         ("PGUP PGDN", KeyActionText::Section.get(language)),
         ("TAB", KeyActionText::Group.get(language)),
         (RESET_GROUP_KEY, KeyActionText::ResetGroup.get(language)),
+        (FIND_KEY_NAME, KeyActionText::Find.get(language)),
     ]
 }
 

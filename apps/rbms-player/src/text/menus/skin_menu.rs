@@ -9,9 +9,9 @@ rbms_model::translations! {
     pub(crate) enum SkinMenuText {
         Title => ("SKIN", "스킨", "スキン"),
         Hint => (
-            "UP DOWN MOVE   LEFT RIGHT CHANGE   SHIFT x10   ENTER RUN OR TYPE   0 RESET   A ALL SCREENS   DRAG A SLIDER   TAB SCREEN   WHEEL SCROLL   RIGHT CLICK BACK   ESC SAVE",
-            "UP DOWN 이동   LEFT RIGHT 변경   SHIFT x10   ENTER 실행 또는 입력   0 초기화   A 모든 화면   슬라이더 드래그   TAB 화면   휠 스크롤   오른쪽 클릭 뒤로   ESC 저장",
-            "UP DOWN 移動   LEFT RIGHT 変更   SHIFT x10   ENTER 実行／入力   0 リセット   A すべての画面   スライダーをドラッグ   TAB 画面   ホイールでスクロール   右クリックで戻る   ESC 保存",
+            "UP DOWN MOVE   LEFT RIGHT CHANGE   SHIFT x10   ENTER RUN OR TYPE   0 RESET   A ALL SCREENS   DRAG A SLIDER   TAB SCREEN   / FIND   WHEEL SCROLL   RIGHT CLICK BACK   ESC SAVE",
+            "UP DOWN 이동   LEFT RIGHT 변경   SHIFT x10   ENTER 실행 또는 입력   0 초기화   A 모든 화면   슬라이더 드래그   TAB 화면   / 검색   휠 스크롤   오른쪽 클릭 뒤로   ESC 저장",
+            "UP DOWN 移動   LEFT RIGHT 変更   SHIFT x10   ENTER 実行／入力   0 リセット   A すべての画面   スライダーをドラッグ   TAB 画面   / 検索   ホイールでスクロール   右クリックで戻る   ESC 保存",
         ),
 
         PickerNote => (

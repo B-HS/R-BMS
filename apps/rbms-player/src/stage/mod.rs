@@ -46,6 +46,7 @@ mod render_tests_shell;
 pub(crate) mod result;
 pub(crate) mod scene_life;
 pub(crate) mod select;
+pub(crate) mod setting_search;
 pub(crate) mod settings;
 pub(crate) mod skin_menu;
 pub(crate) mod tables;
@@ -66,6 +67,7 @@ pub(crate) use practice::PracticeState;
 pub(crate) use presets::PresetsState;
 pub(crate) use result::ResultState;
 pub(crate) use select::SelectState;
+pub(crate) use setting_search::{FIND_KEY, FIND_KEY_NAME, Findable, FoundAt, SettingSearchState};
 pub(crate) use settings::SettingsState;
 pub(crate) use skin_menu::SkinMenuState;
 pub(crate) use tables::TablesState;
@@ -86,6 +88,7 @@ pub(crate) enum Stage {
     Tables(TablesState),
     Folders(FoldersState),
     Presets(PresetsState),
+    SettingSearch(Box<SettingSearchState>),
     Today(TodayState),
     Decide(Box<DecideState>),
     Loading(LoadingState),
@@ -109,6 +112,7 @@ pub(crate) enum StageId {
     Tables,
     Folders,
     Presets,
+    SettingSearch,
     Today,
     Decide,
     Loading,
@@ -260,6 +264,7 @@ impl StageId {
             StageId::Tables => "Tables",
             StageId::Folders => "Folders",
             StageId::Presets => "Presets",
+            StageId::SettingSearch => "SettingSearch",
             StageId::Today => "Today",
             StageId::Decide => "Decide",
             StageId::Loading => "Loading",
@@ -273,7 +278,7 @@ impl StageId {
 
     /// Every screen, for the tests that have to cover all of them.
     #[cfg(test)]
-    pub(crate) const ALL: [StageId; 16] = [
+    pub(crate) const ALL: [StageId; 17] = [
         StageId::Select,
         StageId::Settings,
         StageId::SkinMenu,
@@ -282,6 +287,7 @@ impl StageId {
         StageId::Tables,
         StageId::Folders,
         StageId::Presets,
+        StageId::SettingSearch,
         StageId::Today,
         StageId::Decide,
         StageId::Loading,
@@ -304,6 +310,7 @@ impl Stage {
             Stage::Tables(_) => StageId::Tables,
             Stage::Folders(_) => StageId::Folders,
             Stage::Presets(_) => StageId::Presets,
+            Stage::SettingSearch(_) => StageId::SettingSearch,
             Stage::Today(_) => StageId::Today,
             Stage::Decide(_) => StageId::Decide,
             Stage::Loading(_) => StageId::Loading,
@@ -326,6 +333,7 @@ impl Stage {
             Stage::Tables(s) => s,
             Stage::Folders(s) => s,
             Stage::Presets(s) => s,
+            Stage::SettingSearch(s) => s.as_mut(),
             Stage::Today(s) => s,
             Stage::Decide(s) => s.as_mut(),
             Stage::Loading(s) => s,
@@ -347,6 +355,7 @@ impl Stage {
             Stage::Tables(s) => s,
             Stage::Folders(s) => s,
             Stage::Presets(s) => s,
+            Stage::SettingSearch(s) => s.as_ref(),
             Stage::Today(s) => s,
             Stage::Decide(s) => s.as_ref(),
             Stage::Loading(s) => s,
@@ -484,6 +493,7 @@ impl Stage {
         match self {
             Stage::Select(_) => shared.searching,
             Stage::Presets(screen) => screen.is_typing(),
+            Stage::SettingSearch(_) => true,
             _ => false,
         }
     }

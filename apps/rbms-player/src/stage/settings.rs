@@ -44,7 +44,10 @@ use crate::settings_view::{
     control_part_at, key_config_link, list_rect, reset_group_rect, rivals_hint, visible_rows,
 };
 use crate::stage::preview_menu::{NEXT_TAB, PREVIOUS_TAB, contains, revealed_top_of, shift_after, stepped_tab, wheel_scrolled_over};
-use crate::stage::{Canvas, FrameCtx, KeyConfigState, KeyInput, PlayMenuState, SkinMenuState, Stage, StageHandler, Transition, is_left_press};
+use crate::stage::{
+    Canvas, FIND_KEY, Findable, FoundAt, FrameCtx, KeyConfigState, KeyInput, PlayMenuState, SettingSearchState, SkinMenuState, Stage, StageHandler, Transition,
+    is_left_press,
+};
 use crate::text::settings::screen::ScreenText;
 use crate::text::settings::tab_label;
 use rbms_config::{AdjustOutcome, SettingId, SettingTab, adjust, cycle_values, step_skin};
@@ -177,9 +180,14 @@ impl SettingsState {
     /// A settings screen opened straight onto one tab. A tab the screen does not show opens it on
     /// its first.
     pub(crate) fn on_tab(tab: SettingTab) -> SettingsState {
+        SettingsState::at(tab, 0)
+    }
+
+    /// A settings screen opened on the row at one place of a tab.
+    pub(crate) fn at(tab: SettingTab, row: usize) -> SettingsState {
         SettingsState {
             tab: SettingTab::SHOWN.iter().position(|entry| *entry == tab).unwrap_or_default(),
-            sel: 0,
+            sel: row,
             text_input: None,
             text_secret: false,
             text_edit_row: None,
@@ -210,6 +218,19 @@ impl SettingsState {
     /// The open tab.
     pub(crate) fn current_tab(&self) -> SettingTab {
         SettingTab::SHOWN[self.tab.min(SettingTab::SHOWN.len() - 1)]
+    }
+
+    /// Every row of the screen as the search for a setting finds it.
+    pub(crate) fn findable(shared: &AppShared) -> Vec<Findable> {
+        let of_tab = |tab: SettingTab| {
+            let rows = catalog::arranged(tab, &shared.settings_rows(tab)).into_iter().flat_map(|(_, rows)| rows);
+            rows.enumerate().map(move |(place, row)| {
+                let line = shared.settings_scene_line(row);
+                let said = if let SettingRow::Fixed(id) = row { catalog::description(id) } else { String::new() };
+                Findable::new(FoundAt::Settings(tab, place), row, line.label, said, line.shown, tab_label(tab).to_owned())
+            })
+        };
+        SettingTab::SHOWN.into_iter().flat_map(of_tab).collect()
     }
 
     /// Re-read the open group's rows and their values, and what the rail says of every group.
@@ -1078,6 +1099,7 @@ impl SettingsState {
                     self.reset_row(ctx, id);
                 }
             }
+            FIND_KEY => return Transition::To(SettingSearchState::stage(ctx.shared, FoundAt::Settings(self.current_tab(), self.sel))),
             code if ctx.shared.is_shortcut(Shortcut::PlayMenu, code) => return Transition::Open(PlayMenuState::stage()),
             code if ctx.shared.is_shortcut(Shortcut::SkinMenu, code) => return Transition::Open(SkinMenuState::stage()),
             code if ctx.shared.is_shortcut(Shortcut::KeyConfig, code) => return Transition::Open(Stage::KeyConfig(KeyConfigState::new())),
@@ -1109,6 +1131,7 @@ impl StageHandler for SettingsState {
     fn on_enter(&mut self, ctx: &mut FrameCtx<'_>) {
         self.audio_devices = rbms_audio::output_device_names();
         self.refresh(ctx.shared);
+        self.reveal_cursor();
     }
 
     /// Keep the rival cursor inside the list, which a background refresh can shorten.
