@@ -12,6 +12,7 @@ use std::time::SystemTime;
 
 use rbms_render::skin_render::frame::{BgaLook, BgaPicture, BgaPlayhead, BgaPrepared, RESIDENT_BYTES, texture_bytes_of, uploaded_ahead};
 use rbms_render::{SkinConfig, SkinImage};
+use rbms_skin::resolve::MOVIE_NAME_ENDINGS;
 use rbms_video::{VideoDecoder, VideoError};
 use sha2::{Digest, Sha256};
 
@@ -218,6 +219,11 @@ pub(crate) fn spawn_keysound_decode(jobs: Vec<(u32, PathBuf, String)>, cancel: A
 /// two images here, which costs one upload and never shows the wrong picture.
 static NEXT_IMAGE_GENERATION: AtomicU64 = AtomicU64::new(1);
 
+/// The number of the next decode, which nothing decoded before or after it has.
+pub(crate) fn next_image_generation() -> u64 {
+    NEXT_IMAGE_GENERATION.fetch_add(1, Ordering::Relaxed)
+}
+
 /// One decoded image, at whatever size the file itself was.
 ///
 /// Nothing resizes a background on the way in any more: the renderer takes a texture of any size and
@@ -241,7 +247,7 @@ impl DecodedImage {
     /// One image built in a test, taking a generation of its own like any other decode.
     #[cfg(test)]
     pub(crate) fn for_test(rgba: Vec<u8>, width: u32, height: u32) -> DecodedImage {
-        DecodedImage { rgba, width, height, generation: NEXT_IMAGE_GENERATION.fetch_add(1, Ordering::Relaxed), prepared: BgaPrepared::default() }
+        DecodedImage { rgba, width, height, generation: next_image_generation(), prepared: BgaPrepared::default() }
     }
 }
 
@@ -314,7 +320,7 @@ fn decode_skin_asset(request: &SkinAssetRequest) -> Option<SkinAssetRead> {
         }
         SkinAssetKind::Font => std::fs::read(path).ok().map(|bytes| SkinAssetRead { asset: SkinAsset::Font(bytes), stamp: None }),
         SkinAssetKind::Movie => {
-            let asset = match open_skin_movie(path) {
+            let asset = match open_movie(path) {
                 Ok(decoder) => SkinAsset::Movie(decoder),
                 Err(error) => SkinAsset::Unplayable(error.to_string()),
             };
@@ -323,20 +329,21 @@ fn decode_skin_asset(request: &SkinAssetRequest) -> Option<SkinAssetRead> {
     }
 }
 
-/// Opens the movie one of a skin's sources resolved to.
+/// Opens the movie one of a skin's sources or one of a chart's backgrounds resolved to.
 ///
 /// Opening reads the file's header and nothing else, but that is still a seek to wherever the
-/// header is and a table for every frame, so it is done on the worker that would have decoded the
-/// file had it been an image. A build with no video support opens nothing, and says so.
+/// header is and a table for every frame, so it is never done on the frame thread: a skin's is
+/// opened on the worker that would have decoded the file had it been an image, and a chart's on the
+/// thread of its own player. A build with no video support opens nothing, and says so.
 #[cfg(not(test))]
-fn open_skin_movie(path: &Path) -> Result<Box<dyn VideoDecoder>, VideoError> {
+pub(crate) fn open_movie(path: &Path) -> Result<Box<dyn VideoDecoder>, VideoError> {
     rbms_video::open(path)
 }
 
-/// Opens the movie one of a skin's sources resolved to, or the movie a test wrote out as a script
+/// Opens the movie a skin or a chart names, or the movie a test wrote out as a script
 /// in its place ([`scripted_movie`]).
 #[cfg(test)]
-fn open_skin_movie(path: &Path) -> Result<Box<dyn VideoDecoder>, VideoError> {
+pub(crate) fn open_movie(path: &Path) -> Result<Box<dyn VideoDecoder>, VideoError> {
     match scripted_movie::open(path) {
         Some(scripted) => scripted,
         None => rbms_video::open(path),
@@ -382,9 +389,30 @@ pub(crate) fn bga_jobs(bgamap: &[String], dir: &Path, shown: Option<&BgaPlayhead
         .enumerate()
         .filter(|(_, name)| !name.trim().is_empty())
         .filter_map(|(id, name)| {
-            let path = resolve_bga_file(dir, name)?;
+            let path = match resolve_background(dir, name)? {
+                BackgroundFile::Picture(path) => path,
+                BackgroundFile::Movie(_) => return None,
+            };
             let id = id as i32;
             Some((id, BgaJob { path, looks: looks.remove(&id).unwrap_or_default(), room: room.clone(), ahead: None }))
+        })
+        .collect()
+}
+
+/// One of the movies a chart's background names: its picture number and its file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct BgaMovieFile {
+    pub(crate) number: i32,
+    pub(crate) path: PathBuf,
+}
+
+/// Every movie a chart's `bgamap` names that is there to be played.
+pub(crate) fn bga_movies(bgamap: &[String], dir: &Path) -> Vec<BgaMovieFile> {
+    let named = bgamap.iter().zip(0..).filter(|(name, _)| !name.trim().is_empty());
+    named
+        .filter_map(|(name, number)| match resolve_background(dir, name)? {
+            BackgroundFile::Movie(path) => Some(BgaMovieFile { number, path }),
+            BackgroundFile::Picture(_) => None,
         })
         .collect()
 }
@@ -487,9 +515,38 @@ fn decode_bga_job(job: &BgaJob) -> Option<DecodedImage> {
     Some(image)
 }
 
+/// The file one of a chart's background numbers names.
+#[derive(Debug, PartialEq, Eq)]
+enum BackgroundFile {
+    Picture(PathBuf),
+    Movie(PathBuf),
+}
+
+/// What a background picture's file may end in, in the order they are looked for.
+const PICTURE_ENDINGS: [&str; 4] = ["png", "bmp", "jpg", "jpeg"];
+
+/// Whether the file at `path` is a movie, by its name (`VideoFormat`).
+fn is_movie(path: &Path) -> bool {
+    path.extension().and_then(|ending| ending.to_str()).is_some_and(|ending| MOVIE_NAME_ENDINGS.contains(&ending.to_ascii_lowercase().as_str()))
+}
+
+/// Where a chart's named background is on disk, as the reference looks for it
+/// (`BGAProcessor.setModel`): a movie that is there under a movie's name is taken in the first format
+/// of the list its folder has it in, and a name with no file is looked for as a movie and then as a
+/// picture.
+fn resolve_background(dir: &Path, name: &str) -> Option<BackgroundFile> {
+    let named = dir.join(name.replace('\\', "/"));
+    if named.is_file() && !is_movie(&named) {
+        return Some(BackgroundFile::Picture(named));
+    }
+    let movie = MOVIE_NAME_ENDINGS.iter().map(|ending| named.with_extension(ending)).find(|path| path.is_file());
+    let movie = movie.or_else(|| named.is_file().then_some(named));
+    movie.map(BackgroundFile::Movie).or_else(|| resolve_bga_file(dir, name).map(BackgroundFile::Picture))
+}
+
 /// Where a chart's named background image is on disk.
 fn resolve_bga_file(dir: &Path, name: &str) -> Option<PathBuf> {
-    resolve_file(dir, name, &["png", "bmp", "jpg", "jpeg"]).map(|(path, _)| path)
+    resolve_file(dir, name, &PICTURE_ENDINGS).map(|(path, _)| path)
 }
 
 /// Decode one background image at its own resolution.
@@ -497,13 +554,7 @@ fn decode_bga_file(path: &PathBuf) -> Option<DecodedImage> {
     let bytes = std::fs::read(path).ok()?;
     let rgba = image::load_from_memory(&bytes).ok()?.to_rgba8();
     let (width, height) = rgba.dimensions();
-    Some(DecodedImage {
-        rgba: rgba.into_raw(),
-        width,
-        height,
-        generation: NEXT_IMAGE_GENERATION.fetch_add(1, Ordering::Relaxed),
-        prepared: BgaPrepared::default(),
-    })
+    Some(DecodedImage { rgba: rgba.into_raw(), width, height, generation: next_image_generation(), prepared: BgaPrepared::default() })
 }
 
 /// Decode one named background image, for the single cover the browser shows.
@@ -523,7 +574,7 @@ pub(crate) fn wants_bga_pictures(display_bga: bool, document_has_bga: Option<boo
 
 /// A decoded background image as the skin renderer's `bga` object takes it.
 pub(crate) fn bga_picture(image: &DecodedImage) -> BgaPicture<'_> {
-    BgaPicture { generation: image.generation, width: image.width, height: image.height, rgba: &image.rgba, prepared: Some(&image.prepared) }
+    BgaPicture { generation: image.generation, width: image.width, height: image.height, rgba: &image.rgba, prepared: Some(&image.prepared), moving: false }
 }
 
 #[cfg(test)]
@@ -552,6 +603,24 @@ mod tests {
         assert_eq!(jobs.len(), 1);
         assert_eq!(jobs[0].0, 1, "the surviving image keeps slot 1");
         let _ = std::fs::remove_file(dir.join("second.png"));
+    }
+
+    /// A number that names a movie is a movie and not a picture, in the first format its folder has it
+    /// in; a name with no file is a movie before it is a picture, and a picture under its own name is
+    /// never passed over for one.
+    #[test]
+    fn a_background_that_names_a_movie_is_played_and_not_decoded_as_a_picture() {
+        let dir = temp_dir("bga-movies");
+        for file in ["song.wmv", "song.mp4", "other.MPG", "gone.png", "gone.avi", "kept.bmp", "kept.mpg", "only.jpg"] {
+            std::fs::write(dir.join(file), b"not read here").expect("write the fixture");
+        }
+        let names = ["song.wmv", "other.MPG", "gone.bmp", "kept.bmp", "only.mpg", "nothing.mpg"].map(str::to_string);
+        let movies: Vec<(i32, String)> =
+            bga_movies(&names, &dir).into_iter().map(|movie| (movie.number, movie.path.file_name().expect("a name").to_string_lossy().into_owned())).collect();
+        assert_eq!(movies, [(0, "song.mp4".to_string()), (1, "other.MPG".to_string()), (2, "gone.avi".to_string())]);
+        let pictures: Vec<(i32, PathBuf)> = bga_jobs(&names, &dir, None).into_iter().map(|(number, job)| (number, job.path)).collect();
+        assert_eq!(pictures, [(3, dir.join("kept.bmp")), (4, dir.join("only.jpg"))]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A background is handed on at the resolution the file itself was, which is what lets the

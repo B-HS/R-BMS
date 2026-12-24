@@ -56,7 +56,7 @@ fn halves(width: u32, height: u32, left: [u8; 4], right: [u8; 4]) -> Vec<u8> {
 
 /// A decode of `rgba`, numbered `generation`.
 fn picture(rgba: &[u8], width: u32, height: u32, generation: u64) -> BgaPicture<'_> {
-    BgaPicture { generation, width, height, rgba, prepared: None }
+    BgaPicture { generation, width, height, rgba, prepared: None, moving: false }
 }
 
 /// The destination of a `bga` object: one rectangle held still, in white of the given opacity, with
@@ -972,4 +972,31 @@ fn a_background_fades_with_the_offset_its_destination_names() {
     assert!(drawn, "the picture is not drawn at half its alpha");
     assert!((224..=230).contains(&half[0]) && (98..=104).contains(&half[1]), "red at half over the ground came to {half:?}");
     assert_eq!(at(WHOLE_SHIFT), (false, ground()), "a background with no alpha left is drawn");
+}
+
+/// A frame of a movie goes up at its own size and with its black, also as the layer.
+#[test]
+fn a_frame_of_a_movie_is_put_up_as_it_is() {
+    let pixels = [[0, 0, 0, 255], [9, 9, 9, 255]].concat();
+    let frame = |moving: bool| BgaPicture { moving, ..picture(&pixels, 2, 1, 40 + u64::from(moving)) };
+    assert_eq!((frame(false).texture_bytes(), frame(true).texture_bytes()), (256 * 256 * 4, 2 * 4));
+    let mut canvas = crate::CpuCanvas::new(4, 4);
+    let mut textures = BgaTextures::default();
+    let shown = textures.frame(&mut canvas, BgaPick::Playing { base: None, layer: Some(1) }, BgaExpand::default(), |_| Some(frame(true)));
+    let BgaShow::Playing { layer: Some(layer), .. } = shown.show else { panic!("the layer is not showing") };
+    assert_eq!(canvas.texture_size(layer), Some((2, 1)));
+}
+
+/// A movie is measured from the moment its number was put up, and starts over when it is put up again.
+#[test]
+fn a_picture_knows_when_it_was_put_up_and_when_it_is_next() {
+    let event = |time_ms: i64, base: i32, layer: i32| BgaEvent { time_ms, base, layer, miss: None };
+    let mut playhead = BgaPlayhead::new(vec![event(100, 1, -1), event(500, -1, 2), event(900, 1, -2), event(4_000, 3, -1)]);
+    playhead.prepare(-1);
+    assert_eq!((playhead.shown_since_ms(1), playhead.shows_soon(1, 100), playhead.shows_soon(1, 99)), (None, true, false));
+    playhead.prepare(600);
+    assert_eq!((playhead.shown_since_ms(1), playhead.shown_since_ms(2), playhead.shown_since_ms(-1)), (Some(100), Some(500), None));
+    assert!(playhead.shows_soon(1, 300) && !playhead.shows_soon(2, 10_000) && !playhead.shows_soon(3, 300));
+    playhead.prepare(1_000);
+    assert_eq!((playhead.shown_since_ms(1), playhead.shown_since_ms(2)), (Some(900), None));
 }

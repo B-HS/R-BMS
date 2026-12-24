@@ -119,6 +119,16 @@ rbms_model::translations! {
             "다시 시작하기 전에 중단한 플레이를 보관했습니다",
             "やり直す前に、中断したプレーを保管しました",
         ),
+        BgaMovieNotPlayed => (
+            "background movie not played: {0}: {1}",
+            "배경 동영상을 재생하지 못했습니다: {0}: {1}",
+            "背景動画を再生できませんでした: {0}: {1}",
+        ),
+        BgaMovieNeedsProgram => (
+            "background movie {0} needs ffmpeg installed to play",
+            "배경 동영상 {0} 재생에는 ffmpeg 설치가 필요합니다",
+            "背景動画 {0} の再生にはffmpegのインストールが必要です",
+        ),
         RestartOffered => (
             "start again: START for a new layout, SELECT for the same one",
             "다시 시작: START는 새 배치, SELECT는 같은 배치",
@@ -889,6 +899,8 @@ mod tests {
             (NoticeText::QuitRunKept, vec![], "run cut short by quitting kept; it is sent on the next start"),
             (NoticeText::RetriedRunKept, vec![], "failed run kept before starting again"),
             (NoticeText::RestartedRunKept, vec![], "run left unfinished kept before starting again"),
+            (NoticeText::BgaMovieNotPlayed, vec![&"a.mpg", &"damaged"], "background movie not played: a.mpg: damaged"),
+            (NoticeText::BgaMovieNeedsProgram, vec![&"a.wmv"], "background movie a.wmv needs ffmpeg installed to play"),
             (NoticeText::RestartOffered, vec![], "start again: START for a new layout, SELECT for the same one"),
             (NoticeText::ScreenshotSaved, vec![&"/pictures/a.png"], "screenshot saved: /pictures/a.png"),
             (NoticeText::ScreenshotNotSaved, vec![&"no room"], "screenshot not saved: no room"),

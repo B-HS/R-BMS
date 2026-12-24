@@ -29,7 +29,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use crate::{VideoDecoder, VideoError};
+use crate::{VideoDecoder, VideoError, VideoInfo};
 
 /// How many decoded frames a player keeps ahead of the one on show. At 1920 by 1080 a frame is
 /// eight megabytes, so this is also what a playing movie costs in memory beyond its decoder.
@@ -72,8 +72,12 @@ struct State {
     generation: u64,
     /// Whether the player is being dropped.
     stop: bool,
+    /// What the movie says of itself, once it has been opened.
+    info: Option<VideoInfo>,
     /// Why the thread gave up, once it has.
     failure: Option<String>,
+    /// Whether it gave up for want of a program the player can install.
+    needs_program: bool,
     /// How many samples the decoder has said came to nothing.
     lost_samples: u64,
     /// Whether the thread has returned.
@@ -122,12 +126,18 @@ impl Drop for ThreadEnd<'_> {
     }
 }
 
-/// The decoding thread: keeps the queue full until told to stop, and says why if it gives up. The
-/// decoder is gone by the time the thread is said to have returned.
-fn decode_ahead(shared: &Shared, decoder: Box<dyn VideoDecoder>) {
+/// The decoding thread: opens the movie, keeps the queue full until told to stop, and says why if it
+/// gives up. The decoder is gone by the time the thread is said to have returned.
+fn decode_ahead(shared: &Shared, open: impl FnOnce() -> Result<Box<dyn VideoDecoder>, VideoError>) {
     let _end = ThreadEnd(shared);
-    if let Err(error) = decode_passes(shared, decoder) {
-        shared.lock().failure = Some(error.to_string());
+    let played = open().and_then(|decoder| {
+        shared.lock().info = Some(decoder.info());
+        decode_passes(shared, decoder)
+    });
+    if let Err(error) = played {
+        let mut state = shared.lock();
+        state.needs_program = matches!(error, VideoError::NeedsProgram);
+        state.failure = Some(error.to_string());
     }
 }
 
@@ -207,9 +217,20 @@ impl VideoPlayer {
 
     /// [`VideoPlayer::spawn`], keeping `frames` frames ahead; at least one is kept.
     pub fn with_queue(decoder: Box<dyn VideoDecoder>, frames: usize) -> Result<VideoPlayer, VideoError> {
+        VideoPlayer::run(move || Ok(decoder), frames)
+    }
+
+    /// Starts playing the movie `open` answers, which is opened on the player's own thread: for a
+    /// caller that may not wait on a file. A movie that does not open is one that has ended with
+    /// nothing shown ([`VideoPlayer::failure`]).
+    pub fn spawn_opening(open: impl FnOnce() -> Result<Box<dyn VideoDecoder>, VideoError> + Send + 'static) -> Result<VideoPlayer, VideoError> {
+        VideoPlayer::run(open, DEFAULT_QUEUE_FRAMES)
+    }
+
+    fn run(open: impl FnOnce() -> Result<Box<dyn VideoDecoder>, VideoError> + Send + 'static, frames: usize) -> Result<VideoPlayer, VideoError> {
         let shared = Arc::new(Shared { state: Mutex::new(State::default()), for_worker: Condvar::new(), for_caller: Condvar::new(), capacity: frames.max(1) });
         let for_thread = Arc::clone(&shared);
-        let worker = std::thread::Builder::new().name(THREAD_NAME.into()).spawn(move || decode_ahead(&for_thread, decoder)).map_err(VideoError::io)?;
+        let worker = std::thread::Builder::new().name(THREAD_NAME.into()).spawn(move || decode_ahead(&for_thread, open)).map_err(VideoError::io)?;
         Ok(VideoPlayer { shared, worker: Some(worker), current: None })
     }
 
@@ -299,6 +320,17 @@ impl VideoPlayer {
         let mut state = shared.lock();
         state.target_us = 0;
         self.throw_away(&mut state);
+    }
+
+    /// What the movie says of itself, once it has been opened.
+    pub fn info(&self) -> Option<VideoInfo> {
+        self.shared.lock().info
+    }
+
+    /// Whether the movie stopped for want of a program the player can install
+    /// ([`VideoError::NeedsProgram`]).
+    pub fn needs_program(&self) -> bool {
+        self.shared.lock().needs_program
     }
 
     /// Why the movie stopped playing, once it has: the decoder gave up on it, or panicked.

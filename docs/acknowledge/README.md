@@ -165,6 +165,10 @@
 | [2026-12-24-adr-judge-indicator.md](2026-12-24-adr-judge-indicator.md) | 판정 인디케이터: 판정 창을 같은 폭으로 편 눈금, 세 단계 확대, FAST-SLOW DISPLAY 옵션과 위치·투명도. FAST·SLOW 글자는 20% 줄이고 따로 뜬다. 판정은 그대로 |
 | [2026-12-24-adr-play-and-skin-menu-rows.md](2026-12-24-adr-play-and-skin-menu-rows.md) | 치는 방법과 읽는 정보는 PLAY, 생김새는 SKIN. 한 행은 한 메뉴에만. 문서의 `play` 키가 묶음을 말한다 |
 | [2026-12-24-adr-key-config-picture.md](2026-12-24-adr-key-config-picture.md) | 키 설정 화면에 레인과 키보드 그림. 색으로 잇고, 그림이나 키를 눌러 그 줄로 간다 |
+| [2026-12-24-adr-lane-option-and-note-assists.md](2026-12-24-adr-lane-option-and-note-assists.md) | DP 옵션 FLIP·BATTLE 과 NO MINE·BPM GUIDE·JUDGE AREA. 어시스트가 붙은 판도 저장하고 보내되 최고 기록과 순위에서 뺀다 |
+| [2026-12-24-adr-lr2-judge-rule.md](2026-12-24-adr-lr2-judge-rule.md) | JUDGE RULE 에 LR2. 기록은 따로 비교하고 서버 순위에는 넣지 않는다 |
+| [2026-12-24-adr-quick-restart-and-screenshot.md](2026-12-24-adr-quick-restart-and-screenshot.md) | START+SELECT 1초 뒤 다시 시작, 스크린샷 F7. 중단한 판은 Escape 와 같은 규칙으로 남긴다 |
+| [2026-12-24-adr-video-bga.md](2026-12-24-adr-video-bga.md) | 곡 배경 동영상. mp4(H.264)와 mpg(MPEG-1)는 앱이, wmv·avi 등은 설치된 `ffmpeg` 가 푼다 |
 
 ## 2026-12-02 세션의 ADR
 

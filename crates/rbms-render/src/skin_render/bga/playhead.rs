@@ -90,6 +90,9 @@ pub struct BgaPlayhead {
     clock_ms: i64,
     base: i32,
     layer: i32,
+    /// When the picture and the layer showing were put up, on the chart's clock.
+    base_since_ms: i64,
+    layer_since_ms: i64,
     /// The steps of the miss layer the walk last passed, when it has passed one.
     miss: Option<Vec<i32>>,
     /// When the last miss happened, or `0` for none yet (`misslayertime`).
@@ -138,12 +141,12 @@ impl BgaPlayhead {
             }
             match event.base {
                 PICTURE_OFF => self.base = NO_PICTURE,
-                number if number >= 0 => self.base = number,
+                number if number >= 0 => (self.base, self.base_since_ms) = (number, event.time_ms),
                 _ => {}
             }
             match event.layer {
                 PICTURE_OFF => self.layer = NO_PICTURE,
-                number if number >= 0 => self.layer = number,
+                number if number >= 0 => (self.layer, self.layer_since_ms) = (number, event.time_ms),
                 _ => {}
             }
             if let Some(steps) = &event.miss {
@@ -159,6 +162,26 @@ impl BgaPlayhead {
     pub fn start_miss(&mut self, at_ms: i64, duration_ms: i64) {
         self.missed_at_ms = at_ms;
         self.miss_duration_ms = duration_ms;
+    }
+
+    /// When picture `number` was put up, on the chart's clock, while it is the picture or the layer
+    /// showing: where a movie of that number is measured from. A picture put up again starts over,
+    /// as the reference has a movie do (`rbga`, `rlayer`).
+    pub fn shown_since_ms(&self, number: i32) -> Option<i64> {
+        match number {
+            _ if number < 0 || self.clock_ms < 0 => None,
+            _ if number == self.base => Some(self.base_since_ms),
+            _ if number == self.layer => Some(self.layer_since_ms),
+            _ => None,
+        }
+    }
+
+    /// Whether the chart puts picture `number` up in the `within_ms` after the last walk, for a movie
+    /// that has to be ready by then. Before play the chart's clock stands at its start.
+    pub fn shows_soon(&self, number: i32, within_ms: i64) -> bool {
+        let until = self.clock_ms.max(0).saturating_add(within_ms);
+        let ahead = self.events[self.cursor.min(self.events.len())..].iter().take_while(|event| event.time_ms <= until);
+        ahead.filter(|event| event.time_ms > self.clock_ms).any(|event| event.base == number || event.layer == number)
     }
 
     /// Every picture the chart shows and the look it shows it in, in the order the chart first shows

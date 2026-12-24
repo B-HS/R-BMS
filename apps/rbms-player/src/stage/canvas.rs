@@ -17,7 +17,7 @@
 
 use std::collections::HashMap;
 
-use rbms_render::skin_render::frame::{BgaExpand, BgaFrame, BgaPick, BgaPlayhead, BgaTextures};
+use rbms_render::skin_render::frame::{BgaExpand, BgaFrame, BgaPick, BgaPicture, BgaPlayhead, BgaTextures};
 use rbms_render::{Color, DistanceFieldParams, QuadParams, Rect, Renderer, ScaledRenderer, TexelRect, TextureId, scale_between, scale_rect};
 #[cfg(test)]
 use rbms_render::{CpuCanvas, TextureFilter};
@@ -268,8 +268,14 @@ impl<'a> Canvas<'a> {
     /// Unlike [`Canvas::background_texture`] this keeps the chart's picture, the layer over it and
     /// the miss layer apart, each in a texture of its own, and shapes the pixels the way the
     /// reference does ([`BgaTextures`]). A picture number the chart has no image for shows as none.
-    pub(crate) fn bga_frame(&mut self, textures: &mut BgaTextures, pick: BgaPick, expand: BgaExpand, pictures: &HashMap<i32, DecodedImage>) -> BgaFrame {
-        textures.frame(&mut self.native(), pick, expand, |number| pictures.get(&number).map(bga_picture))
+    pub(crate) fn bga_frame<'p>(
+        &mut self,
+        textures: &mut BgaTextures,
+        pick: BgaPick,
+        expand: BgaExpand,
+        picture: impl Fn(i32) -> Option<BgaPicture<'p>>,
+    ) -> BgaFrame {
+        textures.frame(&mut self.native(), pick, expand, picture)
     }
 
     /// Uploads a share of the pictures the chart behind `playhead` will show, as textures of their
@@ -591,8 +597,8 @@ mod tests {
         let mut textures = BgaTextures::default();
         let playing = |base, layer| BgaPick::Playing { base, layer };
 
-        let first = canvas.bga_frame(&mut textures, playing(Some(0), Some(1)), BgaExpand::default(), &pictures);
-        let again = canvas.bga_frame(&mut textures, playing(Some(0), Some(1)), BgaExpand::default(), &pictures);
+        let first = canvas.bga_frame(&mut textures, playing(Some(0), Some(1)), BgaExpand::default(), |number| pictures.get(&number).map(bga_picture));
+        let again = canvas.bga_frame(&mut textures, playing(Some(0), Some(1)), BgaExpand::default(), |number| pictures.get(&number).map(bga_picture));
         assert_eq!(first, again, "the same two pictures asked for twice came back as different textures");
         let BgaShow::Playing { base: Some(base), layer: Some(layer) } = first.show else {
             panic!("a chart with both pictures showed {:?}", first.show);
@@ -600,7 +606,7 @@ mod tests {
         assert_ne!(base, layer, "the picture and the layer share a texture");
         assert_eq!(canvas.native().texture_size(base), Some((BGA_SIDE, BGA_SIDE)));
 
-        let lost = canvas.bga_frame(&mut textures, playing(Some(9), None), BgaExpand::default(), &pictures);
+        let lost = canvas.bga_frame(&mut textures, playing(Some(9), None), BgaExpand::default(), |number| pictures.get(&number).map(bga_picture));
         assert_eq!(lost.show, BgaShow::Playing { base: None, layer: None }, "a number with no image showed a picture");
 
         canvas.release_bga_textures(&mut textures);

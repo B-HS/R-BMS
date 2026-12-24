@@ -101,6 +101,10 @@ pub struct BgaPicture<'a> {
     /// The pixels each look hands the renderer, painted when the picture was decoded, or `None`
     /// for a picture nothing was painted ahead for.
     pub prepared: Option<&'a BgaPrepared>,
+    /// Whether it is a frame of a movie. The reference puts one up as it is wherever it is shown: it
+    /// is given no canvas of its own when it is small, and its black stays when it is the layer
+    /// (`SkinObjectRenderer.TYPE_FFMPEG`).
+    pub moving: bool,
 }
 
 impl BgaPicture<'_> {
@@ -111,7 +115,7 @@ impl BgaPicture<'_> {
 
     /// Whether the picture is put on a 256 x 256 canvas of its own.
     fn is_small(&self) -> bool {
-        self.width.max(self.height) <= SMALL_PICTURE_EDGE
+        !self.moving && self.width.max(self.height) <= SMALL_PICTURE_EDGE
     }
 
     /// Whether the picture as it is takes painting to hand over: a small picture that is not already
@@ -124,12 +128,13 @@ impl BgaPicture<'_> {
     /// The size of the texture either look of the picture is: the 256 x 256 canvas for a small
     /// picture, and the picture's own size otherwise.
     fn texture_size(&self) -> (u32, u32) {
-        texture_size_of(self.width, self.height)
+        if self.is_small() { (SMALL_PICTURE_EDGE, SMALL_PICTURE_EDGE) } else { (self.width, self.height) }
     }
 
     /// Bytes either look of the picture hands the renderer.
     pub fn texture_bytes(&self) -> usize {
-        texture_bytes_of(self.width, self.height)
+        let (width, height) = self.texture_size();
+        width as usize * height as usize * RGBA_BYTES
     }
 
     /// The pixels `look` hands the renderer when nothing has to be painted for them now: the ones
@@ -372,6 +377,7 @@ fn shown<R: Renderer>(
     look: BgaLook,
 ) -> Option<TextureId> {
     let picture = picture.filter(BgaPicture::is_whole)?;
+    let look = if picture.moving { BgaLook::Plain } else { look };
     match resident.get(&(picture.generation, look)).copied().filter(|tex| r.texture_size(*tex).is_some()) {
         Some(tex) => Some(tex),
         None => slot.show(r, key, picture, look),
