@@ -6,7 +6,6 @@ export type PlayerRow = {
     loginId: string
     name: string
     rank: string
-    rankPoints: number
     totalPlays: number
     role: string
 }
@@ -17,23 +16,35 @@ export type PlayerServiceDb = {
     countScores: (userId: string) => Promise<number>
 }
 
-export const toPlayerProfile = (row: PlayerRow, totalPlays: number): PlayerProfileOutput => ({
+/** A player's rating with SCRATCH AUTO runs counted, which is what `rank_points` answers, and without them. */
+export type PlayerRankPoints = { total: number; normal: number }
+
+export const NO_RANK_POINTS: PlayerRankPoints = { total: 0, normal: 0 }
+
+export type RankPointsLookup = (userIds: string[]) => Promise<Map<string, PlayerRankPoints>>
+
+export const toPlayerProfile = (row: PlayerRow, totalPlays: number, points: PlayerRankPoints): PlayerProfileOutput => ({
     id: row.loginId,
     name: row.name,
     total_plays: totalPlays,
-    rank_points: row.rankPoints,
-    extra: { rank: row.rank },
+    rank_points: points.total,
+    extra: { rank: row.rank, normal_rank_points: points.normal },
 })
 
 export type PlayerServiceDeps = {
     db: PlayerServiceDb
     listDisplayedDans: (userId: string) => Promise<DisplayedDan[]>
+    rankPointsOf: RankPointsLookup
 }
 
 export const createPlayerService = (deps: PlayerServiceDeps) => {
     const toProfileWithDans = async (row: PlayerRow): Promise<PlayerProfileOutput> => {
-        const [totalPlays, dans] = await Promise.all([deps.db.countScores(row.id), deps.listDisplayedDans(row.id)])
-        const profile = toPlayerProfile(row, totalPlays)
+        const [totalPlays, dans, points] = await Promise.all([
+            deps.db.countScores(row.id),
+            deps.listDisplayedDans(row.id),
+            deps.rankPointsOf([row.id]),
+        ])
+        const profile = toPlayerProfile(row, totalPlays, points.get(row.id) ?? NO_RANK_POINTS)
         return { ...profile, extra: { ...profile.extra, dans } }
     }
 

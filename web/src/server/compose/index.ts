@@ -27,6 +27,7 @@ import { composeCourseCatalog } from '@server/compose/course-catalog'
 import { composeDan } from '@server/compose/dan'
 import { composeDashboard } from '@server/compose/dashboard'
 import { composeFe } from '@server/compose/fe'
+import { composeRating } from '@server/compose/rating'
 import { composeReplay } from '@server/compose/replay'
 import { composeRival } from '@server/compose/rival'
 import { composeSetting } from '@server/compose/setting'
@@ -145,7 +146,11 @@ const composeAll = () => {
     const { danService } = composeDan(db)
     const { courseCatalogService } = composeCourseCatalog(db)
 
+    const tableSnapshot = composeTableSnapshot(db)
+    const { ratingService } = composeRating(db, { loadTables: tableSnapshot.loadTables })
+
     const playerService = createPlayerService({
+        rankPointsOf: ratingService.pointsOf,
         listDisplayedDans: async (userId) => (await danService.listDisplayed([userId])).get(userId) ?? [],
         db: {
             findByLoginId: async (loginId) => {
@@ -156,7 +161,6 @@ const composeAll = () => {
                           loginId: row.loginId,
                           name: row.name,
                           rank: row.rank,
-                          rankPoints: row.rankPoints,
                           totalPlays: row.totalPlays,
                           role: row.role,
                       }
@@ -170,7 +174,6 @@ const composeAll = () => {
                           loginId: row.loginId,
                           name: row.name,
                           rank: row.rank,
-                          rankPoints: row.rankPoints,
                           totalPlays: row.totalPlays,
                           role: row.role,
                       }
@@ -374,7 +377,6 @@ const composeAll = () => {
     }
 
     const { courseService } = composeCourse(db)
-    const tableSnapshot = composeTableSnapshot(db)
     const ai = composeAi(db)
     const folder = composeFolder(db, { tableSnapshotService: tableSnapshot.tableSnapshotService, lookupTableText: findSnapshotTextByMd5 })
     const patterns = composeChartPattern(db, {
@@ -404,15 +406,17 @@ const composeAll = () => {
         ...composeTableRefresh(db, { courses: tableCourseSyncOf(courseCatalogService), dan: danService }),
         ...composeReplay(db),
         ...composeSetting(db),
-        ...composeRival(db),
+        ...composeRival(db, { rankPointsOf: ratingService.pointsOf }),
         ...composeAdmin(db),
         ...composeFe(db, {
             lookupTableText: findSnapshotTextByMd5,
             searchTableMd5s: (query) => searchMd5sInTables(getSnapshotTables(), query),
             listDisplayedDans: danService.listDisplayed,
+            listRankPoints: ratingService.listPoints,
         }),
         ...composeTable(db, courseService),
-        ...tableSnapshot,
+        tableSnapshotService: tableSnapshot.tableSnapshotService,
+        ratingService,
         ...folder,
         ...ai,
         ...composeAiRecordQuery(db, { aiFeatureRunner: ai.aiFeatureRunner, loadTables: getSnapshotTables }),

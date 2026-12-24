@@ -3,19 +3,18 @@ import type { Database } from '@server/db'
 import { user } from '@server/db/auth-schema'
 import { rival, score } from '@server/db/schema'
 import { createRivalService } from '@server/service/domain/player/rival.service'
-import type { PlayerRow } from '@server/service/domain/player/player.service'
+import type { PlayerRow, RankPointsLookup } from '@server/service/domain/player/player.service'
 
 const playerSelection = {
     id: user.id,
     loginId: user.loginId,
     name: user.name,
     rank: user.rank,
-    rankPoints: user.rankPoints,
     totalPlays: user.totalPlays,
     role: user.role,
 }
 
-export const composeRival = (db: Database) => {
+export const composeRival = (db: Database, deps: { rankPointsOf: RankPointsLookup }) => {
     const countPlaysByUser = async (userIds: string[]) => {
         if (userIds.length === 0) return new Map<string, number>()
         const rows = await db.select({ userId: score.userId, value: count() }).from(score).where(inArray(score.userId, userIds)).groupBy(score.userId)
@@ -23,6 +22,7 @@ export const composeRival = (db: Database) => {
     }
 
     const rivalService = createRivalService({
+        rankPointsOf: deps.rankPointsOf,
         db: {
             findByLoginId: async (loginId) => {
                 const [row] = await db.select(playerSelection).from(user).where(eq(user.loginId, loginId)).limit(1)

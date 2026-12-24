@@ -17,14 +17,14 @@ import { SortSelect } from '@features/table/sort-select'
 import { usePlayerLeaderboard } from '@entities/stats.query'
 import type { PlayerLeaderboardParams, PlayerLeaderboardRow } from '@entities/stats.type'
 import { cn } from '@shared/lib/cn'
-import { formatCount } from '@shared/lib/format'
+import { formatCount, formatRating } from '@shared/lib/format'
 import { writeIncludeScratchAutoParam } from '@shared/lib/scratch-auto-param'
 import { serializeSearchParams } from '@shared/lib/search-params'
 import { INCLUDE_SCRATCH_AUTO_PARAM } from '@shared/constants/scratch-auto'
 
 const PODIUM_SIZE = 3
 const SKELETON_ROWS = 10
-const SORT_VALUES = ['cleared', 'played', 'plays'] as const
+const SORT_VALUES = ['cleared', 'rating', 'played', 'plays'] as const
 
 type LeaderboardTranslator = ReturnType<typeof useTranslations<'browse.leaderboard'>>
 
@@ -54,6 +54,7 @@ const buildColumns = (rankOffset: number, t: LeaderboardTranslator): DataTableCo
         ),
     },
     { key: 'id', label: 'ID', width: 160, mono: true, hideBelow: 'sm', cell: (row) => row.id },
+    { key: 'rating', label: t('columns.rating'), width: 96, align: 'right', cell: (row) => formatRating(row.rating) },
     { key: 'cleared_charts', label: t('columns.cleared'), width: 96, align: 'right', cell: (row) => formatCount(row.cleared_charts) },
     {
         key: 'played_charts',

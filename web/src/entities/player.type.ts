@@ -34,3 +34,46 @@ export type PlayerPlayDays = {
     total_plays: number
     total_ms: number
 }
+
+export type RatingStepLamp = 'Easy' | 'Hard' | 'ExHard' | 'FullCombo'
+
+export type RatingStepRank = 'A' | 'AA' | 'AAA'
+
+export type RatingBest = {
+    clear: ClearLamp
+    assist_grade: AssistGrade
+    ex_score: number
+    total_notes: number
+    minbp: number
+    scratch_auto: boolean
+}
+
+export type RatingEntry = {
+    md5: string
+    title: string
+    artist: string
+    level: string
+    best: RatingBest
+    points: { level: number; score: number; lamp: number; total: number }
+}
+
+export type RatingCandidate = {
+    md5: string
+    title: string
+    artist: string
+    level: string
+    best: RatingBest | null
+    step: { kind: 'lamp'; lamp: RatingStepLamp } | { kind: 'rank'; rank: RatingStepRank }
+    gain: number
+}
+
+export type PlayerRating = {
+    total: number
+    normal_total: number
+    average: number
+    counted_charts: number
+    rated_charts: number
+    chart_limit: number
+    entries: RatingEntry[]
+    candidates: RatingCandidate[]
+}

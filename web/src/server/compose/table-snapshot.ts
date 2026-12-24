@@ -117,8 +117,9 @@ export const createTableLoader =
     }
 
 export const composeTableSnapshot = (db: Database) => {
+    const loadTables = createTableLoader(createRemoteSnapshotCache(createTableSnapshotStore(db)), createBlockedTableCache(createChartBlocklistDb(db)))
     const tableSnapshotService = createTableSnapshotService({
-        loadTables: createTableLoader(createRemoteSnapshotCache(createTableSnapshotStore(db)), createBlockedTableCache(createChartBlocklistDb(db))),
+        loadTables,
         db: {
             listBestByMd5: async ({ userId, md5s }) => {
                 if (md5s.length === 0) return []
@@ -143,5 +144,5 @@ export const composeTableSnapshot = (db: Database) => {
         },
     })
 
-    return { tableSnapshotService }
+    return { tableSnapshotService, loadTables }
 }

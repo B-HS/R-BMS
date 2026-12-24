@@ -42,4 +42,5 @@ export type PlayerLeaderboardRow = PlayerProfile & {
     dans: DisplayedDan[]
     cleared_charts: number
     played_charts: number
+    rating: number
 }

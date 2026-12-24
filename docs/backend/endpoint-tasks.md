@@ -21,7 +21,7 @@
 
 ## 현재 제약과 후속
 
-- KNOWN ISSUE(알려진 미해결): 인스턴스 로컬 rate limit(`with-rate-limit.ts` 의 `Map`)이라 Vercel 다중 인스턴스에서 best-effort 다(지속형 저장소는 사용자 결정 대기). `user.rank_points` 는 쓰는 코드가 없어 항상 0 이다(처리 방법 사용자 결정 대기). 같은 판을 같은 밀리초로 동시에 두 번 보내면 한쪽이 `ER_DUP_ENTRY` 로 500 이고 재시도 밖 쓰기가 남았다(테스트 부채 3.72). 관리자 난이도표 저장의 중복 항목이 500 이다(3.74). 순위 `lnmode` 필터의 뜻은 사용자 결정 대기(3.35, [api-spec.md](./api-spec.md) 4절). 코스 램프 검사는 0.1.0 클라이언트 때문에 꺼 두었다(3.36). 웹 2차 후보와 함께 [../web/tasks.md](../web/tasks.md) 의 "남은 일"에 모았다.
+- KNOWN ISSUE(알려진 미해결): 인스턴스 로컬 rate limit(`with-rate-limit.ts` 의 `Map`)이라 Vercel 다중 인스턴스에서 best-effort 다(지속형 저장소는 사용자 결정 대기). `user.rank_points` 열은 쓰지 않는다(2026-12-24, 종합 실력 수치는 읽을 때 계산한다). 같은 판을 같은 밀리초로 동시에 두 번 보내면 한쪽이 `ER_DUP_ENTRY` 로 500 이고 재시도 밖 쓰기가 남았다(테스트 부채 3.72). 관리자 난이도표 저장의 중복 항목이 500 이다(3.74). 순위 `lnmode` 필터의 뜻은 사용자 결정 대기(3.35, [api-spec.md](./api-spec.md) 4절). 코스 램프 검사는 0.1.0 클라이언트 때문에 꺼 두었다(3.36). 웹 2차 후보와 함께 [../web/tasks.md](../web/tasks.md) 의 "남은 일"에 모았다.
 - (해소, S19) 서버 컴포넌트의 자기 URL fetch, 가입·로그인 실패 원인 구분, 운영 필수 환경 변수 검증, 없는 상세 페이지의 200(지금은 404, 운영 GET 으로 확인 2026-10-15).
 - (해소, e9aebae) 계약 교차 테스트: 플레이어 테스트 `apps/rbms-player/src/app_result/record_tests/contract_requests.rs` 가 실제 클라이언트 본문을 `contract/client-requests/*.json` 으로 뽑고 `web/tests/dto/client-requests.test.ts` 가 서버 zod 스키마로 통과시킨다(`crates/rbms-ir/src/contract_tests/fixtures.rs`·`web/tests/dto/ir-contract.test.ts` 는 각 쪽의 손으로 만든 고정 본문 테스트). [../reference/ir-api.md](../reference/ir-api.md) 5절.
 

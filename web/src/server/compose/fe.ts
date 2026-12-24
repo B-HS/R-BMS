@@ -109,6 +109,16 @@ export const buildLeaderboardStats = (db: Database, includeScratchAuto: boolean)
     }
 }
 
+/** Puts the given players first, in the order given; everybody else follows as equals. */
+const ratedFirst = (userIds: readonly string[]) => {
+    if (userIds.length === 0) return []
+    const lowestFirst = sql.join(
+        userIds.toReversed().map((userId) => sql`${userId}`),
+        sql`, `,
+    )
+    return [desc(sql`field(${user.id}, ${lowestFirst})`)]
+}
+
 /** The instants (epoch ms) a player's plays ended inside `[from, to)`, and the latest play before `from` that only joins the window's first play to a session. */
 export const listPlayedAtsOf = (db: Database) => async (params: { userId: string; from: number; to: number }) => {
     const { userId, from, to } = params
@@ -130,12 +140,18 @@ export const listPlayedAtsOf = (db: Database) => async (params: { userId: string
 
 export const composeFe = (
     db: Database,
-    deps: { lookupTableText: TableTextLookup; searchTableMd5s: (query: string) => string[]; listDisplayedDans: FeServiceDeps['listDisplayedDans'] },
+    deps: {
+        lookupTableText: TableTextLookup
+        searchTableMd5s: (query: string) => string[]
+        listDisplayedDans: FeServiceDeps['listDisplayedDans']
+        listRankPoints: FeServiceDeps['listRankPoints']
+    },
 ) => {
     const feService = createFeService({
         lookupTableText: deps.lookupTableText,
         searchTableMd5s: deps.searchTableMd5s,
         listDisplayedDans: deps.listDisplayedDans,
+        listRankPoints: deps.listRankPoints,
         db: {
             searchCharts: async (query, { extraMd5s }) => {
                 const keyword = query.q ? `%${escapeLike(query.q)}%` : null
@@ -189,7 +205,7 @@ export const composeFe = (
                 return { rows: rows.map(toActivityRow), total: total?.value ?? 0 }
             },
 
-            listPlayerLeaderboard: async (query): Promise<{ rows: LeaderboardRow[]; total: number }> => {
+            listPlayerLeaderboard: async (query, { ratedUserIds }): Promise<{ rows: LeaderboardRow[]; total: number }> => {
                 const stats = buildLeaderboardStats(db, query.include_scratch_auto)
                 const rows = await db
                     .select({
@@ -197,7 +213,6 @@ export const composeFe = (
                         loginId: user.loginId,
                         name: user.name,
                         rank: user.rank,
-                        rankPoints: user.rankPoints,
                         totalPlays: user.totalPlays,
                         role: user.role,
                         plays: stats.plays,
@@ -207,7 +222,10 @@ export const composeFe = (
                     .from(user)
                     .leftJoin(stats.playStats, eq(stats.playStats.userId, user.id))
                     .leftJoin(stats.bestStats, eq(stats.bestStats.userId, user.id))
-                    .orderBy(...stats.order[query.sort], asc(user.loginId))
+                    .orderBy(
+                        ...(query.sort === 'rating' ? [...ratedFirst(ratedUserIds), ...stats.order.cleared] : stats.order[query.sort]),
+                        asc(user.loginId),
+                    )
                     .limit(query.limit)
                     .offset((query.page - 1) * query.limit)
                 const [total] = await db.select({ value: count() }).from(user)
