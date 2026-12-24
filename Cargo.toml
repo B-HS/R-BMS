@@ -84,3 +84,8 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
 debug = false
+
+# What the tests spend their time in is the crates below it. The player itself is the largest crate:
+# optimised it took three minutes to compile for its tests and saved them seven seconds.
+[profile.dev.package.rbms-player]
+opt-level = 0
