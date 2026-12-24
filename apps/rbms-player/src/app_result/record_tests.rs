@@ -31,6 +31,7 @@ use crate::ir_session::AccountSession;
 mod bokutachi;
 mod contract_requests;
 mod course_gauge;
+mod grade_gauge;
 mod left_behind;
 mod playback_rate;
 

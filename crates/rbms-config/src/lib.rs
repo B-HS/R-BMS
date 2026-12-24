@@ -48,7 +48,10 @@ pub use judge::{
 pub use language::{LANGUAGE_CHOICE_COUNT, LANGUAGE_LABELS, LanguageChoice};
 pub use legacy::{LEGACY_FOLDERS_FILE, LEGACY_TABLES_FILE, LegacyV0, merge_legacy_lists};
 pub use number::NumberSpec;
-pub use options::{FIX_HISPEED_COUNT, FixHiSpeed, LANE_OPTION_COUNT, LaneOption, PLAY_ESCAPE_COUNT, PLAY_ESCAPE_DOUBLE_MS, PLAY_ESCAPE_HOLD_MS, PlayEscape};
+pub use options::{
+    FIX_HISPEED_COUNT, FixHiSpeed, GRADE_GAUGE_COUNT, GradeGauge, LANE_OPTION_COUNT, LaneOption, PLAY_ESCAPE_COUNT, PLAY_ESCAPE_DOUBLE_MS, PLAY_ESCAPE_HOLD_MS,
+    PlayEscape,
+};
 pub use rbms_store::write_atomic;
 pub use schema::{
     BUNDLED_SKIN_SCHEMA_VERSION, CURRENT_SCHEMA_VERSION, Config, DEFAULT_DURATION_MS, DEFAULT_HISPEED, DEFAULT_KEY_DEBOUNCE_MS, DEFAULT_LANE_SHADE_FINE_STEP,

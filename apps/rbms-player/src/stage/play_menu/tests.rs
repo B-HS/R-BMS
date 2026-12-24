@@ -81,10 +81,12 @@ const LANE_ROWS: [SettingId; 7] = [
     SettingId::LaneCoverFineStep,
 ];
 const JUDGE_ROWS: [SettingId; 4] = [SettingId::JudgeOffset, SettingId::AutoCal, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom];
-const CHART_ROWS: [SettingId; 15] = [
+const CHART_ROWS: [SettingId; 17] = [
     SettingId::Random,
     SettingId::LaneOption,
     SettingId::Gauge,
+    SettingId::GradeGauge,
+    SettingId::CarryGauge,
     SettingId::LegacyNote,
     SettingId::NoMine,
     SettingId::BpmGuide,
@@ -404,6 +406,8 @@ fn the_list_is_the_tempo_row_and_the_four_groups_under_their_names() {
             "RANDOM",
             "LANE OPTION",
             "GAUGE",
+            "GRADE GAUGE",
+            "CARRY GAUGE",
             "LEGACY NOTE",
             "NO MINE",
             "BPM GUIDE",
@@ -1478,4 +1482,17 @@ fn the_fast_slow_rows_can_be_captured() {
     (0..8).for_each(|_| drop(menu.key(KeyCode::ArrowRight)));
     assert_eq!((menu.value(SettingId::FastSlowKeyFrom), menu.value(SettingId::FastSlowScratchFrom)), ("8 MS".to_string(), "OFF".to_string()));
     assert_eq!(menu.capture_at("fast-slow-play-menu", RUN_SECONDS), PreviewStatus::Drawn);
+}
+
+/// The rows of the grade gauge as they are looked at: a course gauge chosen, and carried from chart to
+/// chart.
+#[test]
+fn the_grade_gauge_rows_can_be_captured() {
+    let mut menu = Menu::over(app_with_shipped_pack("grade-gauge-capture"));
+    menu.focus_setting(SettingId::CarryGauge);
+    menu.key(KeyCode::ArrowRight);
+    menu.focus_setting(SettingId::GradeGauge);
+    (0..2).for_each(|_| drop(menu.key(KeyCode::ArrowRight)));
+    assert_eq!((menu.value(SettingId::GradeGauge), menu.value(SettingId::CarryGauge)), ("EX GRADE".to_string(), "ON".to_string()));
+    assert_eq!(menu.capture_at("grade-gauge-play-menu", RUN_SECONDS), PreviewStatus::Drawn);
 }

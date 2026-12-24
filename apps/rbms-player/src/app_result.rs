@@ -13,6 +13,7 @@ use rbms_model::TimeLine;
 use rbms_store::StagedWrite;
 use rbms_store::scoredb::{KeptSubmission, PENDING_RUN_SUFFIX, PendingRun, ReplayState};
 
+use crate::grade_gauge::GradeCarry;
 use crate::ir_ranking::RankingState;
 use crate::ir_replay::wire_carries;
 use crate::ir_session::submission_player_id;
@@ -188,6 +189,9 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
     if practice {
         return Transition::Back;
     }
+    if let Some(graded) = state.graded.filter(|_| !shared.run_plays_itself()) {
+        shared.grade_carry = GradeCarry::of(&md5, graded.started, state.session.gauge_values(), summary.clear_lamp.is_cleared());
+    }
     keep_run_record(shared, record_shown.unwrap_or(record));
     if shared.course_run.is_some() {
         shared.course_assist = shared.course_assist.with_stage(recorded.assists);
@@ -202,13 +206,7 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
     }
     let paced_by = run_target(shared, &md5, summary.total_notes, standing_best_ex);
     let target = TargetView { name: paced_by.name.clone(), ex: paced_by.ex };
-    let standing = RunStanding {
-        replay_saved: recorded.replay_file.is_some(),
-        lamp,
-        previous,
-        target: Some(target.clone()),
-        unsaved_playback_percent: state.changed_playback_percent(),
-    };
+    let standing = RunStanding { replay_saved: recorded.replay_file.is_some(), lamp, previous, target: Some(target.clone()), unsaved: state.unsaved() };
     let extras = ResultExtras { target: Some(target), run_again: offers_retry(shared) };
     let run = ResultRun::of(&state.session, shared, standing).charted(&state.session, state.paced_by(&paced_by));
     Transition::To(Stage::Result(ResultState::new(view).paced_by(extras).cleared(lamp.is_cleared()).tempo(tempo).played(run)))
@@ -298,7 +296,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     let assist = assists.level();
     let practice = state.practice.is_some();
     let keeps_no_record = state.keeps_no_record();
-    let changed_rate = state.changed_playback_percent();
+    let unsaved = state.unsaved();
     let last_time_us = play.last_time_us();
     let save_replay =
         !keeps_no_record && shared.config.play.auto_replay && shared.replay.is_none() && !shared.run_plays_itself() && !play.recorded_events().is_empty();
@@ -381,8 +379,8 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     };
     sub.state_mean_offset(summary.avg_judge_us);
     sub.state_rule_version(rbms_store::SCORE_RULE_VERSION);
-    let scores_count = updates_score(shared.run_plays_itself(), shared.replay.is_some(), assists, practice, changed_rate);
-    let block_reason = ir_submission_block_reason(shared.run_plays_itself(), shared.replay.is_some(), practice, changed_rate);
+    let scores_count = updates_score(shared.run_plays_itself(), shared.replay.is_some(), assists, practice, unsaved);
+    let block_reason = ir_submission_block_reason(shared.run_plays_itself(), shared.replay.is_some(), practice, unsaved);
 
     let played_ms = played_at;
     let stem: String = chart.md5.chars().take(REPLAY_STEM_MD5_CHARS).collect();

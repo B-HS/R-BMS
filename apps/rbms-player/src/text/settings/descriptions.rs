@@ -333,6 +333,16 @@ rbms_model::translations! {
             "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다.",
             "譜面を再生する速度で、音の高さも一緒に変わります。100%以外のプレーは保存・リプレイ・送信されません。"
         ),
+        GradeGauge => (
+            "Plays a single chart on a course's gauge in place of GAUGE. A clear on it is no lamp of the chart's, so the run is not saved, replayed or sent.",
+            "한 곡을 게이지 설정 대신 단위 게이지로 플레이합니다. 이 게이지의 클리어는 차트의 램프가 아니므로 저장·리플레이·전송되지 않습니다.",
+            "1曲をゲージ設定の代わりに段位ゲージでプレーします。このゲージのクリアは譜面のランプではないため、保存・リプレイ・送信されません。"
+        ),
+        CarryGauge => (
+            "Starts each chart on what the last one left of the grade gauge, as a course does. A failure starts the next one on a full gauge.",
+            "단위 게이지로 칠 때 앞 곡에서 남은 게이지로 다음 곡을 시작합니다. 실패하면 다음 곡은 가득 찬 게이지로 시작합니다.",
+            "段位ゲージのとき、前の曲で残ったゲージで次の曲を始めます。失敗すると、次の曲は満タンのゲージで始まります。"
+        ),
         FastSlowKeyFrom => (
             "Says FAST or SLOW of a PGREAT on a key too, from this many ms off. OFF says it of none. Scores and FAST-SLOW counts do not change.",
             "건반의 PGREAT도 이 값(ms) 이상 어긋나면 FAST 또는 SLOW로 표시합니다. OFF는 표시하지 않습니다. 스코어와 FAST-SLOW 개수는 그대로입니다.",

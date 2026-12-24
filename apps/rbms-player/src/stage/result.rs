@@ -71,6 +71,7 @@ use crate::stage::scene_life::{ScenePhase, SceneTimes, advance, begin_fadeout, t
 use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition};
 use crate::syssound::{SystemSound, result_sound};
 use crate::text::menus::ir_outcome::AssistNoteText;
+use crate::unsaved::UnsavedRun;
 use crate::{
     AppShared, CW, Color, DecodedImage, IR_RESULT_LINE_H, IR_RESULT_SCALE, IR_RESULT_X, IR_RESULT_Y, IrStatus, Rect, Renderer, ResultView, SKIN_TYPE_RESULT,
     decode_bga_image, draw_text, draw_text_right, ir_line_color, is_custom_judge, render_result_with_palette, text_width, updates_score,
@@ -645,9 +646,8 @@ pub(crate) struct RunStanding {
     pub(crate) previous: PreviousScore,
     /// What the run was paced against, when it was paced against anything.
     pub(crate) target: Option<TargetView>,
-    /// The PLAYBACK RATE the run was played at, in percent, when it was not the chart's own speed and
-    /// nothing of the run was kept for it ([`crate::stage::play::PlayState::changed_playback_percent`]).
-    pub(crate) unsaved_playback_percent: Option<i32>,
+    /// Why nothing of the run was kept, when nothing was ([`crate::stage::play::PlayState::unsaved`]).
+    pub(crate) unsaved: Option<UnsavedRun>,
 }
 
 /// Everything the screen keeps about the run beyond the built-in summary, in the shapes a skin's
@@ -671,9 +671,9 @@ pub(crate) struct ResultRun {
     capture: Result<CapturedLayout, CaptureRefusal>,
     /// What the screen says of a run the player played with an assist on, which set no best score.
     assist_note: Option<&'static str>,
-    /// What the screen says of a run played at another PLAYBACK RATE than the chart's own, which was
-    /// neither kept nor sent. It stands in for the assist note, which says what was kept.
-    playback_note: Option<String>,
+    /// What the screen says of a run that was neither kept nor sent. It stands in for the assist note,
+    /// which says what was kept.
+    unsaved_note: Option<String>,
     /// What became of the run's own replay.
     replay: ReplaySlot,
     /// The window of each judgement in milliseconds, late bound then early, best first.
@@ -702,7 +702,7 @@ impl ResultRun {
     /// Called once the run's record is kept in [`AppShared::run_records`]; a caller that kept none
     /// has the record taken from the session here.
     pub(crate) fn of(session: &PlaySession, shared: &AppShared, standing: RunStanding) -> ResultRun {
-        let RunStanding { replay_saved, lamp, previous, target, unsaved_playback_percent } = standing;
+        let RunStanding { replay_saved, lamp, previous, target, unsaved } = standing;
         let taken;
         let record = match shared.run_records.last() {
             Some(kept) => kept,
@@ -724,14 +724,14 @@ impl ResultRun {
         let own_total = crate::overrides_total(crate::run_total_override(&shared.config, shared.replay.as_ref()));
         let scratch_auto = crate::app_result::scratch_auto_played(session);
         let assists = shared.run_options.assists(scratch_auto, widened || own_total);
-        let updates_score = updates_score(shared.run_plays_itself(), shared.replay.is_some(), assists, false, unsaved_playback_percent);
+        let updates_score = updates_score(shared.run_plays_itself(), shared.replay.is_some(), assists, false, unsaved);
         let snapshot = ResultSnapshot::of(ResultInput {
             previous,
             target,
             options: PlayedOptions { custom_judge: widened, ..PlayedOptions::of_run(&shared.config, shared.run_options) },
             favorite_chart: Some(shared.favorites.contains(&chart.md5)),
             updates_score,
-            changed_playback_percent: unsaved_playback_percent,
+            changed_playback_percent: unsaved.and_then(UnsavedRun::playback_percent),
             ..ResultInput::from_record(record, shared.mode, lamp)
         });
         let played_by_hand = !shared.run_plays_itself() && shared.replay.is_none();
@@ -756,8 +756,8 @@ impl ResultRun {
             seed: session.seed(),
             capture,
             updates_score,
-            assist_note: assist_note(widened, assists).filter(|_| played_by_hand && unsaved_playback_percent.is_none()),
-            playback_note: unsaved_playback_percent.filter(|_| played_by_hand).map(playback_note),
+            assist_note: assist_note(widened, assists).filter(|_| played_by_hand && unsaved.is_none()),
+            unsaved_note: unsaved.filter(|_| played_by_hand).map(UnsavedRun::note),
             replay: match (replay_saved, stored) {
                 (true, _) => ReplaySlot::Saved,
                 (false, true) => ReplaySlot::Exists,
@@ -778,7 +778,7 @@ impl ResultRun {
             capture: Err(CaptureRefusal::NoRun),
             updates_score: false,
             assist_note: None,
-            playback_note: None,
+            unsaved_note: None,
             replay: ReplaySlot::Missing,
             judge_area: [[0; 2]; TIMING_JUDGE_AREAS],
             gauges: rbms_judge::gauge::GaugeIndex::ALL.map(|index| record.gauge_log.of(index).to_vec()).to_vec(),
@@ -916,12 +916,6 @@ const WIDENED_JUDGE_NOTE: &str = "WIDENED JUDGE: SENT AND KEPT, BUT NO BEST SCOR
 /// judge is (the player's decision of 2026-10-15): kept and sent, an assist lamp, no best score.
 #[cfg(test)]
 const OWN_TOTAL_NOTE: &str = "OWN TOTAL: SENT AND KEPT, BUT NO BEST SCORE";
-
-/// What the screen says of a run played at `percent` of the chart's own speed: that nothing of it was
-/// kept or sent (the player's decision of 2026-10-29), in a line no longer than a submission line.
-fn playback_note(percent: i32) -> String {
-    AssistNoteText::PlaybackRate.fill(language(), &[&percent])
-}
 
 /// Which of them an assisted run is told, or `None` for a run with no assist on. With more than one
 /// on it is the stronger assist, which is the one the lamp is demoted by (`BMSPlayer.java:866`).
@@ -1215,7 +1209,7 @@ impl ResultState {
     /// to say of one; the built-in screen has always said that it is off.
     fn notice_lines(&self, shared: &AppShared, over_skin: bool) -> Vec<(String, IrLineKind)> {
         let mut lines = if over_skin && shared.ir_status == IrStatus::Off { Vec::new() } else { shared.ir_status.lines() };
-        if let Some(note) = self.run.as_ref().and_then(|run| run.playback_note.clone().or_else(|| run.assist_note.map(str::to_owned))) {
+        if let Some(note) = self.run.as_ref().and_then(|run| run.unsaved_note.clone().or_else(|| run.assist_note.map(str::to_owned))) {
             lines.push((note, IrLineKind::Warn));
         }
         lines

@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use crate::audio::AudioOptions;
 use crate::judge::ScoreTarget;
 use crate::language::LanguageChoice;
-use crate::options::{FixHiSpeed, LaneOption, PlayEscape};
+use crate::options::{FixHiSpeed, GradeGauge, LaneOption, PlayEscape};
 use crate::sort::SortMode;
 use crate::window::{FpsDisplay, WindowMode, WindowResolution};
 
@@ -588,6 +588,12 @@ pub struct PlayOptions {
     pub random: NoteOption,
     #[serde(with = "gauge_kind_token")]
     pub gauge: GaugeKind,
+    /// GRADE GAUGE: the course gauge a chart of its own is played on in place of `gauge`. A run on one is
+    /// neither stored, replayed nor sent. A course, a replay being watched and practice do not read it.
+    #[serde(with = "crate::options::grade_gauge_token")]
+    pub grade_gauge: GradeGauge,
+    /// CARRY GAUGE: start a run on the grade gauge with what the one before left of it.
+    pub carry_gauge: bool,
     /// What is done to the lanes as a whole, which the note shuffle above is applied inside of. It is
     /// kept for the charts it applies to: FLIP on a double chart, a battle on a five or seven-key one.
     #[serde(with = "crate::options::lane_option_token")]
@@ -651,6 +657,8 @@ impl Default for PlayOptions {
             duration_ms: DEFAULT_DURATION_MS,
             random: NoteOption::Off,
             gauge: GaugeKind::Normal,
+            grade_gauge: GradeGauge::default(),
+            carry_gauge: false,
             lane_option: LaneOption::default(),
             legacy_note: false,
             no_mine: false,
