@@ -34,6 +34,7 @@
         "columns": {
             "rank": "順位",
             "player": "プレーヤー",
+            "rating": "実力値",
             "cleared": "クリア",
             "playedCharts": "プレー曲数",
             "totalPlays": "送信数"
@@ -41,6 +42,7 @@
         "sortLabel": "並び替え",
         "sort": {
             "cleared": "クリアした譜面数",
+            "rating": "総合実力値",
             "played": "プレーした譜面数",
             "plays": "スコア送信数"
         },
@@ -72,6 +74,31 @@
             "listLabel": "プレーヤーのプレー履歴",
             "coach": "プレーコーチ",
             "note": "ランキングへの反映の有無にかかわらず、すべてのプレーを新しい順に表示します。A-SCRはSCRATCH AUTOで行った記録です。"
+        },
+        "rating": {
+            "title": "総合実力値",
+            "loading": "実力値を読み込み中",
+            "loadError": "実力値を読み込めませんでした。",
+            "empty": "難易度表の曲をクリアすると実力値が表示されます。",
+            "total": "合計",
+            "totalHint": "上位{limit, number}曲の合計",
+            "totalHintPartial": "上位{limit, number}曲のうち{counted, number}曲まで合計",
+            "average": "1曲あたりの平均",
+            "averageHint": "★基準",
+            "normalTotal": "SCRATCH AUTO を除く",
+            "normalTotalHint": "通常プレイのみの合計",
+            "viewLabel": "実力値の表示方法",
+            "countedTab": "合計に入った曲",
+            "candidatesTab": "伸ばしやすい曲",
+            "countedLabel": "実力値の合計に入った曲",
+            "candidatesLabel": "実力値を伸ばしやすい曲",
+            "candidatesEmpty": "今のレベル付近に、あと一段階で伸びる曲はありません。",
+            "breakdown": "レベル {level} · スコア {score} · ランプ {lamp}",
+            "unplayed": "記録なし",
+            "stepLamp": "{lamp} クリアで",
+            "stepFullCombo": "FULL COMBO で",
+            "stepRank": "{rank} 評価で",
+            "note": "曲の点数 = レベル(★) + スコア補正 + ランプ補正です。スコア補正は A -1、AA 0、AAA +2、MAX +4 で、その間は比例します。ランプ補正は EASY 0、CLEAR +0.5、HARD +1、EX HARD +2、FULL COMBO +3、ASSIST -1 で、SCRATCH AUTO はさらに 1 を引きます。Satellite と Stella は ★ に換算し、複数の表にある曲は最も高い値を一度だけ数えます。表にない曲は数えません。"
         },
         "stats": {
             "lampTitle": "ランプ分布",

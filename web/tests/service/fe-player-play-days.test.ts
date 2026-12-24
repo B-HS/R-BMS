@@ -139,6 +139,7 @@ describe('feService.playerPlayDays', () => {
         const seen: unknown[] = []
         const service = createFeService({
             listDisplayedDans: async () => new Map(),
+            listRankPoints: async () => new Map(),
             db: stubDb({
                 listPlayerPlayedAts: async (params) => {
                     seen.push(params)
@@ -154,7 +155,7 @@ describe('feService.playerPlayDays', () => {
     })
 
     test('판이 없는 플레이어는 30칸 모두 0 이다', async () => {
-        const service = createFeService({ listDisplayedDans: async () => new Map(), db: stubDb() })
+        const service = createFeService({ listDisplayedDans: async () => new Map(), listRankPoints: async () => new Map(), db: stubDb() })
         const result = await service.playerPlayDays({ userId: 'u_nobody', todayStart: TODAY_START })
         expect(result).toMatchObject({ total_plays: 0, total_ms: 0 })
         expect(result.days).toHaveLength(PLAY_DAYS_WINDOW)

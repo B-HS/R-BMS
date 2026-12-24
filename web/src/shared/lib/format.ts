@@ -26,6 +26,12 @@ export const formatDateTime = (epochMs: number) => {
 export const formatPercent = (numerator: number, denominator: number) =>
     denominator === 0 ? '0.00%' : `${((numerator / denominator) * 100).toFixed(2)}%`
 
+const RATING_DECIMALS = 2
+
+const ratingFormat = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: RATING_DECIMALS, maximumFractionDigits: RATING_DECIMALS })
+
+export const formatRating = (points: number) => ratingFormat.format(points)
+
 const MINUTE_MS = 60_000
 const MINUTES_PER_HOUR = 60
 const MINUTE_DIGITS = 2

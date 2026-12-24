@@ -7,7 +7,7 @@ const MAX_FEED_LIMIT = 100
 const DEFAULT_FEED_LIMIT = 20
 
 export const CHART_SEARCH_SORTS = ['title', 'level', 'notes', 'recent'] as const
-export const PLAYER_SORTS = ['cleared', 'played', 'plays'] as const
+export const PLAYER_SORTS = ['cleared', 'rating', 'played', 'plays'] as const
 
 export type PlayerSort = (typeof PLAYER_SORTS)[number]
 

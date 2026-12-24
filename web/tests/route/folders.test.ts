@@ -3,6 +3,7 @@ import { FOLDER_LIMIT } from '@server/dto/folder'
 import type { AuthUser } from '@server/lib/auth-context'
 import { resetRateLimits } from '@server/lib/with-rate-limit'
 import { createFolderRoutes } from '@server/route/folder'
+import { RATING_FOLDER_ID } from '@server/service/domain/rating/rating.service'
 import { createFolderService } from '@server/service/domain/folder/folder.service'
 import { createMemoryFolderDb, type MemoryTrainingChart } from '../support/folder-memory-db'
 
@@ -14,6 +15,16 @@ const BEARER_TOKENS = new Map([
     ['token-bob', BOB],
 ])
 const MD5 = 'a'.repeat(32)
+const RATING_ITEM = { md5: MD5, sha256: '', title: 'T', artist: 'A', note: '+1.00' }
+const RATING_FOLDER = {
+    id: RATING_FOLDER_ID.CANDIDATES,
+    name: 'RATING UP',
+    description: '',
+    is_public: false,
+    position: 0,
+    item_count: 1,
+    updated_at: 5,
+}
 const ORIGIN = 'http://localhost:3000'
 
 const createRoutes = (trainingCharts: MemoryTrainingChart[] = []) => {
@@ -32,6 +43,11 @@ const createRoutes = (trainingCharts: MemoryTrainingChart[] = []) => {
             resolveApiTokenUser: async (token) => BEARER_TOKENS.get(token) ?? null,
         },
         folderService,
+        ratingService: {
+            listFolders: async (userId) => (userId === ALICE.id ? [RATING_FOLDER] : []),
+            getFolder: async ({ userId, folderId }) =>
+                userId === ALICE.id && folderId === RATING_FOLDER.id ? { ...RATING_FOLDER, items: [RATING_ITEM] } : null,
+        },
     }))
 }
 
@@ -308,8 +324,9 @@ describe('클라이언트가 읽는 API', () => {
         expect(index.headers.get('cache-control')).toBe('private, no-store')
         const indexBody = await index.json()
         expect(indexBody.success).toBeUndefined()
-        expect(indexBody.folders).toHaveLength(1)
+        expect(indexBody.folders).toHaveLength(2)
         expect(indexBody.folders[0]).toMatchObject({ id: folder.id, name: 'main', item_count: 1, is_public: false })
+        expect(indexBody.folders[1]).toEqual({ ...RATING_FOLDER, position: 1 })
 
         const detail = await routes.readFolder(
             call('GET', `/api/players/alice/folders/${folder.id}`, { bearer: 'token-alice' }),
@@ -317,6 +334,20 @@ describe('클라이언트가 읽는 API', () => {
         )
         const detailBody = await detail.json()
         expect(detailBody).toMatchObject({ id: folder.id, name: 'main', items: [{ md5: MD5, sha256: '', title: 'Song', artist: 'Me', note: '' }] })
+    })
+
+    test('실력 수치 폴더는 게임이 읽는 길에만 있고, 웹의 폴더 목록과 편집에는 없다', async () => {
+        const routes = createRoutes()
+        const path = `/api/players/alice/folders/${RATING_FOLDER.id}`
+        const detail = await routes.readFolder(call('GET', path, { bearer: 'token-alice' }), playerContext('alice', RATING_FOLDER.id))
+        expect(await detail.json()).toEqual({ ...RATING_FOLDER, items: [RATING_ITEM] })
+        const web = await routes.list(call('GET', '/api/fe/me/folders', { user: ALICE }), undefined)
+        expect((await web.json()).data).toEqual([])
+        const removed = await routes.remove(
+            call('DELETE', `/api/fe/me/folders/${RATING_FOLDER.id}`, { user: ALICE }),
+            folderContext(RATING_FOLDER.id),
+        )
+        expect(removed.status).toBe(400)
     })
 
     test('없는 폴더는 404 IR_FOLDER_NOT_FOUND, 남의 폴더 id 도 404 이다', async () => {

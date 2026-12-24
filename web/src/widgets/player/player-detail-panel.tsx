@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { DanBadgeList } from '@features/dan/dan-badge-list'
 import { LoadErrorState } from '@features/state/load-error-state'
 import { NotFoundNotice } from '@features/state/not-found-notice'
+import { PlayerRatingPanel } from '@widgets/player/player-rating-panel'
 import { PlayerRecentPanel } from '@widgets/player/player-recent-panel'
 import { PlayerStatsPanel } from '@widgets/player/player-stats-panel'
 import { ShellPage } from '@widgets/shell/shell-page'
@@ -59,6 +60,7 @@ export const PlayerDetailPanel: FC<PlayerDetailPanelProps> = ({ playerId, recent
                     })}
                 </p>
             </div>
+            <PlayerRatingPanel playerId={playerId} />
             <PlayerStatsPanel playerId={playerId} />
             <PlayerRecentPanel playerId={playerId} params={recentParams} />
         </ShellPage>

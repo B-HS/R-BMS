@@ -25,10 +25,12 @@ import { RATE_LIMIT, enforceUserRateLimit } from '@server/lib/with-rate-limit'
 import { withSession } from '@server/lib/with-session'
 import type { AuthService } from '@server/service/domain/auth/auth.service'
 import type { FolderFailure, FolderResult, FolderService } from '@server/service/domain/folder/folder.service'
+import { isRatingFolderId, type RatingService } from '@server/service/domain/rating/rating.service'
 
 export type FolderRouteDeps = {
     authService: Pick<AuthService, 'resolveSessionUser' | 'resolveApiTokenUser'>
     folderService: FolderService
+    ratingService: Pick<RatingService, 'listFolders' | 'getFolder'>
 }
 
 type FolderContext = { params: Promise<{ folderId: string }> }
@@ -188,11 +190,16 @@ export const createFolderRoutes = (resolveDeps: () => FolderRouteDeps = compose)
             return envelope(await deps.folderService.listContaining({ userId: user.id, md5: parsed.data.md5 }))
         }),
 
-        readIndex: withOwnerRead<PlayerFolderContext>(async (_request, _context, user, deps) =>
-            privateJson({ folders: await deps.folderService.list(user.id) }),
-        ),
+        readIndex: withOwnerRead<PlayerFolderContext>(async (_request, _context, user, deps) => {
+            const [own, rating] = await Promise.all([deps.folderService.list(user.id), deps.ratingService.listFolders(user.id)])
+            return privateJson({ folders: [...own, ...rating].map((folder, position) => ({ ...folder, position })) })
+        }),
 
         readFolder: withOwnerRead<PlayerFolderContext>(async (request, context, user, deps) => {
+            const requestedId = (await context.params).folderId
+            if (requestedId !== undefined && isRatingFolderId(requestedId)) {
+                return privateJson(requireFolder(await deps.ratingService.getFolder({ userId: user.id, folderId: requestedId })))
+            }
             const folderId = await parseFolderId(context)
             return privateJson(requireFolder(await deps.folderService.get({ userId: user.id, folderId, origin: new URL(request.url).origin })))
         }),
