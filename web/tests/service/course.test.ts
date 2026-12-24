@@ -236,6 +236,13 @@ describe('courseService.submit', () => {
         expect(rankScopes).toEqual([false])
     })
 
+    test('LR2 판정으로 친 코스는 JUDGE_RULE 로 unranked 이고 어시스트는 아니다', async () => {
+        const { service } = createService()
+        const result = await service.submit({ input: submission({ rule: 'LR2' }), user: USER, ...TRUSTED })
+        expect(result.response).toMatchObject({ ranked: false, flags: ['JUDGE_RULE'] })
+        expect(result.scoreRow.rankedWithoutAssist).toBe(false)
+    })
+
     test('넓힌 판정 스테이지가 낀 코스는 ASSIST 로 unranked 다', async () => {
         const { service, inserted } = createService()
         const result = await service.submit({ input: submission({ assist: ['CUSTOM_JUDGE'] }), user: USER, ...TRUSTED })

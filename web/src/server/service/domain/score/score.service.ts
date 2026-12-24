@@ -333,6 +333,7 @@ export const createScoreService = (deps: ScoreServiceDeps) => ({
         const isGuest = !user
         const { ranked, flags, scratchAuto } = rankedPolicy({
             options: input.options,
+            rule: input.rule,
             buildTrust: params.buildTrust,
             isGuest,
             requireTrustedBuild: params.requireTrustedBuild,
