@@ -15,9 +15,9 @@
 - 2026-12-24 온라인 대전(ONLINE MATCH). 사용자 요청과 답의 원문, 결정은 [ADR](acknowledge/2026-12-24-adr-online-match.md), 설계는 [plan/2026-12-24-online-match.md](plan/2026-12-24-online-match.md). `dev` 로 가는 PR 로 나누어 올리고 병합은 사용자가 한다. 서버는 비공개 저장소 `r-bms-server` 다.
   - [x] I1. 약속: `crates/rbms-match` 와 `contract/match`(브랜치 `feat/online-match-protocol`)
   - [x] I2. 웹의 입장권: `POST /api/match/ticket`, `online_match` 기능 표시(브랜치 `feat/online-match-ticket`). 환경 변수 둘이 비어 있는 동안은 꺼져 있다
-  - [ ] I3. 통신, 방, 공개방 목록, 랜덤 매칭, 차트가 없을 때의 안내
-  - [ ] I4. 같은 시각의 시작, 방 규칙, 플레이 중 순위, 결과 화면
-  - [ ] I5. 사용자 실기
+  - [x] I3. 통신, 방, 공개방 목록, 랜덤 매칭, 차트가 없을 때의 안내(브랜치 `feat/online-match-rooms`, I4 도 같은 브랜치)
+  - [x] I4. 같은 시각의 시작, 방 규칙, 플레이 중 순위, 결과 화면
+  - [ ] I5. 사용자 실기([점검표](quality-assurance/2026-12-24-online-match-checks.md))
 - 2026-12-24 추가 기능 8개. 사용자 요청 원문: "1-7번, 12번 이렇게하면 좋겠네 구현해봐"(동영상 BGA, LR2 판정 폭, DP 옵션, 플레이 중 재시작, 보조 옵션, 점수 가져오기, 외부 랭킹, 스크린샷 키). LR2 스킨, ASIO·WASAPI 독점, Windows 블루투스 보정, `/random` 입력은 고르지 않았다.
 - 진행 방식: `dev` 로 가는 PR 여섯을 차례로 쌓아 올리고 병합은 사용자가 한다. 버전은 `release.yml` 이 올리므로 바꾸지 않는다.
   - [x] H1. DP 옵션 FLIP·BATTLE 과 NO MINE·BPM GUIDE·JUDGE AREA(브랜치 `feat/play-options`). [ADR](acknowledge/2026-12-24-adr-lane-option-and-note-assists.md), [play-options.md](play-options.md) 26절

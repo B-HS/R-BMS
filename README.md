@@ -26,6 +26,7 @@ R-BMS reimplements the play loop of a GPL-3.0 reference implementation (beatoraj
 - **Window and frame rate** — windowed, borderless or exclusive full screen up to 3840x2160; full screen on macOS is eligible for Game Mode. The player spaces its own frames, up to 480 a second, instead of being held to the display's refresh (macOS hands out about two frames a refresh, some 220 a second on a 120 Hz display); vsync and a frame-rate readout are settings, both off by default. Notes are drawn at the refresh they will be seen at, so they move evenly in a window too
 - **Languages** — the whole player in English, Korean and Japanese, picked from your system or in Settings
 - **Online** — sign in, every run you play by hand kept and sent, rankings, rivals, ghosts, replays, settings sync, folders made on the site, AI reports
+- **Online match** — rooms of up to 8 players by code or from the public list, random matching on a chart everyone owns, one start for all, live standings over the play field and a shared result; ranked by EX score
 - **Discord** — shows R-BMS, the chart and the course you are on in your Discord status (can be turned off)
 - **Replays and practice** — every run replayable with its seed and options, play a replay's lane layout yourself with it as your ghost, pick a lane layout by hand and watch it scroll at your own speed before playing it (kept as a RANDOM run), capture the layout of a run on its result and play it again, analysis with seek and per-note timing, a practice panel for slices
 
@@ -58,6 +59,7 @@ Press `H` on the song select for every key as it is set right now. All keys are 
 | `F8` / `F12` / `F5` | Play menu / skin menu / key config | — |
 | `O` / `T` / `R` / `/` | Song folders / difficulty tables / records / search | — |
 | `F6` | Fetch every difficulty table again | — |
+| `F10` | Online match: rooms of up to 8, public rooms, random matching | — |
 | `9` / `0` | — | Judge offset −1 / +1 ms |
 
 Lanes follow the reference keyboard layout: 7K `Z S X D C F V` with `LShift` / `LCtrl` for the turntable; 14K adds `M K , L . ; /` with `RShift` / `RCtrl`.
