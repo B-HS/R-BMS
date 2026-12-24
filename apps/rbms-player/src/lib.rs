@@ -104,6 +104,7 @@ mod play_trace;
 mod pointer;
 mod practice;
 mod precise_timing;
+mod preset_pick;
 mod record_sync;
 mod save_worker;
 mod scene_clock;
@@ -302,6 +303,9 @@ fn start_course(shared: &mut AppShared, entry: &CourseEntry) -> Transition {
         crate::app_result::abandon_course(shared, crate::app_result::Sending::Now);
     }
     shared.settle_chart_values();
+    if let Some(first) = entry.course.charts.first().and_then(|chart| library_index(&shared.library, chart)) {
+        shared.follow_preset_of_song(first);
+    }
     let overrides = CourseOverrides::of(&entry.course);
     shared.course_settings_backup = Some(shared.config.play.clone());
     overrides.apply_to(&mut shared.config.play);
@@ -1049,6 +1053,8 @@ struct AppShared {
     practice_book: crate::practice::PracticeBook,
     /// What single charts are played with in place of the settings ([`chart_memory`]).
     chart_memory: chart_memory::ChartMemory,
+    /// Whose set of play settings is in use ([`preset_pick`]).
+    preset_pick: preset_pick::PresetPick,
     /// The next chart load is for the practice panel rather than for a run, set by the browser's
     /// practice key and cleared when the loaded chart opens the panel.
     practice_requested: bool,
@@ -1334,6 +1340,7 @@ impl App {
                 replay_dir,
                 practice_book,
                 chart_memory,
+                preset_pick: preset_pick::PresetPick::default(),
                 practice_requested: false,
                 autoplay_once: false,
                 practice_chart: None,

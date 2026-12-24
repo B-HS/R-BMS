@@ -354,7 +354,7 @@ fn middle(rect: Rect) -> (f32, f32) {
 /// its row and its closed fold of channels -- under the row of SCRATCH AUTO.
 fn rows_without_skin_options() -> Vec<Row> {
     let groups: [(&str, &[SettingId]); 4] = [("SPEED", &SPEED_ROWS), ("LANE", &LANE_ROWS), ("JUDGE", &JUDGE_ROWS), ("CHART", &CHART_ROWS)];
-    let mut rows = vec![Row::Group(group_preview()), Row::PreviewBpm];
+    let mut rows = vec![Row::Group(group_preview()), Row::PreviewBpm, Row::Preset];
     for (name, ids) in groups {
         rows.push(Row::Group(name));
         for id in ids {
@@ -402,13 +402,25 @@ fn the_list_is_the_tempo_row_and_the_four_groups_under_their_names() {
     assert_eq!(menu.state.focused(), Some(Row::PreviewBpm), "the cursor does not open on the first row");
     let labels: Vec<String> = menu.state.rows.iter().map(|row| menu.line(*row).label).collect();
     assert_eq!(
-        &labels[..10],
-        ["PREVIEW", "PREVIEW BPM", "SPEED", "KEEP GREEN NUMBER", "GREEN NUMBER", "HI-SPEED", "HI-SPEED STEP", "HI-SPEED FIX", "SPEED FIX", "SPEED PER CHART"]
+        &labels[..11],
+        [
+            "PREVIEW",
+            "PREVIEW BPM",
+            "PRESET",
+            "SPEED",
+            "KEEP GREEN NUMBER",
+            "GREEN NUMBER",
+            "HI-SPEED",
+            "HI-SPEED STEP",
+            "HI-SPEED FIX",
+            "SPEED FIX",
+            "SPEED PER CHART"
+        ]
     );
-    assert_eq!(&labels[10..18], ["LANE", "LANE COVER ON", "LANE COVER", "LIFT ON", "LIFT", "HIDDEN+ ON", "HIDDEN+", "COVER FINE STEP"]);
-    assert_eq!(&labels[18..24], ["JUDGE", "JUDGE OFFSET", "AUTO ADJUST", "OFFSET PER CHART", "FAST-SLOW KEYS FROM", "FAST-SLOW SCR FROM"]);
+    assert_eq!(&labels[11..19], ["LANE", "LANE COVER ON", "LANE COVER", "LIFT ON", "LIFT", "HIDDEN+ ON", "HIDDEN+", "COVER FINE STEP"]);
+    assert_eq!(&labels[19..25], ["JUDGE", "JUDGE OFFSET", "AUTO ADJUST", "OFFSET PER CHART", "FAST-SLOW KEYS FROM", "FAST-SLOW SCR FROM"]);
     assert_eq!(
-        &labels[24..],
+        &labels[25..],
         [
             "CHART",
             "RANDOM",
@@ -1056,6 +1068,7 @@ fn the_cursor_steps_over_the_names_of_the_groups_and_stays_on_show() {
     menu.key(KeyCode::ArrowUp);
     assert_eq!(menu.state.sel, 1, "the cursor went up onto the name of the first group");
     menu.key(KeyCode::ArrowDown);
+    menu.key(KeyCode::ArrowDown);
     assert_eq!(menu.state.focused(), Some(Row::Setting(SettingId::KeepGreenNumber)), "the cursor did not step over the name of the next group");
     let mut visited = vec![menu.state.sel];
     for _ in 0..menu.state.rows.len() {
@@ -1065,7 +1078,7 @@ fn the_cursor_steps_over_the_names_of_the_groups_and_stays_on_show() {
         visited.push(menu.state.sel);
     }
     visited.dedup();
-    let rows: Vec<usize> = (3..=last).filter(|at| !menu.state.rows[*at].is_heading()).collect();
+    let rows: Vec<usize> = (4..=last).filter(|at| !menu.state.rows[*at].is_heading()).collect();
     assert_eq!(visited, rows, "a row was stepped over on the way down");
     assert_eq!((menu.state.sel, menu.state.top), (last, last_top(menu.state.rows.len())));
 
@@ -1316,15 +1329,15 @@ fn a_menu_the_application_opened_takes_keys_and_presses() {
     let mut app = bare_app("routed");
     app.switch(Transition::Open(PlayMenuState::stage()));
     let now = std::time::Instant::now();
-    for code in [KeyCode::ArrowDown, KeyCode::ArrowRight] {
+    for code in [KeyCode::ArrowDown, KeyCode::ArrowDown, KeyCode::ArrowRight] {
         let asked = app.stage.handle_key(&mut FrameCtx { shared: &mut app.shared, now, dt: 0.0 }, press(code));
         app.switch(asked);
     }
-    assert!(app.shared.config.play.keep_green_number, "the first row under the tempo was not stepped");
+    assert!(app.shared.config.play.keep_green_number, "the first row under the preset was not stepped");
     let mut pixels = HeadlessCanvas::new(CW, CH);
     app.shared.hot.clear();
     app.stage.draw(&mut FrameCtx { shared: &mut app.shared, now, dt: 0.0 }, &mut Canvas::Headless(&mut pixels));
-    let (rect, _) = *app.shared.hot.iter().find(|(_, hot)| *hot == Hot::PlayMenuRow(3)).expect("the row is on the screen");
+    let (rect, _) = *app.shared.hot.iter().find(|(_, hot)| *hot == Hot::PlayMenuRow(4)).expect("the row is on the screen");
     let input = crate::pointer::PointerInput::Button { button: MouseButton::Left, pressed: true };
     let asked = app.stage.handle_pointer(&mut FrameCtx { shared: &mut app.shared, now, dt: 0.0 }, middle(rect), input);
     app.switch(asked);
@@ -1518,4 +1531,28 @@ fn the_rows_of_what_a_chart_remembers_can_be_captured() {
         assert_eq!(menu.value(id), "ON");
         assert_eq!(menu.capture_at(name, RUN_SECONDS), PreviewStatus::Drawn);
     }
+}
+
+/// The row of the preset takes up the next set and the one before, with what it holds on show at once,
+/// goes back to the default one when it is reset, and opens the list of them.
+#[test]
+fn the_row_of_the_preset_steps_through_the_sets_and_opens_their_list() {
+    let mut app = app_with_shipped_pack("preset-row");
+    for (name, hispeed) in [("SP", 3.0), ("DP", 4.0)] {
+        let values = rbms_config::PresetValues { hispeed, ..rbms_config::PresetValues::default() };
+        app.shared.config.add_preset(rbms_config::Preset { name: name.to_owned(), values, ..rbms_config::Preset::default() });
+    }
+    let own = app.shared.config.play.hispeed;
+    let mut menu = Menu::over(app);
+    menu.focus(Row::Preset);
+    let mut shown = Vec::new();
+    for code in [KeyCode::ArrowRight, KeyCode::ArrowRight, KeyCode::ArrowRight, KeyCode::ArrowLeft, KeyCode::Digit0, KeyCode::ArrowRight] {
+        menu.key(code);
+        shown.push((menu.line(Row::Preset).value, menu.app.shared.config.play.hispeed));
+    }
+    let default = || ("DEFAULT".to_string(), own);
+    let set = |name: &str, hispeed| (name.to_string(), hispeed);
+    assert_eq!(shown, [set("SP", 3.0), set("DP", 4.0), default(), set("DP", 4.0), default(), set("SP", 3.0)]);
+    assert_eq!(menu.capture_at("preset-play-menu", RUN_SECONDS), PreviewStatus::Drawn);
+    assert!(matches!(menu.key(KeyCode::Enter), Transition::Open(Stage::Presets(_))));
 }

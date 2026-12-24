@@ -125,6 +125,35 @@ struct SettingsSchemaProbe {
     schema_version: u32,
 }
 
+/// Reads whether the settings half of a blob says anything of the sets of play settings. A build from
+/// before there were sets says nothing, and its copy must not be read as a player with none.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct PresetsBlobProbe {
+    settings: PresetsProbe,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct PresetsProbe {
+    presets: Stated,
+}
+
+/// Whether a field was there, whatever it held.
+#[derive(Default)]
+struct Stated(bool);
+
+impl<'de> Deserialize<'de> for Stated {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Stated, D::Error> {
+        serde::de::IgnoredAny::deserialize(deserializer).map(|_| Stated(true))
+    }
+}
+
+/// Whether the copy in `blob` says which sets of play settings the player has.
+pub(crate) fn blob_states_presets(blob: &SettingsBlob) -> bool {
+    ron::from_str::<PresetsBlobProbe>(&blob.content).is_ok_and(|probe| probe.settings.presets.0)
+}
+
 /// Reads the one JUDGE WIDTH percentage a schema-1 blob held out of the settings half, so the same
 /// migration the file loader runs can be applied to a blob. Without it serde would drop the field it
 /// no longer knows and the download would silently reset the width to 100%.

@@ -13,6 +13,7 @@ pub(crate) mod layout_pick;
 pub(crate) mod loading;
 pub(crate) mod play_menu;
 pub(crate) mod practice;
+pub(crate) mod presets;
 pub(crate) mod preview_menu;
 pub(crate) mod record_note;
 pub(crate) mod skin_info;

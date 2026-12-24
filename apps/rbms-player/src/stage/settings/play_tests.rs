@@ -69,6 +69,7 @@ fn what_the_play_menu_changed_is_in_the_configuration_the_settings_screen_shares
     app.switch(Transition::Open(Stage::Settings(SettingsState::new())));
     key(&mut app, PLAY_MENU_KEY);
     key(&mut app, KeyCode::ArrowDown);
+    key(&mut app, KeyCode::ArrowDown);
     key(&mut app, KeyCode::ArrowRight);
     key(&mut app, KeyCode::Escape);
     assert_eq!(app.stage.id(), StageId::Settings);
