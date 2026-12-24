@@ -4,8 +4,11 @@
 //! which the round-trip test pins.
 
 use rbms_chart::shuffle::NoteOption;
+use rbms_config::{algorithm_token, ln_mode_token};
 use rbms_ir::{ChartId, GaugeType, RandomOption, ReplayData};
 use rbms_judge::GaugeKind;
+use rbms_judge::algorithm::JudgeAlgorithm;
+use rbms_judge::ln::LnMode;
 
 use crate::ir_map::{gauge_from_name, gauge_token, ir_gauge, ir_random};
 use crate::replay::{REPLAY_JUDGE_WIDTH_TIER_COUNT, Replay, ReplayEvent, ReplayJudge, ReplayOffsetStep};
@@ -105,6 +108,12 @@ pub(crate) fn wire_carries_judge(judge: &ReplayJudge) -> bool {
 /// Rebuild a locally playable replay from a downloaded one. `chart_path` and `md5` come from the
 /// chart the ranking row was showing, since the payload only identifies the chart by hash.
 ///
+/// The run is judged as it was played as far as the wire says it: on the long-note flavour it
+/// states, and on the judge algorithm every published build plays by unless told otherwise, which
+/// the wire has no place for. Until 2026-12-24 both were left at what a replay file older than
+/// either is read as ([`ReplayJudge::default`]), so a charge-note run came back judged as plain long
+/// notes, with another number of notes than it was scored out of.
+///
 /// The wire event carries no scratch direction, so a downloaded run reproduces as forward spins
 /// only; a back-spin scratch it contained will play back as a re-grab of the same direction.
 pub(crate) fn from_ir_replay(data: &ReplayData, chart_path: &str, md5: &str) -> Replay {
@@ -120,6 +129,8 @@ pub(crate) fn from_ir_replay(data: &ReplayData, chart_path: &str, md5: &str) -> 
         judge: ReplayJudge {
             judge_rate_key: [data.judge_rate; REPLAY_JUDGE_WIDTH_TIER_COUNT],
             judge_rate_scratch: [data.judge_rate; REPLAY_JUDGE_WIDTH_TIER_COUNT],
+            algorithm: algorithm_token(JudgeAlgorithm::default()).to_string(),
+            ln_mode: ln_mode_token(u8::try_from(data.lntype).ok().and_then(LnMode::from_id).unwrap_or_default()).to_string(),
             ..ReplayJudge::default()
         },
         events: data.events.iter().map(|e| ReplayEvent { t: e.t_us, lane: e.lane as usize, press: e.press, backward: false }).collect(),
@@ -251,10 +262,31 @@ mod tests {
         assert_eq!(back.scratch_auto, local.scratch_auto);
         assert_eq!(back.gauge, local.gauge);
         assert_eq!(back.judge.judge_rate_key, local.judge.judge_rate_key, "the one judge width the contract carries comes back on every tier");
-        assert_eq!(back.judge.algorithm, ReplayJudge::default().algorithm, "the contract carries no algorithm, so playback falls back to the engine's own");
+        assert_eq!(
+            back.judge.algorithm,
+            algorithm_token(JudgeAlgorithm::default()),
+            "the contract carries no algorithm, so playback takes the one runs are played by"
+        );
         assert_eq!(back.events.len(), local.events.len());
         for (a, b) in local.events.iter().zip(&back.events) {
             assert_eq!((a.t, a.lane, a.press), (b.t, b.lane, b.press), "events survive the µs round trip");
+        }
+    }
+
+    /// The long-note flavour of a run is on the wire, and the run is judged on it when it comes back:
+    /// a charge note is two judged objects where a plain long note is one, so on another flavour the
+    /// run would be scored out of another number of notes. A flavour the wire does not know is a
+    /// plain long note.
+    #[test]
+    fn a_downloaded_run_is_judged_on_the_long_notes_it_was_played_with() {
+        const UNKNOWN_LNTYPE: i32 = 9;
+        for mode in LnMode::ALL {
+            let data = to_ir_replay(&sample(), &chart(), false, i32::from(mode.id()), None);
+            assert_eq!(from_ir_replay(&data, "/songs/b.bms", "AABB").judge.ln_mode, ln_mode_token(mode));
+        }
+        for unknown in [UNKNOWN_LNTYPE, -1] {
+            let data = ReplayData { lntype: unknown, ..Default::default() };
+            assert_eq!(from_ir_replay(&data, "/songs/b.bms", "AABB").judge.ln_mode, ln_mode_token(LnMode::LongNote));
         }
     }
 

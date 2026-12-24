@@ -1119,7 +1119,7 @@ impl App {
             }
         }
         let (stage, chart_path, launch_chart) = if let Some(rp) = &replay {
-            (Stage::Select(Box::new(SelectState::new())), rp.chart_path.clone(), true)
+            (Stage::Select(Box::new(SelectState::new())), app_play::chart_file_of(rp, &library), true)
         } else if p.is_file() {
             (Stage::Select(Box::new(SelectState::new())), input, true)
         } else if config.library.scan_roots().is_empty() {
