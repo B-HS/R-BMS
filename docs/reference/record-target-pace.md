@@ -1,6 +1,6 @@
 # 기록 목표의 진행 중 값: 기록 판의 노트별 판정을 따라간다
 
-> 최종 갱신 2026-10-19 · 대응 커밋 e2c829f 이후 작업 트리
+> 최종 갱신 2026-12-24(RIVAL 의 서버 리플레이. [ADR](../acknowledge/2026-12-24-adr-rival-note-by-note.md)). 이전: 최종 갱신 2026-10-19 · 대응 커밋 e2c829f 이후 작업 트리
 > 범위: 플레이 중 LOCAL BEST·IR BEST 목표와 BEST 칸(최고 기록)의 "지금까지" 값. 결과 화면과 고정 비율 목표는 바뀌지 않는다.
 > 결정 기록: [ADR 2026-10-19](../acknowledge/2026-10-19-adr-record-target-follows-its-run.md). 사용자 문서: [play-options.md 11.7](../play-options.md)
 
@@ -52,6 +52,7 @@
 | --- | --- | --- |
 | BEST | 같은 md5·같은 LN 종류 키·어시스트 아님, EX == 최고 EX, `replay_file` 있음, 가장 오래된 것(그 EX 를 처음 낸 판, 그 판에 리플레이가 없으면 다음 같은 EX 판) | `ScoreBook::best_record_with_replay_in_ln_mode` |
 | IR BEST | TARGET 이 IR BEST 일 때만. 순위표 캐시의 내 줄(`RankingRow.played_at` ms, `ex_score`)과 같은 md5·LN 종류 키·같은 초(`played_at / 1000`)·같은 EX 의 로컬 기록, `replay_file` 있음 | `ghost::account_best_played_here` |
+| RIVAL(2026-12-24) | TARGET 이 RIVAL 이고 빌린 배치가 아닐 때만. 순위표 캐시에서 점수가 가장 높은 라이벌의 줄(`RankingBoard::strongest_rival`, 목표를 정하는 함수와 같다)의 `replay_id` 를 `ScoreServer::download_replay` 로 받는다. 대조값은 그 줄의 노트 수와 `pgreat_great`. 마지막에 받은 하나를 `FetchedReplay` 가 들고 있다 | `ghost::rival_best` |
 
 같은 파일이면 한 번만 판정한다(`GhostJob::judge_all`).
 
@@ -59,7 +60,7 @@
 
 1. 리플레이 파일을 읽을 수 있고 RON 이 맞다.
 2. `Replay.md5` == 이번 차트 md5(대소문자 무시).
-3. 리플레이의 시계가 이벤트 시계다(`Replay.judge.clock == REPLAY_EVENT_CLOCK`, `rejudge` 가 판정을 시작하기 전에 거른다). 옛 프레임 구동 빌드가 저장한 리플레이(`REPLAY_LEGACY_CLOCK` = `FRAME`)는 지나감·롱노트 놓음·지뢰·HCN 틱이 그 기기의 프레임에 놓인 채 기록되어, 입력을 다시 먹여도 같은 판정이 나온다는 보장이 없다. 재생은 되지만(테스트 부채 3.56) 노트별 판정의 근거로는 쓰지 않는다.
+3. 리플레이의 시계가 이벤트 시계다(`Replay.judge.clock == REPLAY_EVENT_CLOCK`, `rejudge` 가 판정을 시작하기 전에 거른다). 옛 프레임 구동 빌드가 저장한 리플레이(`REPLAY_LEGACY_CLOCK` = `FRAME`)는 지나감·롱노트 놓음·지뢰·HCN 틱이 그 기기의 프레임에 놓인 채 기록되어, 입력을 다시 먹여도 같은 판정이 나온다는 보장이 없다. 재생은 되지만(테스트 부채 3.56) 노트별 판정의 근거로는 쓰지 않는다. 서버 리플레이는 시계를 싣지 않으므로 이 검사를 하지 않고 4·5 의 대조로만 가른다.
 4. 다시 판정한 노트 수 == 기록의 `total_notes`.
 5. 다시 판정한 PGREAT·GREAT 수 == 기록의 `counts[0]`·`counts[1]`(EX 일치를 함축하고, 도중에 떠난 판의 남은 노트 POOR 처리에 영향받지 않는다).
 6. 플레이 화면에 붙일 때: 고스트 노트 수 == 이번 판 노트 수(원본 `ScoreDataProperty.java:172`), 고스트 최종 EX == 그 칸의 점수(로딩 뒤 기록·순위표가 바뀐 경우를 막는다).
@@ -96,7 +97,7 @@
 | 조건 | 칸 |
 | --- | --- |
 | 목표가 MAX, RATE A- ~ MAX-, RANK NEXT, RATE CUSTOM 이거나 그것으로 물러남 | 목표 |
-| 목표가 RIVAL(원본도 비례, 서버 리플레이는 와이어에 판정 알고리즘·LN 종류·시계가 없어 재판정 불가) | 목표 |
+| RIVAL 인데 라이벌의 줄에 리플레이나 판정 수가 없음, 리플레이를 받지 못함, 다시 판정한 수가 줄과 다름(와이어가 싣지 못한 되감기 스크래치 등) | 목표 |
 | IR BEST 인데 이 기기에 같은 판(같은 초·EX·md5·LN 종류)이 없거나 리플레이가 없음, 다른 기기에서 친 IR BEST | 목표 |
 | IR BEST 가 로컬 최고로 물러남(`used == LocalBest`) | 로컬 최고 고스트를 쓴다 |
 | 로컬 최고 없음(처음 치는 차트, 넓힌 판정·옛 SCRATCH AUTO 판만) | 둘 다 |
@@ -138,7 +139,7 @@
 
 1. 기준 인덱스: A. 판정된 노트 수(구현) / B. 같은 곡 시각
 2. BEST 칸도 리플레이 기준: A. 바꾼다(구현) / B. 목표 칸만
-3. RIVAL·다른 기기 IR BEST: A. 비례 유지(구현) / B. 서버 리플레이 재판정(와이어 보강이 먼저)
+3. RIVAL·다른 기기 IR BEST: A. 비례 유지 / B. 서버 리플레이 재판정. 2026-12-24 에 RIVAL 만 B 로 바꿨다
 4. 비례로 물러날 때 범례 표시: A. 표시 / B. 표시 안 함(지금 구현, 사용자 확인 대기. 테스트 부채 3.78)
 5. 같은 EX 여럿: A. 처음 낸 판, 없으면 다음 같은 EX 판(구현) / B. 처음 판만
 6. 고스트가 늦을 때: A. 로딩이 기다린다(구현) / B. 비례로 시작

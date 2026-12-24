@@ -35,7 +35,7 @@
 
 - 2026-12-24 종합 실력 수치와 라이벌 대결. 사용자 요청 원문: "7, 8, 11, 15   16, 17"(기능 조사 목록의 번호이고 여기서는 16·17). `dev` 로 가는 PR 로 나누어 올리고 병합은 사용자가 한다.
   - [x] J1. 종합 실력 수치와 올리기 좋은 곡(브랜치 `feat/player-rating`). [ADR](acknowledge/2026-12-24-adr-player-rating.md). 마이그레이션과 재계산 없음
-  - [ ] J2. 라이벌이 실제로 친 순서로 점수 차 보기
+  - [x] J2. 라이벌이 실제로 친 순서로 점수 차 보기(브랜치 `feat/rival-replay-battle`). [ADR](acknowledge/2026-12-24-adr-rival-note-by-note.md), [play-options.md](play-options.md) 11.7절
   - [ ] J3. 라이벌이 내 점수를 넘기면 알림
   - [ ] J4. 사용자 확인([목록](quality-assurance/2026-12-24-rating-and-rival.md))
 
