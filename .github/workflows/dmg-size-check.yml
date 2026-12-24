@@ -1,0 +1,52 @@
+name: dmg-size-check
+on:
+  push:
+    branches: [ci/dmg-size-check]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: binary-*-apple-darwin
+          path: binaries
+          run-id: 51579957837
+          github-token: ${{ github.token }}
+      - name: Stage
+        run: |
+          set -euo pipefail
+          mkdir -p dist/app
+          lipo -create -output dist/rbms-player binaries/binary-aarch64-apple-darwin/rbms-player binaries/binary-x86_64-apple-darwin/rbms-player
+          chmod +x dist/rbms-player
+          bash scripts/macos-app.sh dist/rbms-player 1.0.4 dist/app
+          codesign --force --sign - --timestamp=none dist/app/R-BMS.app
+          STAGE="$RUNNER_TEMP/dmg"
+          mkdir -p "$STAGE"
+          ditto dist/app/R-BMS.app "$STAGE/R-BMS.app"
+          ln -s /Applications "$STAGE/Applications"
+          cp LICENSE README.md THIRD-PARTY-NOTICES.md "$STAGE/"
+          df -h "$RUNNER_TEMP"
+          du -sm "$STAGE"
+      - name: Before
+        run: |
+          hdiutil create -volname "R-BMS" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO dist/before.dmg && echo "BEFORE ok" || echo "BEFORE failed"
+      - name: After
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/dmg"
+          SIZE_MB=$(( $(du -sm "$STAGE" | cut -f1) + 64 ))
+          hdiutil create -volname "R-BMS" -srcfolder "$STAGE" -size "${SIZE_MB}m" -ov -format UDZO dist/after.dmg
+          ls -l dist/*.dmg
+          hdiutil verify dist/after.dmg
+          mkdir -p mnt
+          hdiutil attach dist/after.dmg -nobrowse -mountpoint "$PWD/mnt"
+          ls -la mnt
+          df -m mnt
+          diff -r "$STAGE/R-BMS.app" mnt/R-BMS.app && echo "AFTER same files"
+          codesign --verify --deep --strict mnt/R-BMS.app && echo "AFTER signature ok"
+          hdiutil detach mnt
