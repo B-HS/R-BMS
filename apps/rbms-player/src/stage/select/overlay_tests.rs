@@ -484,6 +484,7 @@ fn check_shortcut(browser: &mut Browser, shortcut: Shortcut, code: KeyCode) {
             browser.app.shared.table_levels.pop();
             crate::tablesrc::forget_table_status(&location);
         }
+        Shortcut::OnlineMatch => assert!(matches!(browser.key(code), Transition::Open(Stage::Online(_))), "{shortcut:?}"),
         Shortcut::RefDetail => {
             browser.app.shared.note_key(&press(code));
             browser.frame();

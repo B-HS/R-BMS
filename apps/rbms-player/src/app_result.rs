@@ -127,6 +127,7 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
 
     let recorded = record_run(state, shared, &summary, &record);
     let lamp = recorded.lamp;
+    shared.online.run_ended((end == RunEnd::Reached).then(|| final_score(&summary, lamp)));
     let (label, color) = crate::format::lamp_label_color(lamp, recorded.assist_grade);
     println!(
         "RESULT [{label}]  EX {}/{}  combo {}/{}  gauge {:.1}%  PG/GR/GD/BD/POOR/MISS {:?}  empty-poor {}",
@@ -212,6 +213,12 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
     let extras = ResultExtras { target: Some(target), run_again: offers_retry(shared) };
     let run = ResultRun::of(&state.session, shared, standing);
     Transition::To(Stage::Result(ResultState::new(view).paced_by(extras).cleared(lamp.is_cleared()).tempo(tempo).played(run)))
+}
+
+/// The counts of a run as a match is told them.
+fn final_score(summary: &rbms_play::PlaySummary, lamp: ClearType) -> rbms_match::FinalScore {
+    let [pgreat, great, good, bad, poor, empty_poor] = summary.counts;
+    rbms_match::FinalScore { pgreat, great, good, bad, poor, empty_poor, max_combo: summary.max_combo, lamp: clear_type_id(lamp) }
 }
 
 /// What a run that has just ended left behind once it was kept: the lamp it was awarded, the
@@ -967,9 +974,9 @@ pub(crate) fn next_song(shared: &mut AppShared) -> Transition {
 
 /// Whether a finished run may be restarted or followed on. A run the player did not play — an
 /// autoplay demonstration or a replay being watched — has nothing to retry, and neither has a chart
-/// that is not in the library to be started again from.
+/// that is not in the library to be started again from. The song of a match is played once.
 pub(crate) fn offers_retry(shared: &AppShared) -> bool {
-    !shared.run_plays_itself() && shared.replay.is_none() && played_song_index(shared).is_some()
+    !shared.online.is_in_a_song() && !shared.run_plays_itself() && shared.replay.is_none() && played_song_index(shared).is_some()
 }
 
 #[cfg(test)]

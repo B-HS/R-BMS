@@ -58,7 +58,7 @@ use rbms_skin::timer::{TimerId, TimerState, timer_id};
 use rbms_store::{Replay, ReplayEvent, ReplayJudge};
 
 use super::field::FieldChart;
-use super::scene::{PlayScene, PlayTimes, RunEnd, SceneFacts, SceneStep, TIME_MARGIN_MS};
+use super::scene::{Cue, PlayScene, PlayTimes, RunEnd, SceneFacts, SceneStep, TIME_MARGIN_MS};
 use super::skin::{SkinFeed, Standing};
 use super::{BpmStats, LOADED, MICROS_PER_MILLI, whole_ms};
 use crate::AppShared;
@@ -667,6 +667,7 @@ impl PlaySample {
             now_us,
             times,
             loaded: ready,
+            cue: Cue::Own,
             start: false,
             select: false,
             start_offset_us: CHART_START_US,

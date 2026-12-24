@@ -148,10 +148,14 @@ fn the_same_chord_is_refused_on_one_screen_and_a_shared_key_is_only_named() {
     let mode = Mode::BEAT_7K;
     let mut keys = KeyConfig::default();
     let folders = Bindable::Shortcut(Shortcut::Folders);
-    keys.bind_keys(mode, folders, chord(F11, F10));
-    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(F10, F11)), Some(Clash::With(folders)), "the same keys in the other order");
-    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Retry), chord(F10, F11)), None, "the result screen never reads the browser's keys");
-    assert_eq!(keys.clash_of(mode, folders, chord(F10, F11)), None, "a row's own chord is no clash");
+    keys.bind_keys(mode, folders, chord(F11, KeyCode::Insert));
+    assert_eq!(
+        keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(KeyCode::Insert, F11)),
+        Some(Clash::With(folders)),
+        "the same keys in the other order"
+    );
+    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Retry), chord(KeyCode::Insert, F11)), None, "the result screen never reads the browser's keys");
+    assert_eq!(keys.clash_of(mode, folders, chord(KeyCode::Insert, F11)), None, "a row's own chord is no clash");
 
     let start = Bindable::Control(ControlAction::Start);
     assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(KeyCode::KeyA, F11)), None, "START's key in a chord is not refused");

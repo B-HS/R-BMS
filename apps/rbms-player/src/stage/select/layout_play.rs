@@ -28,6 +28,9 @@ impl SelectState {
         let Some(row) = self.record_modal else {
             return Transition::Stay;
         };
+        if shared.is_held_by_a_match() {
+            return Transition::Stay;
+        }
         let (Some(md5), Some(chart_index)) = (shared.focused_md5(), shared.focused_song_index()) else {
             return Transition::Stay;
         };

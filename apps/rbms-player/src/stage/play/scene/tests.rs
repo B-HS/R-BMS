@@ -37,6 +37,7 @@ fn facts(now_us: i64, chart_us: i64) -> SceneFacts {
         now_us,
         times: TIMES,
         loaded: true,
+        cue: Cue::Own,
         start: false,
         select: false,
         start_offset_us: 0,
@@ -380,4 +381,20 @@ fn a_run_ends_past_its_playing_time_and_its_last_note_goes_by_five_seconds_earli
     assert_eq!(RunEnd::of(PLAY_TIME_MS, PLAY_TIME_MS - TIME_MARGIN_MS + 1), RunEnd { ended: false, last_note_passed: true });
     assert_eq!(RunEnd::of(PLAY_TIME_MS, PLAY_TIME_MS), RunEnd { ended: false, last_note_passed: true }, "the playing time itself is not past it");
     assert_eq!(RunEnd::of(PLAY_TIME_MS, PLAY_TIME_MS + 1), RunEnd { ended: true, last_note_passed: true });
+}
+
+/// A chart everyone begins together waits for word of when, then for the two times it is told, and
+/// neither the skin's times nor START and SELECT have a say in it.
+#[test]
+fn a_match_starts_at_the_times_it_is_told_whatever_the_skin_and_the_player_do() {
+    let (mut driver, mut timers) = stage();
+    let mut scene = PlayScene::loading();
+    let on = |cue: Cue, now_us: i64| SceneFacts { cue, start: true, ..facts(now_us, 0) };
+    let told = Cue::At { ready_us: 60_000_000, play_us: 62_000_000 };
+    assert_eq!(scene.step(&mut driver, &mut timers, &on(Cue::Awaited, 50_000_000)), SceneStep::Stay);
+    assert_eq!(scene.step(&mut driver, &mut timers, &on(told, 59_999_999)), SceneStep::Stay);
+    assert_eq!(scene.step(&mut driver, &mut timers, &SceneFacts { loaded: false, ..on(told, 60_000_000) }), SceneStep::Stay);
+    assert_eq!(scene.step(&mut driver, &mut timers, &on(told, 60_000_001)), SceneStep::Ready);
+    assert_eq!(scene.step(&mut driver, &mut timers, &on(told, 61_999_999)), SceneStep::Stay);
+    assert_eq!(scene.step(&mut driver, &mut timers, &on(told, 62_000_000)), SceneStep::Started);
 }

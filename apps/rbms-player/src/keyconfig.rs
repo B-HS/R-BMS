@@ -13,6 +13,7 @@ use crate::text::layout_play::LayoutPlayText;
 use crate::text::menus::key_editor::{ControlLabelText, LaneLabelText, ShortcutGroupText, ShortcutLabelText};
 use crate::text::menus::layout_pick::{CaptureText, LayoutPickText};
 use crate::text::notices::NoticeText;
+use crate::text::online::OnlineText;
 
 mod chord;
 pub use chord::*;
@@ -783,6 +784,8 @@ pub enum Shortcut {
     /// Open the screen that lays the chart under the cursor out as the player writes it, and plays it
     /// so as RANDOM with the seed that gives that layout.
     LayoutPick,
+    /// Open ONLINE MATCH, and leave it for the song list with the room kept.
+    OnlineMatch,
     OptionsPin,
     OptionsHold,
     Settings,
@@ -814,7 +817,7 @@ pub enum Shortcut {
 
 impl Shortcut {
     /// Every shortcut, group by group, in the order the key editor and the key guide list them.
-    pub const ALL: [Shortcut; 34] = [
+    pub const ALL: [Shortcut; 35] = [
         Shortcut::Search,
         Shortcut::Filter,
         Shortcut::Sort,
@@ -824,6 +827,7 @@ impl Shortcut {
         Shortcut::Ranking,
         Shortcut::ReloadTables,
         Shortcut::LayoutPick,
+        Shortcut::OnlineMatch,
         Shortcut::OptionsPin,
         Shortcut::OptionsHold,
         Shortcut::Settings,
@@ -862,6 +866,7 @@ impl Shortcut {
             | Shortcut::Ranking
             | Shortcut::ReloadTables
             | Shortcut::LayoutPick
+            | Shortcut::OnlineMatch
             | Shortcut::OptionsPin
             | Shortcut::OptionsHold => ShortcutGroup::Browser,
             Shortcut::Settings | Shortcut::SkinMenu | Shortcut::PlayMenu | Shortcut::KeyConfig | Shortcut::Folders | Shortcut::Tables => ShortcutGroup::Screens,
@@ -925,6 +930,7 @@ impl Shortcut {
             Shortcut::ReplayBack => ShortcutLabelText::ReplayBack,
             Shortcut::ReplayPlayLayout => return LayoutPlayText::ShortcutLabel.get(language()),
             Shortcut::LayoutPick => return LayoutPickText::ShortcutLabel.get(language()),
+            Shortcut::OnlineMatch => return OnlineText::Title.get(language()),
             Shortcut::CaptureLayout => return CaptureText::ShortcutLabel.get(language()),
         };
         text.get(language())
@@ -942,6 +948,7 @@ impl Shortcut {
             Shortcut::Ranking => "ranking",
             Shortcut::ReloadTables => "reload_tables",
             Shortcut::LayoutPick => "layout_pick",
+            Shortcut::OnlineMatch => "online_match",
             Shortcut::OptionsPin => "options_pin",
             Shortcut::OptionsHold => "options_hold",
             Shortcut::Settings => "settings",
@@ -990,6 +997,7 @@ impl Shortcut {
             Shortcut::Ranking => KeyCode::KeyI,
             Shortcut::ReloadTables => KeyCode::F6,
             Shortcut::LayoutPick => KeyCode::KeyY,
+            Shortcut::OnlineMatch => KeyCode::F10,
             Shortcut::OptionsPin => crate::app_options::TOGGLE_KEY,
             Shortcut::OptionsHold => crate::app_options::HOLD_KEY,
             Shortcut::Settings => KeyCode::Tab,

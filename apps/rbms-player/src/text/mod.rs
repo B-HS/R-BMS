@@ -9,6 +9,7 @@
 pub(crate) mod layout_play;
 pub(crate) mod menus;
 pub(crate) mod notices;
+pub(crate) mod online;
 pub(crate) mod ranking;
 pub(crate) mod select;
 pub(crate) mod settings;

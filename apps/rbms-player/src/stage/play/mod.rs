@@ -68,6 +68,7 @@ mod timing_capture_tests;
 #[cfg(test)]
 mod timing_tests;
 mod trace;
+mod versus;
 
 use crate::app_input::{ControlContext, ControlEffect, FixedSpeed, green_for_hispeed};
 use crate::app_play::{schedule_position_us, scratch_auto_color};
@@ -279,6 +280,9 @@ pub(crate) struct PlayState {
     /// The same for the target: the run of a LOCAL BEST, or of an IR BEST played on this machine.
     /// Every other target is paced evenly.
     target_ghost: Option<Arc<GhostPace>>,
+    /// The EX SCORE the leading opponent of a match stands at against this run, once there is word of
+    /// one, who then takes the place of the target ([`PlayState::pace_against_the_rival`]).
+    rival_ex: Option<u32>,
     /// The practice slice this run is, when it is one. The run ends at the slice's end time rather
     /// than at the last note, and an emptied gauge does not stop it ([`PlayState::set_practice`]).
     pub(crate) practice: Option<crate::practice::PracticeSession>,
@@ -381,6 +385,7 @@ impl PlayState {
             ghosts: None,
             best_ghost: None,
             target_ghost: None,
+            rival_ex: None,
             practice: None,
             whole_run_clock: crate::practice::PracticeClock::normal(),
             scene: None,
@@ -580,13 +585,16 @@ impl PlayState {
         let judged = self.session.judge().total_judged();
         PacedScores {
             best: self.best_ghost.as_ref().map(|ghost| ghost.ex_after(judged)),
-            rival: self.target_ghost.as_ref().map(|ghost| ghost.ex_after(judged)),
+            rival: self.rival_ex.or_else(|| self.target_ghost.as_ref().map(|ghost| ghost.ex_after(judged))),
         }
     }
 
     /// The EX the target stands at after the notes judged so far: its run's, when it is known note
     /// by note, and its final EX earned evenly otherwise.
     fn target_ex_now(&self, target: &ResolvedTarget) -> i64 {
+        if let Some(ex) = self.rival_ex {
+            return i64::from(ex);
+        }
         let judge = self.session.judge();
         match &self.target_ghost {
             Some(ghost) => i64::from(ghost.ex_after(judge.total_judged())),
@@ -1497,6 +1505,10 @@ impl PlayState {
         let playing = self.scene.as_ref().is_some_and(PlayScene::is_playing);
         let chart_us = if playing { self.tick_run(ctx) } else { self.song_us };
         let shared = &mut *ctx.shared;
+        if playing {
+            self.report_progress(shared, ctx.now);
+            self.pace_against_the_rival(shared);
+        }
         if !playing {
             shared.poll_audio_clock();
         }
@@ -1505,12 +1517,18 @@ impl PlayState {
         }
         let skin_type = mode_skin_type(shared.mode);
         let (bpm, _) = self.tempo_at(chart_us);
-        let judge = self.session.judge();
         let by_hand = !PlayState::plays_back(shared);
+        let times = PlayTimes::of_skin(skin_type.and_then(|screen| shared.skins.document(screen)));
+        let loaded = self.loads.is_none() && self.drawn && !skin_type.is_some_and(|screen| shared.skin_is_loading(screen));
+        if loaded {
+            self.report_loaded(shared, times);
+        }
+        let judge = self.session.judge();
         let facts = SceneFacts {
             now_us: shared.skin_now_us(),
-            times: PlayTimes::of_skin(skin_type.and_then(|screen| shared.skins.document(screen))),
-            loaded: self.loads.is_none() && self.drawn && !skin_type.is_some_and(|screen| shared.skin_is_loading(screen)),
+            times,
+            loaded,
+            cue: self.cue(shared, times),
             start: shared.start_pressed(),
             select: shared.select_pressed(),
             start_offset_us: self.practice_clock().chart_time_us(0),
@@ -1524,7 +1542,7 @@ impl PlayState {
             failed: self.practice.is_none() && !self.session.analysis_enabled() && self.session.is_failed(),
             end: self.run_end(chart_us),
             notes_done: self.session.all_notes_resolved(),
-            may_retry: by_hand && self.practice.is_none() && shared.course_run.is_none(),
+            may_retry: by_hand && self.practice.is_none() && shared.course_run.is_none() && !shared.online.is_in_a_song(),
         };
         let (Some(scene), Some(feed)) = (self.scene.as_mut(), self.feed.as_mut()) else {
             return Transition::Stay;
@@ -1535,7 +1553,11 @@ impl PlayState {
             SceneStep::Stay => {}
             SceneStep::Ready => shared.play_system_sound(SystemSound::PlayReady),
             SceneStep::Started => {
-                shared.start_play();
+                match shared.online.start_cue() {
+                    Some(crate::online::StartCue::At(start)) => shared.start_play_at(Some(start)),
+                    _ => shared.start_play(),
+                }
+                shared.online.song_began();
                 self.song_us = facts.start_offset_us;
             }
             SceneStep::Failed | SceneStep::Finished { failed_too: true } => {
@@ -1623,15 +1645,21 @@ impl StageHandler for PlayState {
     /// anything is drawn (`LaneRenderer.java:154`), and keeps it there on every frame after
     /// ([`StageHandler::update`]).
     ///
-    /// A run no skin draws starts as it always did, with the ready cue.
+    /// A run no skin draws starts as it always did, with the ready cue, unless it is the song of a
+    /// match: its players wait for each other, so it has the scene without the skin.
     fn on_enter(&mut self, ctx: &mut FrameCtx<'_>) {
         let shared = &mut *ctx.shared;
         self.hold_green_number(shared);
-        let Some(skin_type) = mode_skin_type(shared.mode).filter(|_| shared.has_play_scene()) else {
-            shared.play_system_sound(SystemSound::PlayReady);
-            return;
-        };
-        shared.skins.request_for(&shared.config, skin_type);
+        match mode_skin_type(shared.mode).filter(|_| shared.has_play_scene()) {
+            Some(skin_type) => {
+                shared.skins.request_for(&shared.config, skin_type);
+            }
+            None if shared.online.is_in_a_song() => {}
+            None => {
+                shared.play_system_sound(SystemSound::PlayReady);
+                return;
+            }
+        }
         self.scene = Some(if self.practice.is_some() { PlayScene::ready() } else { PlayScene::loading() });
         self.song_us = self.practice_clock().chart_time_us(0);
         self.ensure_feed(shared);
@@ -1777,6 +1805,7 @@ impl StageHandler for PlayState {
             let travel = self.field.as_ref().and_then(FieldChart::tempo).unwrap_or((bpm, scroll));
             let document_frame = DocumentFrame { bpm, travel, hispeed, background: document_background };
             if self.draw_document(ctx, canvas, document_frame) {
+                self.draw_match(ctx.shared, canvas);
                 self.draw_analysis_over(ctx, canvas, song);
                 return;
             }
@@ -1788,6 +1817,7 @@ impl StageHandler for PlayState {
         if self.scene.as_ref().is_some_and(|scene| scene.phase() == PlayPhase::Preload) {
             canvas.clear_bga();
             self.loads.as_ref().unwrap_or(&ChartLoads::default()).draw(ctx.shared, canvas);
+            self.draw_match(ctx.shared, canvas);
             return;
         }
         let play = &self.session;
@@ -1840,6 +1870,7 @@ impl StageHandler for PlayState {
         render_lane_cover(canvas, &ctx.shared.skin, shade);
         render_key_bomb(canvas, &ctx.shared.skin, self.session.bomb(), song);
         render_hud(canvas, &ctx.shared.skin, &hud);
+        self.draw_match(ctx.shared, canvas);
         if self.session.analysis_enabled() {
             self.draw_analysis(canvas, song);
         }

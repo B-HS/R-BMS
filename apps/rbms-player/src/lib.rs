@@ -95,6 +95,7 @@ mod library;
 mod main_tests;
 mod notify;
 mod number_row;
+mod online;
 mod open_url;
 mod play_sink;
 mod play_trace;
@@ -706,6 +707,8 @@ enum Hot {
     /// Everything on screen but the key guide the application draws over a skin: a press there
     /// closes it.
     GuideClose,
+    /// A row of the ONLINE MATCH screen, by its place among the rows the cursor goes through.
+    OnlineRow(usize),
     /// A button of the modal a chart the library does not hold opens, by its place in the modal's
     /// row of buttons.
     DownloadButton(usize),
@@ -1031,6 +1034,8 @@ struct AppShared {
     imported_changed: bool,
     /// The runs on their way to Bokutachi ([`bokutachi`]).
     bokutachi: bokutachi::Bokutachi,
+    /// The room or the queue of ONLINE MATCH the player is in ([`online`]).
+    online: online::OnlineMatch,
     /// Where saved replays live, and what the retention policy prunes.
     replay_dir: PathBuf,
     /// The per-chart practice ranges the panel remembers between visits.
@@ -1314,6 +1319,7 @@ impl App {
                 score_import: None,
                 imported_changed: false,
                 bokutachi: bokutachi::Bokutachi::default(),
+                online: online::OnlineMatch::default(),
                 replay_dir,
                 practice_book,
                 practice_requested: false,
@@ -1483,6 +1489,7 @@ impl App {
         let stage = self.stage.id();
         let keysounds_decoding = matches!(&self.stage, Stage::Loading(loading) if loading.keysounds_pending());
         self.shared.poll_network();
+        self.shared.poll_online();
         self.shared.poll_ir_jobs(stage);
         self.shared.poll_audio_reopen(now, stage, keysounds_decoding);
         self.shared.discord.follow_setting(self.shared.config.network.discord_status);
@@ -1504,6 +1511,7 @@ impl App {
         self.shared.language.follow(self.shared.config.display.language);
         let transition = self.stage.update(&mut FrameCtx { shared: &mut self.shared, now, dt });
         self.apply(transition, event_loop);
+        self.follow_match();
 
         if self.shared.soak.due(now) {
             self.shared.write_soak_row(now, self.stage.id());
@@ -1558,6 +1566,9 @@ impl App {
         crate::gpu::apply_letterbox(canvas, ctx.shared.config.display.fits_screen_shape());
         app_options::draw(stage.id(), ctx, canvas);
         toast::draw(&ctx.shared.toasts, stage.id(), canvas);
+        if stage.id() == StageId::Select {
+            stage::online::panel::draw_strip(ctx.shared, ctx.now, canvas);
+        }
         let over_skin = stage.id() == StageId::Select && ctx.shared.has_skin_document(SKIN_TYPE_MUSIC_SELECT);
         if ctx.shared.config.network.server_url.is_some() {
             let connected = ctx.shared.server_connected.load(Ordering::Relaxed);

@@ -343,8 +343,9 @@ pub(crate) fn status(shared: &AppShared) -> Option<JobStatus> {
     shared.downloads.status()
 }
 
-/// Take what the download and the scan after it came back with. Called by the browser only, which
-/// is what keeps a chart being played from having its library replaced under it.
+/// Take what the download and the scan after it came back with. Called by the browser and by the
+/// ONLINE MATCH screen only, which is what keeps a chart being played from having its library replaced
+/// under it.
 ///
 /// A job that ended has its folder scanned once no other scan is running; a job that failed or was
 /// cancelled is said to have. The download folder is scanned the same way when the settings name

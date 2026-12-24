@@ -243,6 +243,7 @@ Notes:
 | md-5 | 0.10.6 | MIT OR Apache-2.0 |
 | memory-stats | 1.2.0 | MIT OR Apache-2.0 |
 | mlua | 0.12.2 | MIT |
+| objc2-foundation | 0.3.2 | MIT |
 | openh264 | 0.9.8 | BSD-2-Clause |
 | pollster | 0.4.0 | Apache-2.0/MIT |
 | re_mp4 | 0.5.1 | MIT |
@@ -252,13 +253,14 @@ Notes:
 | rtrb | 0.3.5 | MIT OR Apache-2.0 |
 | rusqlite | 0.40.2 | MIT |
 | serde | 1.0.229 | MIT OR Apache-2.0 |
-| serde_json | 1.0.151 | MIT OR Apache-2.0 |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | symphonia | 0.5.5 | MPL-2.0 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
+| tungstenite | 0.29.0 | MIT OR Apache-2.0 |
 | wgpu | 29.0.4 | MIT OR Apache-2.0 |
 | winit | 0.30.13 | Apache-2.0 |
-| zip | 9.0.0 | MIT |
+| zip | 9.9.0 | MIT |
 
 ### Complete linked dependency set, grouped by license
 
@@ -271,9 +273,9 @@ Notes:
 - Apache-2.0 AND MIT (1): dpi 0.1.2
 - Apache-2.0 OR BSL-1.0 (1): ryu 1.0.23
 - Apache-2.0 OR GPL-2.0-only (1): self_cell 1.3.0
-- Apache-2.0 OR ISC OR MIT (2): hyper-rustls 0.27.10, rustls 0.23.45
-- Apache-2.0 OR MIT (38): async-channel 2.5.0, async-executor 1.14.0, async-fs 2.2.0, async-io 2.6.0, async-lock 3.4.2, async-net 2.0.0, async-process 2.5.0, async-signal 0.2.14, async-task 4.7.1, atomic-waker 1.1.2, bit-set 0.9.1, bit-vec 0.9.1, blocking 1.7.0, concurrent-queue 2.5.0, equivalent 1.0.2, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, idna_adapter 1.2.2, indexmap 2.14.2, linebender_resource_handle 0.1.1, multiversion_no_op 1.0.0, parking 2.2.1, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.17, polling 3.11.0, portable-atomic 1.15.0, portable-atomic-util 0.2.8, rustc-hash 2.1.3, simd_cesu8 1.2.0, swash 0.2.10, utf8_iter 1.0.4, uuid 1.27.0, yazi 0.2.1, zeno 0.3.3, zeroize 1.9.1
-- Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT (7): linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, rustix 0.38.44, rustix 1.1.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wit-bindgen 0.57.1
+- Apache-2.0 OR ISC OR MIT (2): hyper-rustls 0.27.10, rustls 0.23.49
+- Apache-2.0 OR MIT (39): async-channel 2.5.0, async-executor 1.14.0, async-fs 2.2.0, async-io 2.6.0, async-lock 3.4.2, async-net 2.0.0, async-process 2.5.0, async-signal 0.2.14, async-task 4.7.1, atomic-waker 1.1.2, bit-set 0.9.1, bit-vec 0.9.1, blocking 1.7.0, concurrent-queue 2.5.0, equivalent 1.0.2, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, idna_adapter 1.2.2, indexmap 2.14.2, linebender_resource_handle 0.1.1, multiversion_no_op 1.0.0, parking 2.2.1, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.17, polling 3.11.0, portable-atomic 1.15.0, portable-atomic-util 0.2.8, rustc-hash 2.1.3, simd_cesu8 1.2.0, swash 0.2.10, utf8_iter 1.0.4, uuid 1.27.0, yazi 0.2.1, zeno 0.3.3, zeroize 1.9.1, zeroize_derive 1.5.0
+- Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT (7): linux-raw-sys 0.12.1, linux-raw-sys 0.4.15, rustix 0.38.44, rustix 1.1.6, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wit-bindgen 0.57.1
 - Apache-2.0/MIT (6): alsa 0.11.0, cesu8 1.1.0, gilrs 0.11.2, gilrs-core 0.6.8, pollster 0.4.0, rustc-hash 1.1.0
 - BSD-2-Clause (3): arrayref 0.3.9, openh264 0.9.8, openh264-sys2 0.9.8
 - BSD-2-Clause OR Apache-2.0 OR MIT (2): zerocopy 0.8.62, zerocopy-derive 0.8.62
@@ -283,10 +285,11 @@ Notes:
 - BSD-3-Clause OR MIT OR Apache-2.0 (2): num_enum 0.7.6, num_enum_derive 0.7.6
 - BSL-1.0 (2): clipboard-win 5.4.1, error-code 3.4.0
 - CC0-1.0 (1): hexf-parse 0.2.1
-- CDLA-Permissive-2.0 (1): webpki-roots 1.0.9
-- ISC (5): inotify 0.11.5, inotify-sys 0.1.8, libloading 0.8.9, rustls-webpki 0.103.15, untrusted 0.9.0
-- MIT (102): alsa-sys 0.4.0, android-properties 0.2.2, ashpd 0.11.1, block2 0.5.1, block2 0.6.2, bytes 1.12.1, calloop 0.13.0, calloop-wayland-source 0.3.0, combine 4.6.8, core_maths 0.1.1, crunchy 0.2.4, dispatch 0.2.0, dlib 0.5.3, endi 1.1.1, extended 0.1.0, fontconfig-parser 0.5.8, fontdb 0.23.0, generic-array 0.14.7, harfrust 0.5.2, http-body 1.1.0, http-body-util 0.1.5, hyper 1.12.0, hyper-util 0.1.21, json5 1.3.1, libm 0.2.16, libredox 0.1.25, libsqlite3-sys 0.38.2, libudev-sys 0.1.4, lua-src 551.0.2, memoffset 0.9.1, mio 1.2.4, mlua 0.12.2, mlua-sys 0.13.0, nix 0.31.3, objc-sys 0.3.5, objc2 0.5.3, objc2 0.6.5, objc2-app-kit 0.2.2, objc2-cloud-kit 0.2.2, objc2-contacts 0.2.2, objc2-core-data 0.2.2, objc2-core-image 0.2.2, objc2-core-location 0.2.2, objc2-encode 4.1.0, objc2-foundation 0.2.2, objc2-foundation 0.3.2, objc2-link-presentation 0.2.2, objc2-metal 0.2.2, objc2-quartz-core 0.2.2, objc2-symbols 0.2.2, objc2-ui-kit 0.2.2, objc2-uniform-type-identifiers 0.2.2, objc2-user-notifications 0.2.2, orbclient 0.3.55, ordered-float 5.5.0, quick-xml 0.41.0, re_mp4 0.5.1, redox_syscall 0.4.1, redox_syscall 0.5.18, redox_syscall 0.9.4, rfd 0.15.4, rusqlite 0.40.2, sctk-adwaita 0.10.1, simd-adler32 0.3.10, slab 0.4.12, smithay-client-toolkit 0.19.2, strict-num 0.1.1, synstructure 0.14.0, tokio 1.53.2, tower 0.5.3, tower-http 0.6.11, tower-layer 0.3.3, tower-service 0.3.3, tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36, try-lock 0.2.5, uds_windows 1.2.1, urlencoding 2.1.3, want 0.3.2, wayland-backend 0.3.17, wayland-client 0.31.15, wayland-csd-frame 0.3.0, wayland-cursor 0.31.14, wayland-protocols 0.32.13, wayland-protocols-plasma 0.3.12, wayland-protocols-wlr 0.3.12, wayland-scanner 0.31.11, wayland-sys 0.31.11, winnow 1.0.4, x11-dl 2.21.0, xcursor 0.3.11, xkbcommon-dl 0.4.2, zbus 5.19.0, zbus_macros 5.19.0, zbus_names 4.3.4, zcheapstr 1.1.0, zip 9.0.0, zmij 1.0.23, zvariant 5.15.0, zvariant_derive 5.15.0, zvariant_utils 4.2.0
-- MIT OR Apache-2.0 (226): ahash 0.8.12, allocator-api2 0.2.21, android-activity 0.6.1, android_system_properties 0.1.6, arboard 3.6.1, arrayvec 0.7.8, as-raw-xcb-connection 1.0.1, ash 0.38.0+1.3.281, async-broadcast 0.7.2, async-recursion 1.2.0, async-trait 0.1.92, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, block-buffer 0.10.4, bstr 1.13.1, bumpalo 3.20.3, cc 1.6.0, cfg-if 1.0.5, chacha20 0.10.2, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics-types 0.1.3, cosmic-text 0.19.0, cpufeatures 0.2.17, cpufeatures 0.3.1, crc32fast 1.5.2, crossbeam-utils 0.8.23, crypto-common 0.1.7, dasp_sample 0.11.0, digest 0.10.7, displaydoc 0.2.7, document-features 0.2.12, either 1.19.0, enumflags2 0.7.12, enumflags2_derive 0.7.12, errno 0.3.14, fdeflate 0.3.7, find-msvc-tools 0.1.14, flate2 1.1.10, font-types 0.11.3, font-types 0.12.6, form_urlencoded 1.2.2, futures-channel 0.3.34, futures-core 0.3.34, futures-io 0.3.34, futures-macro 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34, getrandom 0.2.17, getrandom 0.3.4, getrandom 0.4.3, gpu-allocator 0.28.0, gpu-descriptor 0.3.2, gpu-descriptor-types 0.2.0, half 2.7.1, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, hashlink 0.12.2, hermit-abi 0.5.3, hex 0.4.3, http 1.5.0, httparse 1.10.1, idna 1.1.0, image 0.25.10, ipnet 2.12.2, itoa 1.0.18, jni 0.22.4, jni-macros 0.22.4, jni-sys 0.3.1, jni-sys 0.4.1, jni-sys-macros 0.4.1, jobserver 0.1.35, js-sys 0.3.106, lazy_static 1.5.1, libc 0.2.190, litrs 1.0.0, lock_api 0.4.14, log 0.4.34, md-5 0.10.6, memmap2 0.9.11, memory-stats 1.2.0, naga 29.0.4, ndk 0.9.0, ndk-context 0.1.1, ndk-sys 0.6.0+11769913, num-bigint 0.4.8, num-derive 0.4.2, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.0, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, ppv-lite86 0.2.21, presser 0.3.1, proc-macro-crate 3.5.0, proc-macro2 1.0.107, profiling 1.0.18, quinn 0.11.12, quinn-proto 0.11.19, quinn-udp 0.5.16, quote 1.0.47, rand 0.10.3, rand 0.9.5, rand_chacha 0.9.0, rand_core 0.10.1, rand_core 0.9.5, rand_pcg 0.10.2, range-alloc 0.1.5, raw-window-metal 1.1.0, read-fonts 0.37.0, read-fonts 0.41.0, renderdoc-sys 1.1.0, reqwest 0.12.28, ron 0.12.2, roxmltree 0.20.0, rtrb 0.3.5, rustls-pki-types 1.15.1, rustversion 1.0.23, scopeguard 1.2.0, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.151, serde_repr 0.1.21, sha2 0.10.9, shlex 2.0.1, signal-hook-registry 1.4.8, simdutf8 0.1.5, skrifa 0.40.0, skrifa 0.44.0, smallvec 1.16.2, smol_str 0.2.2, smol_str 0.3.6, socket2 0.6.5, stable_deref_trait 1.2.1, static_assertions 1.1.0, syn 2.0.119, syn 3.0.6, sys-locale 0.3.2, tempfile 3.27.0, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, tokio-rustls 0.26.6, toml_datetime 1.1.2+spec-1.1.0, toml_edit 0.25.17+spec-1.1.0, toml_parser 1.1.5+spec-1.1.0, ttf-parser 0.25.1, typed-path 0.12.3, typeid 1.0.3, typenum 1.20.1, ucd-trie 0.1.7, unicode-bidi 0.3.18, unicode-script 0.5.8, unicode-segmentation 1.13.3, unicode-width 0.2.2, url 2.5.8, wasm-bindgen 0.2.129, wasm-bindgen-futures 0.4.79, wasm-bindgen-macro 0.2.129, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-shared 0.2.129, web-sys 0.3.106, web-time 1.1.0, wgpu 29.0.4, wgpu-core 29.0.4, wgpu-core-deps-apple 29.0.4, wgpu-core-deps-emscripten 29.0.4, wgpu-core-deps-windows-linux-android 29.0.4, wgpu-hal 29.0.4, wgpu-naga-bridge 29.0.4, wgpu-types 29.0.4, windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.45.0, windows-sys 0.52.0, windows-sys 0.59.0, windows-sys 0.60.2, windows-sys 0.61.2, windows-targets 0.42.2, windows-targets 0.52.6, windows-targets 0.53.5, windows-threading 0.2.1, windows_aarch64_gnullvm 0.42.2, windows_aarch64_gnullvm 0.52.6, windows_aarch64_gnullvm 0.53.1, windows_aarch64_msvc 0.42.2, windows_aarch64_msvc 0.52.6, windows_aarch64_msvc 0.53.1, windows_i686_gnu 0.42.2, windows_i686_gnu 0.52.6, windows_i686_gnu 0.53.1, windows_i686_gnullvm 0.52.6, windows_i686_gnullvm 0.53.1, windows_i686_msvc 0.42.2, windows_i686_msvc 0.52.6, windows_i686_msvc 0.53.1, windows_x86_64_gnu 0.42.2, windows_x86_64_gnu 0.52.6, windows_x86_64_gnu 0.53.1, windows_x86_64_gnullvm 0.42.2, windows_x86_64_gnullvm 0.52.6, windows_x86_64_gnullvm 0.53.1, windows_x86_64_msvc 0.42.2, windows_x86_64_msvc 0.52.6, windows_x86_64_msvc 0.53.1, x11rb 0.13.2, x11rb-protocol 0.13.2
+- CC0-1.0 OR MIT-0 OR Apache-2.0 (1): constant_time_eq 0.6.2
+- CDLA-Permissive-2.0 (2): webpki-roots 0.26.11, webpki-roots 1.0.12
+- ISC (5): inotify 0.11.5, inotify-sys 0.1.8, libloading 0.8.9, rustls-webpki 0.103.17, untrusted 0.9.0
+- MIT (103): alsa-sys 0.4.0, android-properties 0.2.2, ashpd 0.11.1, block2 0.5.1, block2 0.6.2, bytes 1.12.1, calloop 0.13.0, calloop-wayland-source 0.3.0, combine 4.6.8, core_maths 0.1.1, crunchy 0.2.4, data-encoding 2.11.1, dispatch 0.2.0, dlib 0.5.3, endi 1.1.1, extended 0.1.0, fontconfig-parser 0.5.8, fontdb 0.23.0, generic-array 0.14.7, harfrust 0.5.2, http-body 1.1.0, http-body-util 0.1.5, hyper 1.12.0, hyper-util 0.1.21, json5 1.3.1, libm 0.2.16, libredox 0.1.25, libsqlite3-sys 0.38.2, libudev-sys 0.1.4, lua-src 551.0.2, memoffset 0.9.1, mio 1.2.4, mlua 0.12.2, mlua-sys 0.13.0, nix 0.31.3, objc-sys 0.3.5, objc2 0.5.3, objc2 0.6.5, objc2-app-kit 0.2.2, objc2-cloud-kit 0.2.2, objc2-contacts 0.2.2, objc2-core-data 0.2.2, objc2-core-image 0.2.2, objc2-core-location 0.2.2, objc2-encode 4.1.0, objc2-foundation 0.2.2, objc2-foundation 0.3.2, objc2-link-presentation 0.2.2, objc2-metal 0.2.2, objc2-quartz-core 0.2.2, objc2-symbols 0.2.2, objc2-ui-kit 0.2.2, objc2-uniform-type-identifiers 0.2.2, objc2-user-notifications 0.2.2, orbclient 0.3.55, ordered-float 5.5.0, quick-xml 0.41.0, re_mp4 0.5.1, redox_syscall 0.4.1, redox_syscall 0.5.18, redox_syscall 0.9.4, rfd 0.15.4, rusqlite 0.40.2, sctk-adwaita 0.10.1, simd-adler32 0.3.10, slab 0.4.12, smithay-client-toolkit 0.19.2, strict-num 0.1.1, synstructure 0.14.0, tokio 1.54.2, tower 0.5.3, tower-http 0.6.11, tower-layer 0.3.3, tower-service 0.3.3, tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36, try-lock 0.2.5, uds_windows 1.2.1, urlencoding 2.1.3, want 0.3.2, wayland-backend 0.3.17, wayland-client 0.31.15, wayland-csd-frame 0.3.0, wayland-cursor 0.31.14, wayland-protocols 0.32.13, wayland-protocols-plasma 0.3.12, wayland-protocols-wlr 0.3.12, wayland-scanner 0.31.11, wayland-sys 0.31.11, winnow 1.0.4, x11-dl 2.21.0, xcursor 0.3.11, xkbcommon-dl 0.4.2, zbus 5.19.0, zbus_macros 5.19.0, zbus_names 4.3.4, zcheapstr 1.1.0, zip 9.9.0, zmij 1.0.23, zvariant 5.15.0, zvariant_derive 5.15.0, zvariant_utils 4.2.0
+- MIT OR Apache-2.0 (228): ahash 0.8.12, allocator-api2 0.2.21, android-activity 0.6.1, android_system_properties 0.1.6, arboard 3.6.1, arrayvec 0.7.8, as-raw-xcb-connection 1.0.1, ash 0.38.0+1.3.281, async-broadcast 0.7.2, async-recursion 1.2.0, async-trait 0.1.92, base64 0.22.1, base64 0.23.1, bitflags 2.13.2, block-buffer 0.10.4, bstr 1.13.1, bumpalo 3.20.3, cc 1.6.0, cfg-if 1.0.5, chacha20 0.10.2, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.23.2, core-graphics-types 0.1.3, cosmic-text 0.19.0, cpufeatures 0.2.17, cpufeatures 0.3.1, crc32fast 1.5.2, crossbeam-utils 0.8.23, crypto-common 0.1.7, dasp_sample 0.11.0, digest 0.10.7, displaydoc 0.2.7, document-features 0.2.12, either 1.19.0, enumflags2 0.7.12, enumflags2_derive 0.7.12, errno 0.3.14, fdeflate 0.3.7, find-msvc-tools 0.1.14, flate2 1.1.10, font-types 0.11.3, font-types 0.12.6, form_urlencoded 1.2.3, futures-channel 0.3.34, futures-core 0.3.34, futures-io 0.3.34, futures-macro 0.3.34, futures-sink 0.3.34, futures-task 0.3.34, futures-util 0.3.34, getrandom 0.2.17, getrandom 0.3.4, getrandom 0.4.3, gpu-allocator 0.28.0, gpu-descriptor 0.3.2, gpu-descriptor-types 0.2.0, half 2.7.1, hashbrown 0.15.5, hashbrown 0.16.1, hashbrown 0.17.1, hashlink 0.12.2, hermit-abi 0.5.3, hex 0.4.3, http 1.5.0, httparse 1.10.1, idna 1.1.0, image 0.25.10, ipnet 2.12.2, itoa 1.0.18, jni 0.22.4, jni-macros 0.22.4, jni-sys 0.3.1, jni-sys 0.4.1, jni-sys-macros 0.4.1, jobserver 0.1.35, js-sys 0.3.106, lazy_static 1.5.1, libc 0.2.190, litrs 1.0.0, lock_api 0.4.14, log 0.4.34, md-5 0.10.6, memmap2 0.9.11, memory-stats 1.2.0, naga 29.0.4, ndk 0.9.0, ndk-context 0.1.1, ndk-sys 0.6.0+11769913, num-bigint 0.4.8, num-derive 0.4.2, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, once_cell 1.21.4, ordered-stream 0.2.0, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, piper 0.2.5, png 0.18.1, ppv-lite86 0.2.21, presser 0.3.1, proc-macro-crate 3.5.0, proc-macro2 1.0.107, profiling 1.0.18, quinn 0.11.12, quinn-proto 0.11.19, quinn-udp 0.5.16, quote 1.0.47, rand 0.10.3, rand 0.9.5, rand_chacha 0.9.0, rand_core 0.10.1, rand_core 0.9.5, rand_pcg 0.10.2, range-alloc 0.1.5, raw-window-metal 1.1.0, read-fonts 0.37.0, read-fonts 0.41.0, renderdoc-sys 1.1.0, reqwest 0.12.28, ron 0.12.2, roxmltree 0.20.0, rtrb 0.3.5, rustls-pki-types 1.15.1, rustversion 1.0.23, scopeguard 1.2.0, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, serde_repr 0.1.21, sha1 0.10.7, sha2 0.10.9, shlex 2.0.1, signal-hook-registry 1.4.8, simdutf8 0.1.5, skrifa 0.40.0, skrifa 0.44.0, smallvec 1.16.2, smol_str 0.2.2, smol_str 0.3.6, socket2 0.6.5, stable_deref_trait 1.2.1, static_assertions 1.1.0, syn 2.0.119, syn 3.0.6, sys-locale 0.3.2, tempfile 3.27.0, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, tokio-rustls 0.26.6, toml_datetime 1.1.2+spec-1.1.0, toml_edit 0.25.17+spec-1.1.0, toml_parser 1.1.5+spec-1.1.0, ttf-parser 0.25.1, tungstenite 0.29.0, typed-path 0.13.0, typeid 1.0.3, typenum 1.20.1, ucd-trie 0.1.7, unicode-bidi 0.3.18, unicode-script 0.5.8, unicode-segmentation 1.13.3, unicode-width 0.2.2, url 2.5.9, wasm-bindgen 0.2.129, wasm-bindgen-futures 0.4.79, wasm-bindgen-macro 0.2.129, wasm-bindgen-macro-support 0.2.129, wasm-bindgen-shared 0.2.129, web-sys 0.3.106, web-time 1.1.0, wgpu 29.0.4, wgpu-core 29.0.4, wgpu-core-deps-apple 29.0.4, wgpu-core-deps-emscripten 29.0.4, wgpu-core-deps-windows-linux-android 29.0.4, wgpu-hal 29.0.4, wgpu-naga-bridge 29.0.4, wgpu-types 29.0.4, windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.45.0, windows-sys 0.52.0, windows-sys 0.59.0, windows-sys 0.60.2, windows-sys 0.61.2, windows-targets 0.42.2, windows-targets 0.52.6, windows-targets 0.53.5, windows-threading 0.2.1, windows_aarch64_gnullvm 0.42.2, windows_aarch64_gnullvm 0.52.6, windows_aarch64_gnullvm 0.53.1, windows_aarch64_msvc 0.42.2, windows_aarch64_msvc 0.52.6, windows_aarch64_msvc 0.53.1, windows_i686_gnu 0.42.2, windows_i686_gnu 0.52.6, windows_i686_gnu 0.53.1, windows_i686_gnullvm 0.52.6, windows_i686_gnullvm 0.53.1, windows_i686_msvc 0.42.2, windows_i686_msvc 0.52.6, windows_i686_msvc 0.53.1, windows_x86_64_gnu 0.42.2, windows_x86_64_gnu 0.52.6, windows_x86_64_gnu 0.53.1, windows_x86_64_gnullvm 0.42.2, windows_x86_64_gnullvm 0.52.6, windows_x86_64_gnullvm 0.53.1, windows_x86_64_msvc 0.42.2, windows_x86_64_msvc 0.52.6, windows_x86_64_msvc 0.53.1, x11rb 0.13.2, x11rb-protocol 0.13.2
 - MIT OR Apache-2.0 OR LGPL-2.1-or-later (2): r-efi 5.3.0, r-efi 6.0.0
 - MIT OR Apache-2.0 OR Zlib (7): cursor-icon 1.2.0, glow 0.17.0, lru-slab 0.1.3, raw-window-handle 0.6.2, xkeysym 0.2.1, zune-core 0.5.3, zune-jpeg 0.5.15
 - MIT OR Zlib OR Apache-2.0 (2): miniz_oxide 0.8.9, miniz_oxide 0.9.1
@@ -456,7 +459,7 @@ The script runs `cargo metadata --locked` itself, prints the two tables of secti
 
 ### 7.1 Apache License 2.0
 
-Applies to the 345 crates of section 5 whose license expression is `Apache-2.0` or offers it as a choice (`OR`, `/`); R-BMS takes each of those under the Apache License 2.0.
+Applies to the 349 crates of section 5 whose license expression is `Apache-2.0` or offers it as a choice (`OR`, `/`); R-BMS takes each of those under the Apache License 2.0.
 Crates among them that ship a NOTICE file: none.
 The text is the file `LICENSE` of `winit 0.30.13`.
 
@@ -666,7 +669,7 @@ Apache License
 
 ### 7.2 License files shipped by the other crates
 
-The 161 crates of section 5 that are not taken under the Apache License 2.0 are used under the license their package names.
+The 163 crates of section 5 that are not taken under the Apache License 2.0 are used under the license their package names.
 Each text below is a license file from a crate's published package, reproduced once for all the crates that ship the same text.
 A file that is only the Apache License 2.0 is not repeated here.
 
@@ -1026,6 +1029,35 @@ SOFTWARE.
 
 #### 7.2.14
 
+From: `data-encoding 2.11.1` (`LICENSE`)
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2015-2020 Julien Cretin
+Copyright (c) 2017-2020 Google Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+#### 7.2.15
+
 From: `dlib 0.5.3` (`LICENSE.txt`)
 
 ```
@@ -1050,7 +1082,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.15
+#### 7.2.16
 
 From: `dpi 0.1.2` (`LICENSE-LIBM-MIT`)
 
@@ -1108,7 +1140,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ```
 
-#### 7.2.16
+#### 7.2.17
 
 From: `encoding_rs 0.8.42` (`COPYRIGHT`)
 
@@ -1132,7 +1164,7 @@ Test code within encoding_rs is dedicated to the Public Domain when so
 designated (see the individual files for PD/CC0-dedicated sections).
 ```
 
-#### 7.2.17
+#### 7.2.18
 
 From: `encoding_rs 0.8.42` (`LICENSE-MIT`)
 
@@ -1164,7 +1196,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.18
+#### 7.2.19
 
 From: `encoding_rs 0.8.42` (`LICENSE-WHATWG`)
 
@@ -1197,7 +1229,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-#### 7.2.19
+#### 7.2.20
 
 From: `endi 1.1.1` (`LICENSE-MIT`), `unicode-ident 1.0.26` (`LICENSE-MIT`), `winnow 1.0.4` (`LICENSE-MIT`), `x11-dl 2.21.0` (`LICENSE-MIT`), `zmij 1.0.23` (`LICENSE-MIT`), `zvariant_utils 4.2.0` (`LICENSE`)
 
@@ -1227,7 +1259,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.20
+#### 7.2.21
 
 From: `error-code 3.4.0` (`LICENSE`)
 
@@ -1257,7 +1289,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.21
+#### 7.2.22
 
 From: `extended 0.1.0` (`LICENSE.txt`)
 
@@ -1283,7 +1315,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.22
+#### 7.2.23
 
 From: `foldhash 0.1.5` (`LICENSE`), `foldhash 0.2.0` (`LICENSE`)
 
@@ -1309,7 +1341,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-#### 7.2.23
+#### 7.2.24
 
 From: `fontconfig-parser 0.5.8` (`LICENSE`)
 
@@ -1337,7 +1369,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.24
+#### 7.2.25
 
 From: `fontdb 0.23.0` (`LICENSE`)
 
@@ -1365,7 +1397,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.25
+#### 7.2.26
 
 From: `generic-array 0.14.7` (`LICENSE`)
 
@@ -1393,7 +1425,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.26
+#### 7.2.27
 
 From: `http-body 1.1.0` (`LICENSE`), `http-body-util 0.1.5` (`LICENSE`)
 
@@ -1425,7 +1457,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.27
+#### 7.2.28
 
 From: `hyper 1.12.0` (`LICENSE`)
 
@@ -1451,7 +1483,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.28
+#### 7.2.29
 
 From: `hyper-util 0.1.21` (`LICENSE`)
 
@@ -1477,7 +1509,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.29
+#### 7.2.30
 
 From: `icu_collections 2.3.0` (`LICENSE`), `icu_locale_core 2.3.0` (`LICENSE`), `icu_normalizer 2.3.0` (`LICENSE`), `icu_normalizer_data 2.3.0` (`LICENSE`), `icu_properties 2.3.0` (`LICENSE`), `icu_properties_data 2.3.0` (`LICENSE`), `icu_provider 2.3.1` (`LICENSE`), `litemap 0.8.3` (`LICENSE`), `potential_utf 0.1.6` (`LICENSE`), `tinystr 0.8.4` (`LICENSE`), `writeable 0.6.4` (`LICENSE`), `yoke 0.8.3` (`LICENSE`), `yoke-derive 0.8.4` (`LICENSE`), `zerofrom 0.1.8` (`LICENSE`), `zerofrom-derive 0.1.8` (`LICENSE`), `zerotrie 0.2.5` (`LICENSE`), `zerovec 0.11.8` (`LICENSE`), `zerovec-derive 0.11.6` (`LICENSE`)
 
@@ -1530,7 +1562,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ```
 
-#### 7.2.30
+#### 7.2.31
 
 From: `inotify 0.11.5` (`LICENSE`), `inotify-sys 0.1.8` (`LICENSE`)
 
@@ -1550,7 +1582,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-#### 7.2.31
+#### 7.2.32
 
 From: `json5 1.3.1` (`LICENSE`)
 
@@ -1578,7 +1610,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.32
+#### 7.2.33
 
 From: `libloading 0.8.9` (`LICENSE`)
 
@@ -1597,7 +1629,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 ```
 
-#### 7.2.33
+#### 7.2.34
 
 From: `libm 0.2.16` (`LICENSE.txt`)
 
@@ -1862,7 +1894,7 @@ have been licensed under extremely permissive terms.
 Copyright notices are retained in src/* files where relevant.
 ```
 
-#### 7.2.34
+#### 7.2.35
 
 From: `libredox 0.1.25` (`LICENSE`)
 
@@ -1890,7 +1922,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.35
+#### 7.2.36
 
 From: `libsqlite3-sys 0.38.2` (`LICENSE`), `rusqlite 0.40.2` (`LICENSE`)
 
@@ -1916,7 +1948,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.36
+#### 7.2.37
 
 From: `libudev-sys 0.1.4` (`LICENSE`)
 
@@ -1943,7 +1975,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.37
+#### 7.2.38
 
 From: `lua-src 551.0.2` (`LICENSE`)
 
@@ -1993,7 +2025,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.38
+#### 7.2.39
 
 From: `memoffset 0.9.1` (`LICENSE`)
 
@@ -2019,7 +2051,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.39
+#### 7.2.40
 
 From: `mio 1.2.4` (`LICENSE`)
 
@@ -2045,7 +2077,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.40
+#### 7.2.41
 
 From: `mlua 0.12.2` (`LICENSE`)
 
@@ -2077,7 +2109,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.41
+#### 7.2.42
 
 From: `nix 0.31.3` (`LICENSE`)
 
@@ -2105,7 +2137,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.42
+#### 7.2.43
 
 From: `orbclient 0.3.55` (`LICENSE`)
 
@@ -2133,7 +2165,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.43
+#### 7.2.44
 
 From: `ordered-float 5.5.0` (`LICENSE-MIT`)
 
@@ -2165,7 +2197,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.44
+#### 7.2.45
 
 From: `quick-xml 0.41.0` (`LICENSE-MIT.md`)
 
@@ -2195,7 +2227,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.45
+#### 7.2.46
 
 From: `re_mp4 0.5.1` (`LICENSE`)
 
@@ -2224,7 +2256,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.46
+#### 7.2.47
 
 From: `redox_syscall 0.4.1` (`LICENSE`), `redox_syscall 0.5.18` (`LICENSE`), `redox_syscall 0.9.4` (`LICENSE`)
 
@@ -2253,7 +2285,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.47
+#### 7.2.48
 
 From: `rfd 0.15.4` (`LICENSE`), `sctk-adwaita 0.10.1` (`LICENSE`)
 
@@ -2281,7 +2313,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.48
+#### 7.2.49
 
 From: `ring 0.17.14` (`LICENSE-other-bits`)
 
@@ -2301,7 +2333,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-#### 7.2.49
+#### 7.2.50
 
 From: `ring 0.17.14` (`LICENSE`)
 
@@ -2317,9 +2349,9 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 ```
 
-#### 7.2.50
+#### 7.2.51
 
-From: `rustls-webpki 0.103.15` (`LICENSE`)
+From: `rustls-webpki 0.103.17` (`LICENSE`)
 
 ```
 Except as otherwise noted, this project is licensed under the following
@@ -2343,7 +2375,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ```
 
-#### 7.2.51
+#### 7.2.52
 
 From: `simd-adler32 0.3.10` (`LICENSE.md`)
 
@@ -2371,7 +2403,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.52
+#### 7.2.53
 
 From: `slab 0.4.12` (`LICENSE`)
 
@@ -2403,7 +2435,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.53
+#### 7.2.54
 
 From: `slotmap 1.1.1` (`LICENSE`)
 
@@ -2429,7 +2461,7 @@ the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 ```
 
-#### 7.2.54
+#### 7.2.55
 
 From: `strict-num 0.1.1` (`LICENSE`)
 
@@ -2455,7 +2487,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.55
+#### 7.2.56
 
 From: `subtle 2.6.1` (`LICENSE`)
 
@@ -2491,7 +2523,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-#### 7.2.56
+#### 7.2.57
 
 From: `synstructure 0.14.0` (`LICENSE`)
 
@@ -2505,7 +2537,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.57
+#### 7.2.58
 
 From: `tiny-skia 0.11.4` (`LICENSE`), `tiny-skia-path 0.11.4` (`LICENSE`)
 
@@ -2542,9 +2574,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-#### 7.2.58
+#### 7.2.59
 
-From: `tokio 1.53.2` (`LICENSE`)
+From: `tokio 1.54.2` (`LICENSE`)
 
 ```
 MIT License
@@ -2570,7 +2602,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.59
+#### 7.2.60
 
 From: `tower 0.5.3` (`LICENSE`), `tower-layer 0.3.3` (`LICENSE`), `tower-service 0.3.3` (`LICENSE`)
 
@@ -2602,7 +2634,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.60
+#### 7.2.61
 
 From: `tower-http 0.6.11` (`LICENSE`)
 
@@ -2634,7 +2666,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.61
+#### 7.2.62
 
 From: `tracing 0.1.44` (`LICENSE`), `tracing-attributes 0.1.31` (`LICENSE`), `tracing-core 0.1.36` (`LICENSE`)
 
@@ -2666,7 +2698,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.62
+#### 7.2.63
 
 From: `try-lock 0.2.5` (`LICENSE`)
 
@@ -2693,7 +2725,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.63
+#### 7.2.64
 
 From: `uds_windows 1.2.1` (`LICENSE`)
 
@@ -2721,7 +2753,7 @@ From: `uds_windows 1.2.1` (`LICENSE`)
     SOFTWARE
 ```
 
-#### 7.2.64
+#### 7.2.65
 
 From: `unicode-ident 1.0.26` (`LICENSE-UNICODE`)
 
@@ -2767,7 +2799,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-#### 7.2.65
+#### 7.2.66
 
 From: `untrusted 0.9.0` (`LICENSE.txt`)
 
@@ -2787,7 +2819,7 @@ From: `untrusted 0.9.0` (`LICENSE.txt`)
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-#### 7.2.66
+#### 7.2.67
 
 From: `urlencoding 2.1.3` (`LICENSE`)
 
@@ -2814,7 +2846,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.67
+#### 7.2.68
 
 From: `want 0.3.2` (`LICENSE`)
 
@@ -2840,7 +2872,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.68
+#### 7.2.69
 
 From: `wayland-backend 0.3.17` (`LICENSE.txt`), `wayland-client 0.31.15` (`LICENSE.txt`), `wayland-cursor 0.31.14` (`LICENSE.txt`), `wayland-protocols 0.32.13` (`LICENSE.txt`), `wayland-protocols-plasma 0.3.12` (`LICENSE.txt`), `wayland-protocols-wlr 0.3.12` (`LICENSE.txt`), `wayland-scanner 0.31.11` (`LICENSE.txt`), `wayland-sys 0.31.11` (`LICENSE.txt`)
 
@@ -2866,9 +2898,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.69
+#### 7.2.70
 
-From: `webpki-roots 1.0.9` (`LICENSE`)
+From: `webpki-roots 0.26.11` (`LICENSE`), `webpki-roots 1.0.12` (`LICENSE`)
 
 ```
 # Community Data License Agreement - Permissive - Version 2.0
@@ -2934,7 +2966,7 @@ of Data, including for example machine learning models and models'
 insights.
 ```
 
-#### 7.2.70
+#### 7.2.71
 
 From: `winapi-util 0.1.11` (`LICENSE-MIT`)
 
@@ -2962,7 +2994,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-#### 7.2.71
+#### 7.2.72
 
 From: `xcursor 0.3.11` (`LICENSE`)
 
@@ -2990,7 +3022,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.72
+#### 7.2.73
 
 From: `xkbcommon-dl 0.4.2` (`LICENSE`)
 
@@ -3018,7 +3050,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.73
+#### 7.2.74
 
 From: `zbus 5.19.0` (`LICENSE`), `zbus_macros 5.19.0` (`LICENSE`), `zbus_names 4.3.4` (`LICENSE`), `zvariant 5.15.0` (`LICENSE`), `zvariant_derive 5.15.0` (`LICENSE`)
 
@@ -3050,7 +3082,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.74
+#### 7.2.75
 
 From: `zcheapstr 1.1.0` (`LICENSE`)
 
@@ -3082,9 +3114,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-#### 7.2.75
+#### 7.2.76
 
-From: `zip 9.0.0` (`LICENSE`)
+From: `zip 9.9.0` (`LICENSE`)
 
 ```
 The MIT License (MIT)
@@ -3110,7 +3142,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-#### 7.2.76
+#### 7.2.77
 
 From: `zlib-rs 0.6.8` (`LICENSE`)
 
