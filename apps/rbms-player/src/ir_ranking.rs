@@ -46,6 +46,8 @@ pub(crate) struct RankingRow {
     pub(crate) lamp: &'static str,
     pub(crate) lamp_color: Color,
     pub(crate) fast_slow: Option<(u32, u32)>,
+    /// How many PGREATs and GREATs the run was scored for, `None` from a server that sends no counts.
+    pub(crate) pgreat_great: Option<(u32, u32)>,
     /// The replay linked to the score this row shows, as the server's own row names it.
     pub(crate) replay_id: Option<String>,
     /// When the run was played, in milliseconds since the epoch, as the run itself reported it.
@@ -99,6 +101,11 @@ impl RankingBoard {
         let rank = self.you.as_ref()?.rank?;
         let held = u32::try_from(self.rows.len()).unwrap_or(u32::MAX);
         (self.more && self.your_page.is_none() && rank > held).then(|| (rank - 1) / RANKING_PAGE_LIMIT + DEFAULT_PAGE)
+    }
+
+    /// The rival with the best score on the chart, which is the one a RIVAL target is, and that row.
+    pub(crate) fn strongest_rival(&self) -> Option<(&str, &RankingRow)> {
+        self.rivals.iter().filter_map(|(who, row)| row.as_ref().map(|row| (who.as_str(), row))).max_by_key(|(_, row)| row.ex_score)
     }
 
     /// Whether asking for `page` would add rows the board does not hold yet.
@@ -305,6 +312,7 @@ fn row_from_record(record: &ScoreRecord, fallback_rank: Option<u32>, is_you: boo
         lamp,
         lamp_color,
         fast_slow: record.judge.as_ref().map(|judge| (judge.fast, judge.slow)),
+        pgreat_great: record.judge.as_ref().map(|judge| (judge.pgreat, judge.great)),
         replay_id: record.replay_id().map(str::to_string),
         played_at: record.played_at,
         player_id: record.player.id.clone(),
@@ -448,6 +456,7 @@ pub(crate) mod tests {
                 lamp: "",
                 lamp_color: Color::GRAY,
                 fast_slow: None,
+                pgreat_great: None,
                 replay_id: None,
                 played_at: 0,
                 player_id: String::new(),

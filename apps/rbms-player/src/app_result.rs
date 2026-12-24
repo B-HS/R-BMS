@@ -764,7 +764,7 @@ fn ranking_targets(shared: &AppShared, md5: &str) -> (Option<u32>, Option<(Strin
         return (None, None);
     };
     let you = board.you.as_ref().map(|row| row.ex_score);
-    let rival = board.rivals.iter().filter_map(|(who, row)| row.as_ref().map(|row| (who.clone(), row.ex_score))).max_by_key(|(_, ex)| *ex);
+    let rival = board.strongest_rival().map(|(who, row)| (who.to_owned(), row.ex_score));
     (you, rival)
 }
 

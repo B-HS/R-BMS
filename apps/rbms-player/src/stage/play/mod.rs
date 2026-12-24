@@ -277,7 +277,8 @@ pub(crate) struct PlayState {
     /// what that run had after as many notes as this one has judged, as the reference's ghost does
     /// (`ScoreDataProperty.java:114-118`). `None` paces it evenly.
     best_ghost: Option<Arc<GhostPace>>,
-    /// The same for the target: the run of a LOCAL BEST, or of an IR BEST played on this machine.
+    /// The same for the target: the run of a LOCAL BEST, of an IR BEST played on this machine, or of
+    /// a RIVAL whose replay the score server has.
     /// Every other target is paced evenly.
     target_ghost: Option<Arc<GhostPace>>,
     /// The practice slice this run is, when it is one. The run ends at the slice's end time rather
@@ -559,8 +560,8 @@ impl PlayState {
     /// then (`ScoreDataProperty.java:171-172`), and finished on the very score it stands for, so a
     /// best or a ranking that moved after the chart was read is paced evenly rather than by another
     /// run. A LOCAL BEST target is the best's own run; an IR BEST target the account's run, which is
-    /// the best's own when IR BEST stood in for it; the run a borrowed layout came from is its own
-    /// run. A practice slice is paced evenly, as the reference gives practice no ghost
+    /// the best's own when IR BEST stood in for it; a RIVAL target the rival's; the run a borrowed
+    /// layout came from is its own run. A practice slice is paced evenly, as the reference gives practice no ghost
     /// (`BMSPlayer.java:441-442`).
     fn attach_ghosts(&mut self) {
         let Some(target) = self.pace_target.as_ref() else {
@@ -580,6 +581,7 @@ impl PlayState {
             _ if target.of_borrowed_replay => run_of(&ghosts.borrowed, target.ex),
             ScoreTarget::LocalBest => run_of(&ghosts.best, target.ex),
             ScoreTarget::IrBest => run_of(&ghosts.account, target.ex),
+            ScoreTarget::Rival => run_of(&ghosts.rival, target.ex),
             _ => None,
         };
     }

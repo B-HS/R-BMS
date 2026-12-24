@@ -11,13 +11,18 @@
 //! on the chart laid out as it was recorded ([`rejudge`]). A replay that does not come out as the
 //! run it was recorded as -- another chart, another note count, another PGREAT or GREAT tally -- is
 //! no ghost, and that score is paced evenly as before. See `docs/reference/record-target-pace.md`.
+//!
+//! A rival's run is held against the same way. Its replay is the one the score server links to the
+//! rival's best, fetched while the chart loads and held to the tallies of the rival's row, so a
+//! replay the server's format could not carry whole ([`crate::ir_replay`]) is no ghost either.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use rbms_config::{ScoreTarget, gauge_from_name};
+use rbms_ir::ScoreServer;
 use rbms_judge::Judge;
 use rbms_model::Model;
 use rbms_parser::bmson::BmsonChart;
@@ -26,7 +31,8 @@ use rbms_store::{Replay, ScoreRecord};
 
 use crate::AppShared;
 use crate::app_play::{NoteLayout, lay_out_notes, scratch_auto_lanes};
-use crate::ir_ranking::RankingState;
+use crate::ir_ranking::{RankingRow, RankingState};
+use crate::ir_replay::from_ir_replay;
 use crate::judge_setup::replay_judge_setup;
 
 /// EX a PGREAT and a GREAT are worth (`ScoreDataProperty.java:137-144`); every other judgment is
@@ -93,12 +99,29 @@ impl GhostPace {
     }
 }
 
+/// Where the replay of a stored run is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ReplayOrigin {
+    /// A file of this name under the replay folder.
+    File(String),
+    /// The replay of this id on the score server.
+    Server(String),
+}
+
+impl std::fmt::Display for ReplayOrigin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ReplayOrigin::File(file) => f.write_str(file),
+            ReplayOrigin::Server(id) => write!(f, "{id} of the score server"),
+        }
+    }
+}
+
 /// A stored run to judge again, and what its record says it came to, which the run judged again
 /// has to come to as well.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct GhostSource {
-    /// The replay's file name, under the replay folder.
-    file: String,
+    origin: ReplayOrigin,
     total_notes: u32,
     pgreat: u32,
     great: u32,
@@ -108,25 +131,35 @@ impl GhostSource {
     /// The run `record` is of, when it kept a replay.
     pub(crate) fn of(record: &ScoreRecord) -> Option<GhostSource> {
         let file = record.replay_file.clone()?;
-        Some(GhostSource { file, total_notes: record.total_notes, pgreat: record.counts[PGREAT_TIER], great: record.counts[GREAT_TIER] })
+        let origin = ReplayOrigin::File(file);
+        Some(GhostSource { origin, total_notes: record.total_notes, pgreat: record.counts[PGREAT_TIER], great: record.counts[GREAT_TIER] })
+    }
+
+    /// The run a ranking row is of, when the server links a replay to it and says what it came to.
+    fn of_row(row: &RankingRow) -> Option<GhostSource> {
+        let origin = ReplayOrigin::Server(row.replay_id.clone()?);
+        let (pgreat, great) = row.pgreat_great?;
+        Some(GhostSource { origin, total_notes: row.total_notes, pgreat, great })
     }
 }
 
 /// The stored runs a run of one chart may be held against note by note: the player's best here,
 /// which the skin's BEST figures pace against whatever the target is, the run the score server
 /// holds as this account's best, when the TARGET row asks for that and the run was played here,
-/// and the run of this machine whose replay the run borrowed its layout from.
+/// the run of this machine whose replay the run borrowed its layout from, and the best of the rival
+/// a RIVAL target is.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct GhostSources {
     best: Option<GhostSource>,
     account: Option<GhostSource>,
     borrowed: Option<GhostSource>,
+    rival: Option<GhostSource>,
 }
 
 impl GhostSources {
     /// Whether there is any run to judge again.
     pub(crate) fn any(&self) -> bool {
-        self.best.is_some() || self.account.is_some() || self.borrowed.is_some()
+        self.best.is_some() || self.account.is_some() || self.borrowed.is_some() || self.rival.is_some()
     }
 }
 
@@ -135,17 +168,30 @@ impl GhostSources {
 /// The best is the run the record book keeps for it ([`rbms_store::ScoreBook::best_record_with_replay_in_ln_mode`]).
 /// The account's best is the run of this machine that was played at the same second as the best
 /// the ranking cache holds for this account and scored the same EX: a run the score server got from
-/// another machine has no replay here, and one from the server itself is not judged again
-/// ([`crate::ir_replay`] carries no judge algorithm, long-note mode or clock), so it is paced evenly.
+/// another machine has no replay here, so it is paced evenly.
 ///
 /// The run a borrowed layout came from is there only when it is a run of this machine
-/// ([`AppShared::borrowed_kept_run`]): a replay from the score server is not judged again, for the
-/// same reason, and a run on its layout is held against the TARGET row as any other.
+/// ([`AppShared::borrowed_kept_run`]): a run on the layout of a replay from the score server is held
+/// against the TARGET row as any other.
+///
+/// The rival's run is there when the TARGET row asks for a rival and nothing else stands in its
+/// place: the best row of the rival the target names ([`RankingBoard::strongest_rival`]).
+///
+/// [`RankingBoard::strongest_rival`]: crate::ir_ranking::RankingBoard::strongest_rival
 pub(crate) fn ghost_sources(shared: &AppShared, md5: &str, ln_mode: &str) -> GhostSources {
     let best = shared.scores.best_record_with_replay_in_ln_mode(md5, ln_mode).and_then(GhostSource::of);
     let account = (shared.config.judge.target == ScoreTarget::IrBest).then(|| account_best_played_here(shared, md5, ln_mode)).flatten();
     let borrowed = shared.borrowed_kept_run(md5).map(|(_, kept)| kept.ghost.clone());
-    GhostSources { best, account, borrowed }
+    let rival = (shared.config.judge.target == ScoreTarget::Rival && borrowed.is_none()).then(|| rival_best(shared, md5)).flatten();
+    GhostSources { best, account, borrowed, rival }
+}
+
+/// The best run of the rival a RIVAL target of the chart `md5` is, as the ranking cache holds it.
+fn rival_best(shared: &AppShared, md5: &str) -> Option<GhostSource> {
+    let Some(RankingState::Ready(board)) = shared.ranking_cache.peek(md5) else {
+        return None;
+    };
+    board.strongest_rival().and_then(|(_, row)| GhostSource::of_row(row))
 }
 
 /// The run of this machine that is this account's best on the score server, as the ranking cache
@@ -171,6 +217,30 @@ pub(crate) struct RunGhosts {
     pub(crate) best: Option<Arc<GhostPace>>,
     pub(crate) account: Option<Arc<GhostPace>>,
     pub(crate) borrowed: Option<Arc<GhostPace>>,
+    pub(crate) rival: Option<Arc<GhostPace>>,
+}
+
+/// The replay last fetched from the score server for a ghost, by its id, so that starting a chart
+/// over does not fetch it again. A replay of the server never changes under its id.
+#[derive(Clone, Default)]
+pub(crate) struct FetchedReplay(Arc<Mutex<Option<(String, Replay)>>>);
+
+impl FetchedReplay {
+    /// The replay `id` of `server`, of the chart `md5`: the one kept, or fetched and kept now. A
+    /// fetch takes no longer than a request to the server may.
+    fn get(&self, server: &dyn ScoreServer, id: &str, md5: &str) -> Result<Replay, String> {
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, replay)) = kept.as_ref().filter(|(kept_id, replay)| kept_id == id && replay.md5.eq_ignore_ascii_case(md5)) {
+            return Ok(replay.clone());
+        }
+        let data = server.download_replay(id).map_err(|e| format!("its replay could not be fetched ({e})"))?;
+        if let Some(chart) = data.chart.as_ref().filter(|chart| !chart.md5.is_empty() && !chart.md5.eq_ignore_ascii_case(md5)) {
+            return Err(format!("its replay is of another chart ({})", chart.md5));
+        }
+        let replay = from_ir_replay(&data, "", md5);
+        *kept = Some((id.to_owned(), replay.clone()));
+        Ok(replay)
+    }
 }
 
 /// Stored runs being judged again on their own thread, and the cancel that stops it.
@@ -188,6 +258,9 @@ pub(crate) struct GhostJob {
     pub(crate) md5: String,
     pub(crate) replay_dir: PathBuf,
     pub(crate) sources: GhostSources,
+    /// The score server a rival's replay is fetched from, and the one fetched last.
+    pub(crate) server: Arc<dyn ScoreServer>,
+    pub(crate) fetched: FetchedReplay,
     /// Answers once every write handed to the save thread before the chart was loaded is done, so
     /// the replay of a best set by the run just before is on disk before it is read.
     pub(crate) settled: Option<Receiver<()>>,
@@ -222,19 +295,20 @@ impl GhostJob {
             match rejudge(&self, source) {
                 Ok(pace) => Some(Arc::new(pace)),
                 Err(why) => {
-                    println!("record run {} is paced evenly: {why}", source.file);
+                    println!("record run {} is paced evenly: {why}", source.origin);
                     None
                 }
             }
         };
         let best = self.sources.best.as_ref().and_then(judge_again);
         let judged_as_best = |source: &Option<GhostSource>| match (source, &self.sources.best) {
-            (Some(run), Some(best_run)) if run.file == best_run.file => best.clone(),
+            (Some(run), Some(best_run)) if run.origin == best_run.origin => best.clone(),
             (run, _) => run.as_ref().and_then(judge_again),
         };
         let account = judged_as_best(&self.sources.account);
         let borrowed = judged_as_best(&self.sources.borrowed);
-        RunGhosts { best, account, borrowed }
+        let rival = self.sources.rival.as_ref().and_then(judge_again);
+        RunGhosts { best, account, borrowed, rival }
     }
 }
 
@@ -265,13 +339,10 @@ pub(crate) fn session_of_replay(mut model: Model, bmson: Option<&BmsonChart>, re
 /// The run that comes out has to be of this chart and come to what its record says, note count, PGREATs
 /// and GREATs, or it is not the run the record is of and is no ghost.
 fn rejudge(job: &GhostJob, source: &GhostSource) -> Result<GhostPace, String> {
-    let replay = Replay::load(&job.replay_dir.join(&source.file)).map_err(|e| format!("its replay could not be read ({e})"))?;
-    if !replay.md5.eq_ignore_ascii_case(&job.md5) {
-        return Err(format!("its replay is of another chart ({})", replay.md5));
-    }
-    if replay.judge.clock != rbms_store::REPLAY_EVENT_CLOCK {
-        return Err(format!("its replay was judged on the {} clock, which is not played back note for note", replay.judge.clock));
-    }
+    let replay = match &source.origin {
+        ReplayOrigin::File(file) => replay_of_file(job, file)?,
+        ReplayOrigin::Server(id) => job.fetched.get(job.server.as_ref(), id, &job.md5)?,
+    };
     let mut session = session_of_replay(job.model.clone(), job.bmson.as_deref(), replay);
     session.play_out();
     let judge = session.judge();
@@ -285,5 +356,19 @@ fn rejudge(job: &GhostJob, source: &GhostSource) -> Result<GhostPace, String> {
     Ok(GhostPace::of_judges(judge.vanished(), judge.total_notes()))
 }
 
+/// The replay `file` of the replay folder, when it is of the chart of `job` and was judged on the
+/// clock that is played back note for note. A replay from the score server states no clock, so the
+/// tallies alone say whether it is the run.
+fn replay_of_file(job: &GhostJob, file: &str) -> Result<Replay, String> {
+    let replay = Replay::load(&job.replay_dir.join(file)).map_err(|e| format!("its replay could not be read ({e})"))?;
+    if !replay.md5.eq_ignore_ascii_case(&job.md5) {
+        return Err(format!("its replay is of another chart ({})", replay.md5));
+    }
+    if replay.judge.clock != rbms_store::REPLAY_EVENT_CLOCK {
+        return Err(format!("its replay was judged on the {} clock, which is not played back note for note", replay.judge.clock));
+    }
+    Ok(replay)
+}
+
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

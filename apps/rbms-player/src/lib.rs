@@ -915,6 +915,8 @@ struct AppShared {
     /// Result-screen judge colours/labels resolved from the active skin, rebuilt with it.
     result_palette: ResultPalette,
     server: Arc<dyn ScoreServer>,
+    /// The rival's replay last fetched for a run to be held against ([`ghost`]).
+    fetched_replay: ghost::FetchedReplay,
     server_connected: Arc<AtomicBool>,
     /// Stops the connection probe of the previous server when the server is rebuilt.
     server_probe_stop: Arc<AtomicBool>,
@@ -1258,6 +1260,7 @@ impl App {
                 skin_timers: TimerState::default(),
                 result_palette: ResultPalette::from_skin(&SkinConfig::default()),
                 server: built.server,
+                fetched_replay: ghost::FetchedReplay::default(),
                 server_connected: built.connected,
                 server_probe_stop: built.probe_stop,
                 session,
