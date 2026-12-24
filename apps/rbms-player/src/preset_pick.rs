@@ -39,12 +39,12 @@ fn chart_of(song: &SongEntry) -> PresetChart<'static> {
 impl AppShared {
     /// Take up the set of `chart`, whose md5 is `md5`, when it is another chart than the one before. A
     /// replay being watched and a course being played hold options of their own, and leave the sets
-    /// alone.
+    /// alone. So does a song of a match: a room's rules put into a set would stay in it.
     pub(crate) fn follow_preset(&mut self, md5: &str, chart: &PresetChart<'_>) {
         if self.config.presets.sets.is_empty() || self.replay.is_some() || self.course_run.is_some() || self.own_play_options.is_some() {
             return;
         }
-        if self.preset_pick.followed == md5 {
+        if self.preset_pick.followed == md5 || self.online.is_in_a_song() {
             return;
         }
         self.preset_pick.followed = md5.to_owned();

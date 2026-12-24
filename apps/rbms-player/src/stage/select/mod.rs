@@ -47,8 +47,8 @@ use crate::skin_host::select::{BrowserLent, CourseShown};
 use crate::skin_screen::SelectDraw;
 use crate::stage::result::SkinStatus;
 use crate::stage::{
-    Canvas, FoldersState, FrameCtx, KeyConfigState, KeyInput, LayoutPickState, PlayMenuState, SettingsState, SkinMenuState, Stage, StageHandler, TablesState,
-    TodayState, Transition, is_left_press,
+    Canvas, FoldersState, FrameCtx, KeyConfigState, KeyInput, LayoutPickState, OnlineState, PlayMenuState, SettingsState, SkinMenuState, Stage, StageHandler,
+    TablesState, TodayState, Transition, is_left_press,
 };
 use crate::text::menus::layout_pick::LayoutPickText;
 use crate::text::notices::{installed, installed_with};
@@ -79,6 +79,7 @@ mod lent;
 #[cfg(test)]
 mod lent_tests;
 mod list;
+mod match_room;
 #[cfg(test)]
 mod missing_tests;
 mod overlay;
@@ -165,6 +166,9 @@ const SCRATCH_REPEAT_INTERVAL: Duration = Duration::from_millis(SCROLL_DURATION_
 /// one of its stages is not in the library: the reference will not begin a course it cannot supply
 /// every chart of (`BarRenderer.java:154-155`).
 fn start_the_course(shared: &mut AppShared, entry: &CourseEntry) -> Transition {
+    if shared.is_held_by_a_match() {
+        return Transition::Stay;
+    }
     if !entry.is_playable() {
         notify_text(Level::Warn, SelectNoticeText::StagesMissing, &[&entry.missing.len()]);
         return Transition::Stay;
@@ -286,6 +290,8 @@ pub(crate) struct SelectState {
     /// What the player's records hold of the chart under the cursor, read when the cursor comes to
     /// a chart rather than on every frame a skin asks about it.
     focused_records: FocusedRecords,
+    /// The md5 of the chart of a room of ONLINE MATCH that is being got, whose arrival goes back there.
+    fetching_for_the_room: Option<String>,
     /// The replay slot a replay of the bar under the cursor would be played from, or `None` when it
     /// has no replay (`MusicSelector.selectedreplay`).
     selected_replay: Option<usize>,
@@ -349,6 +355,7 @@ impl Default for SelectState {
             guide_open: false,
             options_dirty: false,
             focused_records: FocusedRecords::default(),
+            fetching_for_the_room: None,
             selected_replay: None,
             course_shown: None,
             arrow_tap: BarHold::None,
@@ -496,6 +503,9 @@ impl SelectState {
         match shared.select_items.get(row) {
             Some(SelectItem::Song(i)) => {
                 let i = *i;
+                if shared.online.is_engaged() {
+                    return self.enter_song_in_a_room(shared, i);
+                }
                 self.record_modal = None;
                 shared.replay_download_rx = None;
                 shared.replay_download_target = None;
@@ -604,6 +614,9 @@ impl SelectState {
     /// as on the course tab, the key starts the course as it is (`MusicSelector.render`, which turns
     /// the practice mode into play for a course).
     fn start_practice(&mut self, shared: &mut AppShared) -> Transition {
+        if shared.is_held_by_a_match() {
+            return Transition::Stay;
+        }
         if self.tab == SelectTab::Courses || matches!(shared.select_items.get(shared.sel), Some(SelectItem::Course(_))) {
             return self.select_enter(shared);
         }
@@ -622,6 +635,9 @@ impl SelectState {
     /// folder, a course, a chart the library does not have -- has no chart to lay out, and is only
     /// told so.
     fn open_layout_pick(&mut self, shared: &mut AppShared) -> Transition {
+        if shared.is_held_by_a_match() {
+            return Transition::Stay;
+        }
         let Some(index) = shared.focused_song_index() else {
             notify_text(Level::Info, LayoutPickText::NotOnAChart, &[]);
             return Transition::Stay;
@@ -799,6 +815,9 @@ impl SelectState {
     /// Load the saved replay `file` and start it, which also closes the record modal: a replay that
     /// cannot be read leaves the browser where it is with a message.
     fn play_replay_file(&mut self, shared: &mut AppShared, file: &str) -> Transition {
+        if shared.is_held_by_a_match() {
+            return Transition::Stay;
+        }
         let dir = shared.settings_path.parent().map(|d| d.join("replays")).unwrap_or_else(|| PathBuf::from("replays"));
         match Replay::load(&dir.join(file)) {
             Ok(rp) => {
@@ -985,6 +1004,10 @@ impl SelectState {
         let Some(rx) = shared.replay_download_rx.take() else {
             return Transition::Stay;
         };
+        if shared.is_held_by_a_match() {
+            shared.replay_download_target = None;
+            return Transition::Stay;
+        }
         match rx.try_recv() {
             Ok(Ok(data)) => {
                 let Some((chart_path, md5)) = shared.replay_download_target.take() else {
@@ -1131,6 +1154,7 @@ impl SelectState {
             Shortcut::RefSort => self.sort_event(shared, true),
             Shortcut::Practice => return self.start_practice(shared),
             Shortcut::LayoutPick => return self.open_layout_pick(shared),
+            Shortcut::OnlineMatch => return Transition::Open(OnlineState::stage()),
             Shortcut::Favourite | Shortcut::RefFavourite => shared.toggle_focused_favorite(),
             Shortcut::Records => self.open_record_modal(shared),
             Shortcut::Ranking => self.toggle_ranking_panel(shared),
@@ -1244,7 +1268,13 @@ impl StageHandler for SelectState {
             self.library_replaced(ctx.shared);
         }
         self.poll_download_folder(ctx.shared);
+        if std::mem::take(&mut ctx.shared.online.library_changed) {
+            self.library_replaced(ctx.shared);
+        }
         self.follow_the_download(ctx.shared);
+        if let Some(back) = self.look_for_the_rooms_chart(ctx.shared) {
+            return back;
+        }
         let skin = skin_status(ctx.shared);
         if ctx.shared.skin_text_is_focused() {
             self.confirm_search(ctx.shared);

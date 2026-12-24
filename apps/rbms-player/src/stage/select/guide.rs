@@ -196,7 +196,7 @@ fn control_label(shared: &AppShared, action: ControlAction) -> String {
 }
 
 /// The key or the two keys a shortcut is read from right now, or [`UNBOUND`].
-fn shortcut_bind_label(shared: &AppShared, shortcut: Shortcut) -> String {
+pub(super) fn shortcut_bind_label(shared: &AppShared, shortcut: Shortcut) -> String {
     bind_label(shared.shortcut_bind(shortcut))
 }
 

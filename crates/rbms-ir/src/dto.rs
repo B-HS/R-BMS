@@ -3,6 +3,7 @@
 mod account;
 mod chart;
 mod folder;
+mod match_ticket;
 mod query;
 mod replay;
 mod rival;
@@ -14,6 +15,7 @@ mod trace;
 pub use account::*;
 pub use chart::*;
 pub use folder::*;
+pub use match_ticket::*;
 pub use query::*;
 pub use replay::*;
 pub use rival::*;

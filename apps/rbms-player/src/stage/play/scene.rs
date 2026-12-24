@@ -27,6 +27,10 @@
 //! is ready before its skin has been read, and a skin that has not been read states no `playstart`
 //! to wait for.
 //!
+//! The song of an ONLINE MATCH is the other thing of this player's own: every player's chart begins
+//! at one instant, so what moves the scene from loading to ready and on to playing is that instant
+//! ([`Cue`]), and the times of the skin only say how long before it READY is shown.
+//!
 //! The scene decides nothing about the run. Whether the files are in, whether the gauge has emptied
 //! and where the chart stands are handed to it as [`SceneFacts`], and what it decides comes back as
 //! a [`SceneStep`] for the screen to act on: the song clock, the sounds and the result are the
@@ -104,6 +108,20 @@ impl RunEnd {
     }
 }
 
+/// What decides when a loaded chart is ready and when it plays.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Cue {
+    /// The skin's times and the player's own START and SELECT, as the reference has it.
+    #[default]
+    Own,
+    /// Somebody else, who has not said yet: the scene stays in its loading state.
+    Awaited,
+    /// Somebody else, who has said when: the two times on the scene clock, in microseconds. This is
+    /// the start of a match, which everyone's chart begins at together, so neither START nor SELECT
+    /// puts it off.
+    At { ready_us: i64, play_us: i64 },
+}
+
 /// What the screen knows of one frame, which is all the scene decides from.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct SceneFacts {
@@ -114,6 +132,8 @@ pub(crate) struct SceneFacts {
     /// Everything the chart named is in, and so is the skin (`BMSResource.mediaLoadFinished`; the
     /// reference has read its skin before the screen exists).
     pub(crate) loaded: bool,
+    /// What the chart starts on.
+    pub(crate) cue: Cue,
     /// Whether START and SELECT are down.
     pub(crate) start: bool,
     pub(crate) select: bool,
@@ -229,14 +249,24 @@ impl PlayScene {
         match self.phase {
             PlayPhase::Preload => {
                 driver.apply(timers, now_us, SceneEvent::Preview { pressed: facts.start || facts.select });
-                let ready = facts.loaded && now_us > times.loadend_ms * MICROS_PER_MILLI && now_us - self.start_pressed_us > START_RELEASE_WAIT_US;
+                let may_begin = match facts.cue {
+                    Cue::Own => now_us > times.loadend_ms * MICROS_PER_MILLI && now_us - self.start_pressed_us > START_RELEASE_WAIT_US,
+                    Cue::Awaited => false,
+                    Cue::At { ready_us, .. } => now_us >= ready_us,
+                };
+                let ready = facts.loaded && may_begin;
                 let step = if ready { self.make_ready(driver, timers, now_us) } else { SceneStep::Stay };
                 driver.apply(timers, now_us, SceneEvent::Standby);
                 step
             }
             PlayPhase::Ready if !timers.is_on(timer_id::READY) => self.make_ready(driver, timers, now_us),
             PlayPhase::Ready => {
-                if !facts.loaded || elapsed_ms(timers, timer_id::READY, now_us) <= times.playstart_ms {
+                let is_time = match facts.cue {
+                    Cue::Own => elapsed_ms(timers, timer_id::READY, now_us) > times.playstart_ms,
+                    Cue::Awaited => false,
+                    Cue::At { play_us, .. } => now_us >= play_us,
+                };
+                if !facts.loaded || !is_time {
                     return SceneStep::Stay;
                 }
                 self.phase = PlayPhase::Play;

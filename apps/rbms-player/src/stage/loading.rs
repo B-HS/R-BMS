@@ -340,9 +340,10 @@ impl ChartAssets {
     /// Whether the play screen takes this chart before its files are in: a skin draws the play
     /// screen, so the screen's own loading state waits for them, as the reference's does
     /// (`BMSPlayer.STATE_PRELOAD`). A chart asked for practice still waits where it always did,
-    /// because the practice panel is built from the decoded chart.
+    /// because the practice panel is built from the decoded chart. The song of a match always goes to
+    /// the play screen at once, which is where it waits for the other players.
     pub(crate) fn preloads_on_the_play_screen(shared: &AppShared) -> bool {
-        shared.has_play_scene() && !shared.has_practice_request()
+        (shared.has_play_scene() || shared.online.is_in_a_song()) && !shared.has_practice_request()
     }
 
     /// The play screen for this chart with whatever is still decoding handed to it, which is where

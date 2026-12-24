@@ -26,6 +26,7 @@ mod input_tests;
 pub(crate) mod keyconfig;
 pub(crate) mod layout_pick;
 pub(crate) mod loading;
+pub(crate) mod online;
 pub(crate) mod play;
 pub(crate) mod play_menu;
 pub(crate) mod practice;
@@ -61,6 +62,7 @@ pub(crate) use folders::FoldersState;
 pub(crate) use keyconfig::KeyConfigState;
 pub(crate) use layout_pick::LayoutPickState;
 pub(crate) use loading::{KeysoundLoad, LoadingState};
+pub(crate) use online::OnlineState;
 pub(crate) use play::PlayState;
 pub(crate) use play_menu::PlayMenuState;
 pub(crate) use practice::PracticeState;
@@ -97,6 +99,7 @@ pub(crate) enum Stage {
     CourseResult(Box<CourseResultState>),
     Practice(Box<PracticeState>),
     LayoutPick(Box<LayoutPickState>),
+    Online(Box<OnlineState>),
 }
 
 /// Which screen a stage is, without its state. Used where only the identity matters — the soak
@@ -121,6 +124,7 @@ pub(crate) enum StageId {
     CourseResult,
     Practice,
     LayoutPick,
+    Online,
 }
 
 /// What a screen hands back to [`crate::App`] after an update, a key or a click.
@@ -273,12 +277,13 @@ impl StageId {
             StageId::CourseResult => "CourseResult",
             StageId::Practice => "Practice",
             StageId::LayoutPick => "LayoutPick",
+            StageId::Online => "Online",
         }
     }
 
     /// Every screen, for the tests that have to cover all of them.
     #[cfg(test)]
-    pub(crate) const ALL: [StageId; 17] = [
+    pub(crate) const ALL: [StageId; 18] = [
         StageId::Select,
         StageId::Settings,
         StageId::SkinMenu,
@@ -296,6 +301,7 @@ impl StageId {
         StageId::CourseResult,
         StageId::Practice,
         StageId::LayoutPick,
+        StageId::Online,
     ];
 }
 
@@ -319,6 +325,7 @@ impl Stage {
             Stage::CourseResult(_) => StageId::CourseResult,
             Stage::Practice(_) => StageId::Practice,
             Stage::LayoutPick(_) => StageId::LayoutPick,
+            Stage::Online(_) => StageId::Online,
         }
     }
 
@@ -342,6 +349,7 @@ impl Stage {
             Stage::CourseResult(s) => s.as_mut(),
             Stage::Practice(s) => s.as_mut(),
             Stage::LayoutPick(s) => s.as_mut(),
+            Stage::Online(s) => s.as_mut(),
         }
     }
 
@@ -364,6 +372,7 @@ impl Stage {
             Stage::CourseResult(s) => s.as_ref(),
             Stage::Practice(s) => s.as_ref(),
             Stage::LayoutPick(s) => s.as_ref(),
+            Stage::Online(s) => s.as_ref(),
         }
     }
 

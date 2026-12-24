@@ -21,6 +21,9 @@ pub struct ServerCapabilities {
     /// What a run was note by note, taken with `/charts/{hash}/traces` once its score is stored. A
     /// client sends a trace only to a server that lists the flag.
     pub traces: bool,
+    /// Tickets into the ONLINE MATCH server, handed out at `/match/ticket`. Off while the site has no
+    /// match server to send a player to.
+    pub online_match: bool,
     /// The server also speaks the legacy LR2IR wire format.
     pub lr2ir_compat: bool,
 }

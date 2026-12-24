@@ -140,9 +140,10 @@ impl AppShared {
     /// so a course left by quitting, or a crash in one, never leaves the next start on the course's
     /// options. What the course left to the player is saved as the player set it during the course,
     /// as the reference saves the hi-speed and lane shades of a course without NO SPEED
-    /// ([`crate::course_ui::CourseOverrides::put_back_into`]).
+    /// ([`crate::course_ui::CourseOverrides::put_back_into`]). What an ONLINE MATCH room's rules took over
+    /// is the room's in the same way.
     pub(crate) fn settings_to_save(&self) -> std::borrow::Cow<'_, Config> {
-        if self.own_play_options.is_none() && self.course_settings_backup.is_none() && !self.chart_memory.is_standing_in() {
+        if self.own_play_options.is_none() && self.course_settings_backup.is_none() && !self.online.is_in_a_song() && !self.chart_memory.is_standing_in() {
             return std::borrow::Cow::Borrowed(&self.config);
         }
         let mut config = self.config.clone();
@@ -153,6 +154,7 @@ impl AppShared {
         if let (Some(own), Some(overrides)) = (&self.course_settings_backup, &self.course_overrides) {
             overrides.put_back_into(own, &mut config.play);
         }
+        self.put_own_match_settings_into(&mut config);
         std::borrow::Cow::Owned(config)
     }
 }
@@ -811,6 +813,11 @@ impl AppShared {
             }
         }
 
+        if self.online.is_in_a_song() {
+            let mut whole = Player::new(model.clone(), false);
+            whole.set_ln_mode(judge_setup.ln_mode);
+            self.online.chart_has(whole.judge().total_notes());
+        }
         let auto_lanes = scratch_auto_lanes(mode, self.config.play.scratch_auto || self.run_options.plays_the_turntables());
         let ghost = ghost_sources.zip(ghost_model).map(|(sources, model)| {
             GhostJob {
@@ -1260,11 +1267,23 @@ impl AppShared {
     /// sounds are booked at frames the mixer has not rendered yet rather than started late, on any
     /// device and whatever its delay.
     pub(crate) fn start_play(&mut self) {
-        self.clock = self.song_instant();
+        self.start_play_at(None);
+    }
+
+    /// Begin actual play with the first beat heard at `start`, which is how the players of a match
+    /// start together, or as soon as it can be with none. A start that is too near for the opening
+    /// sounds to be booked in time is put off until they can be.
+    pub(crate) fn start_play_at(&mut self, start: Option<Instant>) {
+        let now = self.song_instant();
+        self.clock = now;
         self.audio_dead_at.set(None);
+        let until_us = start.map_or(0, |start| start.saturating_duration_since(now).as_micros() as i64);
         self.anchor_us = match self.audio.as_ref().filter(|audio| audio.is_alive()) {
-            Some(audio) => audio.clocks(self.song_instant()).run_anchor_us(self.schedule_poll_us),
-            None => self.audio_clock_us(),
+            Some(audio) => {
+                let clocks = audio.clocks(now);
+                clocks.run_anchor_us(self.schedule_poll_us).max(clocks.audible_us + until_us)
+            }
+            None => self.audio_clock_us() + until_us,
         };
         self.song_us_last.set(0);
         self.timing.clear();

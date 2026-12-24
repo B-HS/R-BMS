@@ -98,6 +98,7 @@ impl WhileTyping {
             Shortcut::Filter
             | Shortcut::Practice
             | Shortcut::LayoutPick
+            | Shortcut::OnlineMatch
             | Shortcut::Records
             | Shortcut::Ranking
             | Shortcut::Settings
