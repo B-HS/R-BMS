@@ -305,6 +305,33 @@ fn quitting_in_the_middle_of_a_run_keeps_it_as_a_failed_run_and_sends_nothing() 
     assert_eq!(db.sync_candidates(&walk).expect("the plays to send read").len(), 1, "the next start's sync does not send the run");
 }
 
+/// A run left to start its chart over is kept as Escape keeps one, as a FAILED run whose notes not
+/// reached were let pass, and sent at once, on the layout it was played on.
+#[test]
+fn starting_over_in_the_middle_of_a_run_keeps_it_as_a_failed_run_and_sends_it() {
+    let model = recorded_model();
+    let session = run_until(model.clone(), SessionOptions::default(), &inputs_by_hand(&model, &HAND_OFFSETS_US, false), LEFT_AT_US);
+    let left = session.summary();
+    let seed = session.seed();
+    let (mut app, server, _) = playing("restart-mid-run", session);
+    app.shared.record_sync_pacing = unpaced();
+    app.shared.library = super::course_gauge::library_of_the_recorded_chart();
+    let Stage::Play(play) = &app.stage else {
+        panic!("the run is not up");
+    };
+
+    let again = crate::app_result::restart_run(play, &mut app.shared, true);
+    assert!(matches!(again, Some(Transition::To(Stage::Loading(_)))));
+    assert_eq!(app.shared.retry_seed, Some(seed));
+    let (logs, _) = stored(&app.shared);
+    let [log] = logs.as_slice() else {
+        panic!("one run was started over and {} rows were stored", logs.len());
+    };
+    assert_eq!((log.clear, log.minbp), (clear_type_id(ClearType::Failed), left.min_bp_with_unreached()));
+    poll_until(&mut app.shared, crate::stage::StageId::Loading, |shared| shared.record_sync.is_none());
+    assert_eq!(server.sent_for.lock().expect("the submission log").as_slice(), [ACCOUNT_ID.to_owned()]);
+}
+
 /// Quitting before a run has judged anything keeps nothing of it, as Escape keeps nothing of it (the
 /// player's decision of 2026-10-19): no row, no replay, nothing for the next start to send.
 #[test]

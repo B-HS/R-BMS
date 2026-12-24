@@ -59,6 +59,8 @@ pub(crate) enum Saving {
     /// Traces made for runs stored without one, and how far the making has got
     /// ([`crate::trace_backfill`]).
     BackfilledTraces,
+    /// A picture of the screen ([`crate::screenshot`]).
+    Screenshot,
 }
 
 /// One write that failed, and why.
@@ -202,6 +204,21 @@ impl SaveWorker {
             what,
             replaces: None,
             work: Box::new(move || rbms_store::write_atomic(&path, &contents()).map_err(|e| format!("{e} ({})", path.display()))),
+        });
+    }
+
+    /// Write the picture `pixels` makes, made on the thread, into `folder` under the name of the
+    /// moment it was taken, and say where it went.
+    pub(crate) fn save_screenshot(&self, folder: PathBuf, taken: std::time::SystemTime, pixels: impl FnOnce() -> crate::gpu::Pixels + Send + 'static) {
+        self.hand_over(Job {
+            what: Saving::Screenshot,
+            replaces: None,
+            work: Box::new(move || {
+                let path = crate::screenshot::write(&folder, taken, pixels()).map_err(|e| format!("{e} ({})", folder.display()))?;
+                let shown = path.display().to_string();
+                notify_with(Level::Info, move |language| NoticeText::ScreenshotSaved.fill(language, &[&shown]));
+                Ok(())
+            }),
         });
     }
 
@@ -359,6 +376,7 @@ fn failure_line(failure: &SaveFailure, language: Language) -> String {
         Saving::Settings => NoticeText::SettingsSaveFailedNoPath.fill(language, &[error]),
         Saving::Replay { .. } => NoticeText::ReplayNotSavedNoPath.fill(language, &[error]),
         Saving::PendingRun { .. } => NoticeText::RunNotKept.fill(language, &[error]),
+        Saving::Screenshot => NoticeText::ScreenshotNotSaved.fill(language, &[error]),
         Saving::Trace { .. } => format!("trace of the run not stored: {error}"),
         Saving::BackfilledTraces => format!("traces of earlier runs not stored: {error}"),
     }

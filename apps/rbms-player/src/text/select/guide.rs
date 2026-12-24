@@ -68,6 +68,7 @@ rbms_model::translations! {
         HiddenLessMore => ("HIDDEN+ LESS / MORE", "HIDDEN+ 줄이기 / 늘리기", "HIDDEN+減らす / 増やす"),
         GreenNumberDownUp => ("GREEN NUMBER DOWN / UP", "GREEN NUMBER 내리기 / 올리기", "GREEN NUMBER下げる / 上げる"),
         JudgeOffsetHold => ("JUDGE OFFSET -1 / +1 MS (HOLD)", "판정 오프셋 -1 / +1 MS (누르고 있기)", "判定オフセット -1 / +1 MS（長押し）"),
+        RestartNewSame => ("RESTART: NEW / SAME LAYOUT", "다시 시작: 새 배치 / 같은 배치", "やり直し：新しい配置 / 同じ配置"),
 
         /// The controls of a run that are one key each.
         LaneCoverOnOff => ("LANE COVER ON/OFF", "레인 커버 ON/OFF", "レーンカバーON/OFF"),
@@ -75,6 +76,7 @@ rbms_model::translations! {
         HiddenOnOff => ("HIDDEN+ ON/OFF"),
         KeepGreenNumber => ("KEEP GREEN NUMBER"),
         AutoAdjust => ("AUTO ADJUST", "자동 보정", "自動補正"),
+        Screenshot => ("SCREENSHOT, EVERY SCREEN", "스크린샷, 모든 화면", "スクリーンショット、全画面"),
 
         /// The modifier held for the finer step, and what it is called while it has no key of its own.
         HoldFineStep => ("HOLD: FINE STEP", "누르고 있기: 미세 조정", "長押し：微調整"),
@@ -173,6 +175,8 @@ mod tests {
             (GuideText::HiddenOnOff, vec![], "HIDDEN+ ON/OFF"),
             (GuideText::KeepGreenNumber, vec![], "KEEP GREEN NUMBER"),
             (GuideText::AutoAdjust, vec![], "AUTO ADJUST"),
+            (GuideText::RestartNewSame, vec![], "RESTART: NEW / SAME LAYOUT"),
+            (GuideText::Screenshot, vec![], "SCREENSHOT, EVERY SCREEN"),
             (GuideText::HoldFineStep, vec![], "HOLD: FINE STEP"),
             (GuideText::ShiftNoLane, vec![], "SHIFT (NO LANE)"),
             (GuideText::TurntableDownUp, vec![], "THE TURNTABLE: DOWN / UP"),

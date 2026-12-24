@@ -650,7 +650,7 @@ mod tests {
         let mut app = app();
         let mode = app.shared.mode;
         app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::OptionsPin), Some(KeyCode::F6));
-        app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::OptionsHold), Some(KeyCode::F7));
+        app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::OptionsHold), Some(KeyCode::F11));
         for shipped in [TOGGLE_KEY, HOLD_KEY] {
             assert!(!offer(&mut app, press(shipped)), "{shipped:?} is still taken");
             assert!(!app.shared.options.is_open(), "{shipped:?} still opens the panel");
@@ -661,14 +661,14 @@ mod tests {
         offer(&mut app, press(KeyCode::F6));
         assert!(!app.shared.options.is_open(), "the moved pin key does not close it again");
 
-        offer(&mut app, press(KeyCode::F7));
+        offer(&mut app, press(KeyCode::F11));
         assert!(app.shared.options.is_open(), "the moved hold key does not open the panel");
-        offer(&mut app, release(KeyCode::F7));
+        offer(&mut app, release(KeyCode::F11));
         assert!(!app.shared.options.is_open(), "letting the moved hold key go leaves the panel up");
 
         app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::OptionsPin), None);
         app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::OptionsHold), None);
-        for code in [TOGGLE_KEY, HOLD_KEY, KeyCode::F6, KeyCode::F7] {
+        for code in [TOGGLE_KEY, HOLD_KEY, KeyCode::F6, KeyCode::F11] {
             assert!(!offer(&mut app, press(code)) && !app.shared.options.is_open(), "{code:?} opens a panel that has no key");
         }
     }

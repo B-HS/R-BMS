@@ -192,15 +192,15 @@ fn the_keys_to_the_other_screens_are_read_from_the_key_configuration() {
     assert!(state.scene(&app.shared, Instant::now()).hint.contains("F8 PLAY   F12 SKINS   F5 KEYS"), "{}", state.scene(&app.shared, Instant::now()).hint);
     assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F8)), Transition::Open(Stage::PlayMenu(_))), "the key the play menu ships on");
     app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::KeyConfig), Some(KeyCode::F6));
-    app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::SkinMenu), Some(KeyCode::F7));
+    app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::SkinMenu), Some(KeyCode::F11));
     app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::PlayMenu), Some(KeyCode::F10));
     assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F5)), Transition::Stay), "the key the editor shipped on still opens it");
     assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F12)), Transition::Stay), "the key the menu shipped on still opens it");
     assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F8)), Transition::Stay), "the key the play menu shipped on still opens it");
     assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F6)), Transition::Open(Stage::KeyConfig(_))));
-    assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F7)), Transition::Open(Stage::SkinMenu(_))));
+    assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F11)), Transition::Open(Stage::SkinMenu(_))));
     assert!(matches!(state.handle_key(&mut ctx(&mut app), press(KeyCode::F10)), Transition::Open(Stage::PlayMenu(_))));
-    assert!(state.scene(&app.shared, Instant::now()).hint.contains("F10 PLAY   F7 SKINS   F6 KEYS"), "{}", state.scene(&app.shared, Instant::now()).hint);
+    assert!(state.scene(&app.shared, Instant::now()).hint.contains("F10 PLAY   F11 SKINS   F6 KEYS"), "{}", state.scene(&app.shared, Instant::now()).hint);
     app.shared.keyconfig.bind(mode, Bindable::Shortcut(Shortcut::PlayMenu), None);
     assert!(
         state.scene(&app.shared, Instant::now()).hint.contains("- PLAY"),

@@ -104,6 +104,7 @@ mod record_sync;
 mod save_worker;
 mod scene_clock;
 mod scoredb_store;
+mod screenshot;
 mod select_tree;
 mod settings_ui;
 mod settings_view;
@@ -1046,6 +1047,8 @@ struct AppShared {
     /// The option panel the browser puts over itself, which is offered every key before the screen
     /// underneath sees it.
     options: app_options::OptionsOverlay,
+    /// Whether a picture of the next frame drawn is wanted ([`screenshot`]).
+    screenshot_asked: bool,
     cursor: (f32, f32),
     /// The mouse buttons that are down, which decide whether a cursor move is a drag.
     mouse_held: HeldButtons,
@@ -1309,6 +1312,7 @@ impl App {
                 favorites_path,
                 toasts: ToastQueue::default(),
                 options: app_options::OptionsOverlay::default(),
+                screenshot_asked: false,
                 select_gen: 0,
                 cursor: (0.0, 0.0),
                 mouse_held: HeldButtons::default(),
@@ -1508,7 +1512,13 @@ impl App {
         let drawn = Instant::now();
         let quads = gpu.quad_count();
         let arrival = gpu.arrival();
+        if std::mem::take(&mut self.shared.screenshot_asked) {
+            gpu.ask_for_picture();
+        }
         gpu.render();
+        if let Some(picture) = gpu.finished_picture() {
+            self.shared.save_screenshot(picture);
+        }
         rbms_render::end_text_frame(&mut gpu);
         if self.shared.frame_log.enabled() {
             let rendered = Instant::now();

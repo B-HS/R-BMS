@@ -552,7 +552,7 @@ fn the_guide_key_is_not_a_key_anything_else_takes() {
 /// from none and the guide shows it so.
 #[test]
 fn a_moved_shortcut_is_read_from_its_new_key_and_the_guide_names_it() {
-    let free = [KeyCode::F6, KeyCode::F7, KeyCode::F10, KeyCode::F11, KeyCode::Insert, KeyCode::Home, KeyCode::End, KeyCode::Backquote];
+    let free = [KeyCode::F6, KeyCode::F10, KeyCode::F11, KeyCode::Insert, KeyCode::Home, KeyCode::End, KeyCode::Backquote];
     let moved: Vec<Shortcut> = Shortcut::ALL
         .into_iter()
         .filter(|shortcut| shortcut.screen() == ShortcutScreen::Browser && !matches!(shortcut, Shortcut::OptionsPin | Shortcut::OptionsHold))

@@ -39,6 +39,8 @@
 //! - **Leaving** is by Escape, on the terms of the ESCAPE setting, as it always was. While a run is
 //!   closing Escape skips what is left of the closing instead. A failed run played by hand starts
 //!   again at once on START or SELECT, as in the reference.
+//! - **Starting again** in the middle of a run is this player's own: a hold of START and SELECT, or a
+//!   key bound to it, leaves the run and starts its chart over without the result ([`restart`]).
 #![allow(clippy::wildcard_imports)]
 
 mod controls;
@@ -49,6 +51,7 @@ mod hold_tests;
 mod input_time_tests;
 mod key_gate;
 mod press_windows;
+mod restart;
 mod run_setup;
 mod scene;
 #[cfg(test)]
@@ -238,6 +241,10 @@ pub(crate) struct PlayState {
     song_us: i64,
     /// When Escape went down and is still down, for the mode that asks for it to be held.
     esc_down_at: Option<Instant>,
+    /// The hold of START and SELECT that offers to start the chart again, and the restart a key of its
+    /// own has asked for since the last frame ([`restart`]).
+    restart_hold: restart::RestartHold,
+    restart_asked: Option<restart::Restart>,
     /// When Escape was last pressed, for the mode that asks for two presses.
     esc_pressed_at: Option<Instant>,
     /// The four tempos of this chart, read off it once.
@@ -354,6 +361,8 @@ impl PlayState {
             ln_mode_key,
             song_us: 0,
             esc_down_at: None,
+            restart_hold: restart::RestartHold::default(),
+            restart_asked: None,
             esc_pressed_at: None,
             bpm,
             speed: None,
@@ -610,6 +619,10 @@ impl PlayState {
     /// A run that holds its green number from chart to chart takes its controls another way
     /// ([`PlayState::held_green_control`]).
     fn in_play_control(&mut self, shared: &mut AppShared, action: ControlAction) {
+        if let Some(restart) = restart::Restart::of(action) {
+            self.restart_asked = Some(restart);
+            return;
+        }
         if action.moves_a_shade() && !shared.course_locks_speed() {
             self.shade_moved_us = Some(shared.skin_now_us());
         }
@@ -1622,6 +1635,9 @@ impl StageHandler for PlayState {
         self.take_opened_keys(ctx.shared, ctx.now);
         self.hold_green_number(ctx.shared);
         self.repeat_held_keys(ctx.shared, ctx.now);
+        if let Some(again) = self.restart_if_asked(ctx.shared, ctx.now) {
+            return again;
+        }
         if self.scene.is_some() {
             return self.update_scene(ctx);
         }

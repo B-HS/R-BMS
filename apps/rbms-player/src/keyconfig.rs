@@ -390,11 +390,17 @@ pub enum ControlAction {
     /// What it is bound to goes down and comes up as Escape does, so a run's ESCAPE setting holds
     /// it, presses it twice or takes it at once as it does the key.
     Escape,
+    /// Start the chart being played again at once, laid out afresh.
+    RestartNew,
+    /// Start the chart being played again at once, on the layout it is being played on.
+    RestartSame,
+    /// Save what is on the screen as a picture. It is read on every screen, not only in a run.
+    Screenshot,
 }
 
 impl ControlAction {
     /// Every control, in the order the key editor and the key guide list them.
-    pub const ALL: [ControlAction; 21] = [
+    pub const ALL: [ControlAction; 24] = [
         ControlAction::HiSpeedUp,
         ControlAction::HiSpeedDown,
         ControlAction::CoverUp,
@@ -416,6 +422,9 @@ impl ControlAction {
         ControlAction::Start,
         ControlAction::Select,
         ControlAction::Escape,
+        ControlAction::RestartNew,
+        ControlAction::RestartSame,
+        ControlAction::Screenshot,
     ];
 
     /// What the control is called on screen.
@@ -447,6 +456,9 @@ impl ControlAction {
             ControlAction::Start => ControlLabelText::Start,
             ControlAction::Select => ControlLabelText::Select,
             ControlAction::Escape => ControlLabelText::Escape,
+            ControlAction::RestartNew => ControlLabelText::RestartNew,
+            ControlAction::RestartSame => ControlLabelText::RestartSame,
+            ControlAction::Screenshot => ControlLabelText::Screenshot,
         };
         text.get(language())
     }
@@ -478,6 +490,9 @@ impl ControlAction {
             ControlAction::Start => "START",
             ControlAction::Select => "SELECT",
             ControlAction::Escape => "ESCAPE",
+            ControlAction::RestartNew => "RESTART NEW LAYOUT",
+            ControlAction::RestartSame => "RESTART SAME LAYOUT",
+            ControlAction::Screenshot => "SCREENSHOT",
         }
     }
 
@@ -511,6 +526,7 @@ impl ControlAction {
         match self {
             ControlAction::OffsetUp => Some((DEFAULT_OFFSET_UP_KEY, OFFSET_KEYS_GENERATION)),
             ControlAction::OffsetDown => Some((DEFAULT_OFFSET_DOWN_KEY, OFFSET_KEYS_GENERATION)),
+            ControlAction::Screenshot => Some((DEFAULT_SCREENSHOT_KEY, SCREENSHOT_KEY_GENERATION)),
             _ => None,
         }
     }
@@ -558,6 +574,12 @@ pub struct ControlBinds {
     pub fine: String,
     /// The key that is Escape as well as Escape itself. It ships unbound: Escape is always there.
     pub escape: String,
+    /// The keys that start the chart being played again. They ship unbound, since a stray press
+    /// would throw a run away: START and SELECT held together offer the same without a key.
+    pub restart_new: String,
+    pub restart_same: String,
+    /// The key that saves a picture of the screen.
+    pub screenshot: String,
 }
 
 impl Default for ControlBinds {
@@ -584,6 +606,9 @@ impl Default for ControlBinds {
             auto_adjust_toggle: String::new(),
             fine: String::new(),
             escape: String::new(),
+            restart_new: String::new(),
+            restart_same: String::new(),
+            screenshot: DEFAULT_SCREENSHOT_KEY.into(),
         }
     }
 }
@@ -605,6 +630,10 @@ pub const DEFAULT_COVER_TOGGLE_KEY: &str = "BACKSLASH";
 pub const DEFAULT_OFFSET_DOWN_KEY: &str = "9";
 pub const DEFAULT_OFFSET_UP_KEY: &str = "0";
 
+/// The key token the screenshot ships bound to: a function key no screen reads, which no
+/// shipped layout plays a lane on.
+pub const DEFAULT_SCREENSHOT_KEY: &str = "F7";
+
 /// The generation of shipped keys a key config written before generations were counted has taken.
 pub const FIRST_KEY_GENERATION: u32 = 0;
 
@@ -615,10 +644,13 @@ pub const OFFSET_KEYS_GENERATION: u32 = 1;
 /// ([`default_reverse_keys_for_mode`]).
 pub const REVERSE_KEYS_GENERATION: u32 = 2;
 
+/// The generation the screenshot first shipped bound in.
+pub const SCREENSHOT_KEY_GENERATION: u32 = 3;
+
 /// The generation of shipped keys this build ships: how many times something that shipped without
 /// a key has been given one since a key config first held controls. A key config remembers the
 /// generation it has taken ([`KeyConfig::generation`]).
-pub const KEY_GENERATION: u32 = REVERSE_KEYS_GENERATION;
+pub const KEY_GENERATION: u32 = SCREENSHOT_KEY_GENERATION;
 
 /// What a key config file that does not say which generation it has taken is read as having taken.
 const fn first_key_generation() -> u32 {
@@ -656,6 +688,9 @@ impl ControlBinds {
             ControlAction::Start => &mut self.start,
             ControlAction::Select => &mut self.select,
             ControlAction::Escape => &mut self.escape,
+            ControlAction::RestartNew => &mut self.restart_new,
+            ControlAction::RestartSame => &mut self.restart_same,
+            ControlAction::Screenshot => &mut self.screenshot,
         }
     }
 
@@ -682,6 +717,9 @@ impl ControlBinds {
             ControlAction::Start => &self.start,
             ControlAction::Select => &self.select,
             ControlAction::Escape => &self.escape,
+            ControlAction::RestartNew => &self.restart_new,
+            ControlAction::RestartSame => &self.restart_same,
+            ControlAction::Screenshot => &self.screenshot,
         }
     }
 }
@@ -1036,13 +1074,14 @@ impl Bindable {
     /// transport beside the controls. The browser reads its shortcuts beside START and SELECT. A
     /// lane key is read on the browser too, as a key of the reference's key table, but there it
     /// only ever adds to what a shortcut does and the shipped layout already shares one, so that
-    /// pair is not refused ([`KeyConfig::lane_sharing`] names it instead). ESC is read on every
-    /// screen, beside every shortcut.
+    /// pair is not refused ([`KeyConfig::lane_sharing`] names it instead). ESC and
+    /// the screenshot are read on every screen, beside every shortcut.
     pub fn read_with(self, other: Bindable) -> bool {
         use Bindable::{Control, Lane, ScratchReverse, Shortcut};
         match (self, other) {
             (Lane(_) | ScratchReverse(_) | Control(_), Lane(_) | ScratchReverse(_) | Control(_)) => true,
-            (Shortcut(_), Control(ControlAction::Escape)) | (Control(ControlAction::Escape), Shortcut(_)) => true,
+            (Shortcut(_), Control(ControlAction::Escape | ControlAction::Screenshot))
+            | (Control(ControlAction::Escape | ControlAction::Screenshot), Shortcut(_)) => true,
             (Shortcut(shortcut), Control(action)) | (Control(action), Shortcut(shortcut)) => match shortcut.screen() {
                 ShortcutScreen::Browser => action.is_menu_button(),
                 ShortcutScreen::Replay => true,
@@ -1056,11 +1095,12 @@ impl Bindable {
     /// The keys the screen that reads this keeps for itself, which it cannot be bound to: Escape
     /// for a lane or a control of a run, and for a shortcut the fixed keys of its screen
     /// ([`fixed_keys_of`]). ESC is read on every screen, and its key reaches each of them as
-    /// Escape, so it keeps off the fixed keys of every one: the browser's, which hold the others'.
+    /// Escape, so it keeps off the fixed keys of every one: the browser's, which hold the others'. So does
+    /// the screenshot, which is read before any screen sees the key.
     pub fn fixed_keys(self) -> &'static [KeyCode] {
         match self {
             Bindable::Shortcut(shortcut) => fixed_keys_of(shortcut.screen()),
-            Bindable::Control(ControlAction::Escape) => fixed_keys_of(ShortcutScreen::Browser),
+            Bindable::Control(ControlAction::Escape | ControlAction::Screenshot) => fixed_keys_of(ShortcutScreen::Browser),
             Bindable::Lane(_) | Bindable::ScratchReverse(_) | Bindable::Control(_) => &[KeyCode::Escape],
         }
     }
@@ -1438,10 +1478,12 @@ impl KeyConfig {
     /// Whether the configuration gives `code` to something a run reads beside `action`: a lane or a
     /// reverse spin of any mode -- a control is read in every mode -- another control, or a key of a
     /// replay under analysis. These are the keys the file itself names; the keys of two generations
-    /// are never the same key, so one given later is never taken by another that is.
+    /// are never the same key, so one given later is never taken by another that is. The screenshot is
+    /// read on every screen, so a shortcut of any of them takes its key as well.
     fn takes_from(&self, action: ControlAction, code: KeyCode) -> bool {
         let lane = self.lanes.values().chain(self.scratch_reverse.values()).flatten().any(|token| key_from_name(token) == Some(code));
-        lane || self.reads_beside_the_lanes(Some(action), code)
+        let shortcut = action == ControlAction::Screenshot && Shortcut::ALL.into_iter().any(|shortcut| self.shortcut_key(shortcut) == Some(code));
+        lane || shortcut || self.reads_beside_the_lanes(Some(action), code)
     }
 
     /// Whether the configuration gives `code` to something a run of any mode reads that is not a

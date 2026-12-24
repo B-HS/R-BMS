@@ -580,14 +580,14 @@ fn the_press_that_makes_two_keys_held_together_writes_no_lane_and_is_no_start_or
     let select = app.shared.keyconfig.control_key(ControlAction::Select).expect("SELECT has a key");
     let mode = app.shared.mode;
     for (code, action) in [(fifth, ControlAction::HiSpeedUp), (start, ControlAction::CoverUp), (select, ControlAction::LiftUp)] {
-        app.shared.keyconfig.bind_keys(mode, Bindable::Control(action), KeyBind::chord(KeyCode::F7, code).expect("two keys"));
+        app.shared.keyconfig.bind_keys(mode, Bindable::Control(action), KeyBind::chord(KeyCode::F11, code).expect("two keys"));
     }
     app.stage = Stage::LayoutPick(Box::new(LayoutPickState::open(&app.shared, 0)));
     for code in [fifth, start, select] {
-        through(&mut app, KeyCode::F7, true);
+        through(&mut app, KeyCode::F11, true);
         through(&mut app, code, true);
         through(&mut app, code, false);
-        through(&mut app, KeyCode::F7, false);
+        through(&mut app, KeyCode::F11, false);
     }
     let state = picked(&app);
     assert_eq!(rows_text(state), ["1234567"], "the press that made two keys typed its lane");

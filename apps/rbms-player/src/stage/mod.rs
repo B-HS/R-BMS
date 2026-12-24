@@ -364,6 +364,8 @@ impl Stage {
     ///   alone is bound to. Its lane is still played in a run and is the chord's anywhere else. The
     ///   release that breaks ESC's chord is Escape coming up.
     /// * The key that is ESC's own reaches the screen as Escape, going down and coming up.
+    /// * The key of the screenshot asks for one and reaches no screen. The key editor
+    ///   reads it as any key.
     ///
     /// The key editor reads every key as it is ([`StageHandler::reads_keys_as_they_are`]), and a
     /// key of a search word that is being typed is a letter of the word: so long as the word is
@@ -374,7 +376,15 @@ impl Stage {
         }
         ctx.shared.note_key(&key);
         let typing = self.takes_composed_text(ctx.shared);
-        if (typing && crate::keyconfig::belongs_to_a_typed_line(key.code)) || self.view().reads_keys_as_they_are() {
+        if key.pressed
+            && !typing_takes(typing, key.code)
+            && !self.view().reads_keys_as_they_are()
+            && ctx.shared.control_for(key.code) == Some(ControlAction::Screenshot)
+        {
+            ctx.shared.screenshot_asked = true;
+            return Transition::Stay;
+        }
+        if typing_takes(typing, key.code) || self.view().reads_keys_as_they_are() {
             ctx.shared.keyconfig.held.forget_chord_event();
             return self.deliver_key(ctx, key);
         }
@@ -396,6 +406,10 @@ impl Stage {
         for target in chords {
             let next = match target {
                 Bindable::Control(ControlAction::Escape) => self.deliver_key(ctx, escape_input(key.pressed)),
+                Bindable::Control(ControlAction::Screenshot) => {
+                    ctx.shared.screenshot_asked |= key.pressed;
+                    Transition::Stay
+                }
                 Bindable::Control(action) if key.pressed => self.handler().handle_pad(ctx, PadEvent::Control(action)),
                 Bindable::Control(_) | Bindable::Shortcut(_) | Bindable::Lane(_) | Bindable::ScratchReverse(_) => Transition::Stay,
             };
@@ -463,6 +477,10 @@ impl Stage {
         match event {
             PadEvent::Control(ControlAction::Escape) if mark.pressed && !self.view().takes_pad_escape() => Transition::Stay,
             PadEvent::Control(ControlAction::Escape) => self.deliver_key(ctx, escape_input(mark.pressed)),
+            PadEvent::Control(ControlAction::Screenshot) if self.view().takes_pad_escape() => {
+                ctx.shared.screenshot_asked = true;
+                Transition::Stay
+            }
             PadEvent::Lane { press: true, .. } if mark.made_a_chord && self.id() != StageId::Play => Transition::Stay,
             _ => self.handler().handle_pad(ctx, event),
         }
@@ -479,6 +497,11 @@ impl Stage {
     pub(crate) fn debug_lines(&self, ctx: &FrameCtx<'_>) -> Vec<String> {
         self.view().debug_lines(ctx)
     }
+}
+
+/// Whether a key belongs to the line being typed, if one is.
+fn typing_takes(typing: bool, code: KeyCode) -> bool {
+    typing && crate::keyconfig::belongs_to_a_typed_line(code)
 }
 
 impl std::fmt::Debug for Stage {

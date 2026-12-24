@@ -20,7 +20,7 @@ use crate::{App, Config, LaunchOptions};
 /// The keys the tests give the controls that ship with none, none of which plays a lane or is
 /// another control's.
 const LIFT_KEY: KeyCode = KeyCode::F6;
-const HIDDEN_KEY: KeyCode = KeyCode::F7;
+const HIDDEN_KEY: KeyCode = KeyCode::End;
 const KEEP_GREEN_KEY: KeyCode = KeyCode::F8;
 const AUTO_ADJUST_KEY: KeyCode = KeyCode::F9;
 const OFFSET_UP_KEY: KeyCode = KeyCode::F10;

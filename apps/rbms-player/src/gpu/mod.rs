@@ -17,6 +17,7 @@ mod background;
 mod batch;
 #[cfg(test)]
 mod flush_tests;
+mod picture;
 #[cfg(test)]
 mod pixel_tests;
 mod present;
@@ -29,6 +30,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use batch::{Batch, BatchKind, ColoredInstance, DistanceFieldInstance, DrawList, TexturedInstance, scissor_rect, whole_image};
+pub(crate) use picture::{FrameRead, Pixels};
 use present::{Pace, Presenter, Settled};
 use rbms_render::{
     BlendFactor, BlendMode, Color, DISTANCE_FIELD_EDGE, DISTANCE_FIELD_SMOOTHING, DistanceFieldParams, QuadParams, Rect, Renderer, TexelRect, TextureFilter,
@@ -424,6 +426,8 @@ pub(crate) struct Gpu {
     background_generation: Option<u64>,
     /// The handle those pixels went to.
     background_texture: Option<TextureId>,
+    /// The picture asked for of what is on the screen ([`picture`]).
+    picture: picture::Picture,
 }
 
 /// Why the GPU backend could not be brought up. Every variant means the player cannot draw, so the
@@ -442,7 +446,6 @@ pub(crate) enum GpuError {
     #[cfg(test)]
     #[error("this target is shown, not read back")]
     NotOffscreen,
-    #[cfg(test)]
     #[error("the frame could not be read back: {0}")]
     Readback(String),
 }
@@ -760,6 +763,7 @@ impl Gpu {
             background: None,
             background_generation: None,
             background_texture: None,
+            picture: picture::Picture::default(),
         }
     }
 
@@ -913,58 +917,12 @@ impl Gpu {
                 return;
             }
         };
+        self.picture_the_frame();
         let view = frame.texture.create_view(&wgpu::TextureViewDescriptor { format: Some(self.format), ..Default::default() });
         let commands = self.encode(&view);
         self.queue.submit([commands.finish()]);
         self.target.present(frame);
         self.settle();
-    }
-
-    /// Draw the queued frame into the offscreen target and hand its pixels back as tightly packed
-    /// RGBA8 rows, top row first.
-    ///
-    /// The bytes are what the target holds, with no colour transfer applied on the way in or out,
-    /// so they compare directly against what `rbms_render::CpuCanvas` computes for the same draws.
-    #[cfg(test)]
-    pub(crate) fn capture(&mut self) -> Result<Vec<u8>, GpuError> {
-        let texture = match &self.target {
-            Target::Offscreen { texture } => texture.clone(),
-            Target::Window { .. } => return Err(GpuError::NotOffscreen),
-        };
-        let (width, height) = (texture.width(), texture.height());
-        let mut commands = self.encode(&texture.create_view(&wgpu::TextureViewDescriptor::default()));
-
-        let stride = batch::padded_row_bytes(width);
-        let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("capture"),
-            size: u64::from(stride) * u64::from(height),
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        commands.copy_texture_to_buffer(
-            texture.as_image_copy(),
-            wgpu::TexelCopyBufferInfo {
-                buffer: &readback,
-                layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(stride), rows_per_image: Some(height) },
-            },
-            texture.size(),
-        );
-        self.queue.submit([commands.finish()]);
-        self.settle();
-
-        let (sender, mapped) = std::sync::mpsc::channel();
-        readback.slice(..).map_async(wgpu::MapMode::Read, move |result| {
-            sender.send(result).ok();
-        });
-        self.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| GpuError::Readback(e.to_string()))?;
-        mapped.recv().map_err(|e| GpuError::Readback(e.to_string()))?.map_err(|e| GpuError::Readback(e.to_string()))?;
-
-        let tight = (width * batch::BYTES_PER_PIXEL) as usize;
-        let rows = readback.slice(..).get_mapped_range();
-        let pixels = rows.chunks_exact(stride as usize).flat_map(|row| &row[..tight]).copied().collect();
-        drop(rows);
-        readback.unmap();
-        Ok(pixels)
     }
 
     /// Record the queued frame as one render pass onto `view`.

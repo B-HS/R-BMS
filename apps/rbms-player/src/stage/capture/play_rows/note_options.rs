@@ -9,8 +9,12 @@
 use rbms_config::LaneOption;
 use rbms_judge::JudgeRule;
 
+use rbms_model::translations::Catalog;
+use rbms_render::text::language;
+
 use super::*;
 use crate::chart_options::ChartOptions;
+use crate::text::notices::NoticeText;
 
 /// The tempo the charts of the BPM GUIDE change to and the length of their stops, and how many of
 /// their measures begin with the change, the change back and a stop in turn.
@@ -128,4 +132,21 @@ fn the_play_scene_of_the_default_pack_is_captured_with_its_note_options_on() {
         let run = played(&format!("note-options-{name}"), mode, shown, None).unwrap_or_else(|reason| panic!("{name}: {reason}"));
         save(&format!("note-options-{name}"), CAPTURE_EXTENSION, run.size, run.pixels.rgba());
     }
+}
+
+/// Captures a run in the middle with the lines of a restart and of a saved picture over it: without
+/// [`CAPTURE_DIR_ENV`] this passes without drawing anything.
+#[test]
+fn the_play_scene_of_the_default_pack_is_captured_offering_a_restart() {
+    if std::env::var_os(CAPTURE_DIR_ENV).is_none() {
+        return;
+    }
+    const PICTURE: &str = "Pictures/R-BMS/20261224-153012.png";
+    let mut run = played("restart-offered", &SEVEN, PLAIN, None).unwrap_or_else(|reason| panic!("{reason}"));
+    let now = Instant::now();
+    let toasts = &mut run.app.shared.toasts;
+    toasts.push(rbms_render::ToastLevel::Info, NoticeText::ScreenshotSaved.fill(language(), &[&PICTURE]), now);
+    toasts.push(rbms_render::ToastLevel::Info, NoticeText::RestartOffered.get(language()).to_owned(), now);
+    crate::toast::draw(&run.app.shared.toasts, crate::stage::StageId::Play, &mut Canvas::Headless(&mut run.pixels));
+    save("restart-offered", CAPTURE_EXTENSION, run.size, run.pixels.rgba());
 }

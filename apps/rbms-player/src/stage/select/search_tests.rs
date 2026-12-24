@@ -795,13 +795,13 @@ fn a_shortcut_moved_onto_a_letter_is_a_letter_of_the_word_while_one_is_typed() {
 fn a_shortcut_moved_onto_a_key_that_is_not_text_is_read_under_the_box() {
     for skinned in [true, false] {
         let mut browser = browser(&format!("search-moved-other-{skinned}"), skinned);
-        move_shortcut(&mut browser, Shortcut::Sort, KeyCode::F7);
+        move_shortcut(&mut browser, Shortcut::Sort, KeyCode::F11);
         move_shortcut(&mut browser, Shortcut::Filter, KeyCode::F6);
         move_shortcut(&mut browser, Shortcut::Folders, KeyCode::Insert);
         type_a_search(&mut browser, WORD);
         let order = browser.app.shared.config.library.sort;
 
-        stroke(&mut browser, KeyCode::F7, None);
+        stroke(&mut browser, KeyCode::F11, None);
         assert_ne!(browser.app.shared.config.library.sort, order, "skinned {skinned}: the moved order key does nothing under the box");
         assert!(browser.app.shared.searching, "skinned {skinned}: reordering ended the typing");
 

@@ -173,7 +173,7 @@ fn the_page_keys_jump_from_group_to_group() {
 /// control of a run and each shortcut. The keys they are given are ones nothing ships on.
 #[test]
 fn enter_then_a_key_binds_every_kind_of_row() {
-    let free = [KeyCode::F7, KeyCode::F10, KeyCode::F11, KeyCode::Insert, KeyCode::Home, KeyCode::End];
+    let free = [KeyCode::F10, KeyCode::F11, KeyCode::Insert, KeyCode::Home, KeyCode::End];
     let mode = Mode::BEAT_7K;
     for (index, target) in Bindable::all(mode).into_iter().enumerate() {
         let mut app = app(&format!("bind-{index}"));
@@ -355,11 +355,11 @@ fn escape_saves_and_goes_back() {
     let mut state = on(&app, toggle);
     rebind(&mut app, &mut state, KeyCode::F6);
     let mut state = on(&app, Bindable::Shortcut(Shortcut::Search));
-    rebind(&mut app, &mut state, KeyCode::F7);
+    rebind(&mut app, &mut state, KeyCode::F11);
     assert!(matches!(press(&mut app, &mut state, KeyCode::Escape), Transition::Back));
     let written = KeyConfig::load(&app.shared.keyconfig_path);
     assert_eq!(written.control_key(ControlAction::LiftToggle), Some(KeyCode::F6));
-    assert_eq!(written.shortcut_key(Shortcut::Search), Some(KeyCode::F7));
+    assert_eq!(written.shortcut_key(Shortcut::Search), Some(KeyCode::F11));
 }
 
 /// The editor says which lane a shortcut of the browser shares its key with, without refusing it or

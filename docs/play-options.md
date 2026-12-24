@@ -1392,3 +1392,26 @@ LR2 의 폭(± ms)
 - 플레이 화면의 옵션 줄에 `LR2 JUDGE` 가 붙는다. 어시스트는 아니다.
 
 구현 위치: `crates/rbms-judge/src/rule.rs`(규칙과 폭), `matcher.rs`(BAD 와 롱노트의 습관), `apps/rbms-player/src/judge_setup.rs`(설정·리플레이·기록 키), 서버 `web/src/server/service/domain/score/ranked-policy.ts`.
+
+## 28. 플레이 중 재시작과 스크린샷(2026-12-24)
+
+플레이 중 재시작: 결과 화면을 거치지 않고 치던 곡을 처음부터 다시 친다. 결정은 [ADR](./acknowledge/2026-12-24-adr-quick-restart-and-screenshot.md).
+
+| 방법 | 새 배치로 | 같은 배치로 |
+| --- | --- | --- |
+| START 와 SELECT 를 함께 1초 누르고 뗀 뒤 3초 안에 | START | SELECT |
+| 키 설정의 전용 키(출고 상태는 비어 있음) | 새 배치로 다시 시작 | 같은 배치로 다시 시작 |
+
+![함께 누르고 있으면 나오는 안내](./assets/2026-12-24-quick-restart/restart-offered.png)
+
+- 함께 누르는 동안 건반이나 턴테이블을 건드리면 LIFT 조절로 보고 안내를 띄우지 않는다. 안내 뒤에 둘을 다시 함께 눌러도 취소된다.
+- 손으로 치는 한 곡에서만 듣는다. 코스, 연습, 오토플레이, 리플레이, 곡을 읽는 중에는 아무 일도 없다. 실패해서 닫히는 중의 START·SELECT 는 전과 같다.
+- 중단한 판은 Escape 로 나갈 때와 같은 규칙으로 남는다. 친 노트가 하나라도 있으면 FAILED 로 저장하고 보낸다. 하나도 없으면 남기지 않는다. 재생 속도를 바꾼 판도 남기지 않는다.
+
+스크린샷: `F7` 을 누르면 지금 보이는 화면을 PNG 로 저장하고 파일 이름을 알린다. 키를 고르는 키 설정 화면만 빼고 모든 화면에서 듣는다. 키 설정에서 다른 키나 컨트롤러 버튼으로 바꾼다.
+
+- 저장 위치는 홈의 `Pictures/R-BMS/`(윈도우는 `사진`), 그런 폴더가 없으면 설정 폴더의 `screenshots/` 다. 이름은 `20261224-153012.png` 처럼 찍은 시각이고 같은 초에 여러 장이면 `-2` 부터 붙는다.
+- 동영상 BGA 를 포함해 그려진 그대로다. 화면 비율을 지키느라 생긴 검은 띠는 넣지 않는다.
+- 이전 설정 파일에서 F7 을 다른 것에 쓰고 있었다면 스크린샷 키는 비어 있다. macOS 에서 F7 이 미디어 키로 잡혀 있으면 `Fn+F7` 다.
+
+구현 위치: `apps/rbms-player/src/stage/play/restart.rs`(누르기와 재시작), `app_result.rs`(`restart_run`), `screenshot.rs`(위치·이름·쓰기), `gpu/picture.rs`(그린 프레임 읽어 오기), `stage/mod.rs`(모든 화면의 키).
