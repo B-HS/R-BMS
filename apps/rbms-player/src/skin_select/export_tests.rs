@@ -46,9 +46,14 @@ const ADJUSTED_ROWS: [SkinRow; 6] = [THEME, COVER, BACKGROUND, JUDGE_X, JUDGE_Y,
 const JUDGE_Y_STEPS: i64 = 12;
 const PANEL_PERCENT: i64 = 60;
 
+/// What the name of every fixture folder begins with. The rest is the test's and the process's
+/// number, whose digits may be anything, so a line that names the folder says nothing of what else a
+/// file holds.
+const HOME_LEAD: &str = "rbms-skin-export-";
+
 /// A folder of a test's own, emptied.
 fn home(tag: &str) -> PathBuf {
-    let home = std::env::temp_dir().join(format!("rbms-skin-export-{tag}-{}", std::process::id()));
+    let home = std::env::temp_dir().join(format!("{HOME_LEAD}{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
     std::fs::create_dir_all(&home).expect("the fixture folder is writable");
     home.canonicalize().expect("the fixture folder was just made")
@@ -211,6 +216,7 @@ fn a_fresh_run_that_names_the_export_draws_what_was_exported() {
 
     rbms_config::save(&second.config, &second.settings).expect("the settings are written");
     let written = std::fs::read_to_string(&second.settings).expect("the settings were written");
+    let written: String = written.lines().filter(|line| !line.contains(HOME_LEAD)).collect();
     assert!(!written.contains("night") && !written.contains("Light") && !written.contains("902"), "the settings file holds what the pack gave");
 
     let again = second.export(&outbox(&home)).expect("an export can be exported again");
