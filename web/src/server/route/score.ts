@@ -11,6 +11,7 @@ import { resolveOptionalApiTokenUser } from '@server/lib/with-api-token'
 import { parseBearerToken } from '@server/lib/token'
 import { RATE_LIMIT, consumeRateLimit, getClientIp } from '@server/lib/with-rate-limit'
 import { GUEST_PLAYER_ID, findSubmissionIntegrityFailure, isPlayedAtPlausible } from '@server/service/domain/score/score.service'
+import { submittedChartShape } from '@server/service/domain/score/submitted-chart'
 import { getScoreCached, revalidateOnChartUpsert, revalidateOnScoreSubmit } from '@server/service/read-cache'
 
 const SUBMISSION_MAX_BYTES = 256 * 1024
@@ -88,8 +89,7 @@ export const createSubmitScoreRoute = () =>
             title: input.chart.title,
             artist: input.chart.artist,
             level: input.chart.level,
-            mode: input.mode,
-            notes: input.total_notes,
+            ...submittedChartShape(input),
             lntype: input.options.lntype,
         })
         if (!resolved) {
