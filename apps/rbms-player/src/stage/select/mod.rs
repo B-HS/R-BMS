@@ -48,7 +48,7 @@ use crate::skin_screen::SelectDraw;
 use crate::stage::result::SkinStatus;
 use crate::stage::{
     Canvas, FoldersState, FrameCtx, KeyConfigState, KeyInput, LayoutPickState, PlayMenuState, SettingsState, SkinMenuState, Stage, StageHandler, TablesState,
-    Transition, is_left_press,
+    TodayState, Transition, is_left_press,
 };
 use crate::text::menus::layout_pick::LayoutPickText;
 use crate::text::notices::{installed, installed_with};
@@ -1150,6 +1150,7 @@ impl SelectState {
             Shortcut::RefKeyConfig => return self.run_event(shared, BUTTON_KEYCONFIG, 0),
             Shortcut::Folders => return Transition::Open(Stage::Folders(FoldersState::new())),
             Shortcut::Tables => return Transition::Open(Stage::Tables(TablesState::new())),
+            Shortcut::Today => return Transition::Open(Stage::Today(TodayState::new(shared))),
             Shortcut::RefMode => self.mode_event(shared, true),
             Shortcut::RefLnMode => self.ln_mode_event(shared, true),
             Shortcut::RefReplay => self.next_replay(shared),

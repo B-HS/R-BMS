@@ -91,6 +91,7 @@ mod keyconfig;
 #[cfg(test)]
 mod keyconfig_tests;
 mod library;
+mod local_day;
 #[cfg(test)]
 mod main_tests;
 mod notify;

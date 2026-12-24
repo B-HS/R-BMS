@@ -45,6 +45,7 @@ mod backfill;
 #[cfg(test)]
 mod backfill_tests;
 mod courses;
+mod day;
 mod foreign;
 mod imported;
 #[cfg(test)]
@@ -70,6 +71,7 @@ use rows::{BEST_COLUMNS, JUDGE_COLUMNS, LOG_COLUMNS, accumulate_day, insert_log,
 
 pub use backfill::{BackfillBatch, BackfillWritten, TRACE_BACKFILL_NOT_STARTED, UntracedPlay};
 pub use courses::{CourseSyncRow, KeptCourse};
+pub use day::{PlayedChart, PlayedStretch, Standing};
 pub use foreign::{ForeignScoreError, ForeignScores, KnownChart, read_foreign_scores};
 pub use imported::{ImportReport, ImportSource, ImportedBest};
 pub use migrate::{ASSIST_UNRECORDED, MigrationReport, SEED_UNRECORDED, migrate_score_book, open_with_import};
