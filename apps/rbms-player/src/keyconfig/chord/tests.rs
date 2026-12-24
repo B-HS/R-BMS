@@ -9,7 +9,7 @@ use crate::gamepad::{PadBinding, PadConfig};
 use crate::keyconfig::{Clash, ControlAction, KeyConfig, Shortcut};
 
 const LCTRL: KeyCode = KeyCode::ControlLeft;
-const F7: KeyCode = KeyCode::F7;
+const F11: KeyCode = KeyCode::F11;
 const F10: KeyCode = KeyCode::F10;
 
 fn chord(first: KeyCode, second: KeyCode) -> KeyBind {
@@ -33,15 +33,15 @@ fn a_chord_is_written_as_two_key_words_and_read_back() {
     for broken in ["F+F", "F+", "+F", "F+NOSUCHKEY", "NOSUCHKEY", ""] {
         assert_eq!(KeyBind::parse(broken), None, "{broken:?}");
     }
-    assert_eq!(KeyBind::chord(F7, F7), None, "one key twice is no chord");
+    assert_eq!(KeyBind::chord(F11, F11), None, "one key twice is no chord");
 }
 
 #[test]
 fn a_chord_is_the_same_keys_in_either_order_and_never_a_single_key() {
-    assert!(chord(F7, F10).same_keys(chord(F10, F7)));
-    assert!(!chord(F7, F10).same_keys(chord(F7, LCTRL)));
-    assert!(!chord(F7, F10).same_keys(KeyBind::Single(F7)));
-    assert!(KeyBind::Single(F7).same_keys(KeyBind::Single(F7)));
+    assert!(chord(F11, F10).same_keys(chord(F10, F11)));
+    assert!(!chord(F11, F10).same_keys(chord(F11, LCTRL)));
+    assert!(!chord(F11, F10).same_keys(KeyBind::Single(F11)));
+    assert!(KeyBind::Single(F11).same_keys(KeyBind::Single(F11)));
 }
 
 /// Two keys make the chord the moment both are down, whichever went down first, and the release of
@@ -49,37 +49,37 @@ fn a_chord_is_the_same_keys_in_either_order_and_never_a_single_key() {
 #[test]
 fn a_chord_is_made_by_its_second_key_in_either_order_and_broken_by_either() {
     let target = Bindable::Shortcut(Shortcut::Folders);
-    let bound = [(target, chord(F7, F10))];
-    assert!(held_chords_with(&bound, &held(&[F7]), F7).is_empty(), "one key is not the chord");
-    assert_eq!(held_chords_with(&bound, &held(&[F7, F10]), F10), [target]);
-    assert_eq!(held_chords_with(&bound, &held(&[F10, F7]), F7), [target], "the other order makes it too");
-    assert!(held_chords_with(&bound, &held(&[F7, F10]), LCTRL).is_empty(), "a key that is not the chord's makes nothing");
-    assert!(held_chords_with(&[(target, KeyBind::Single(F7))], &held(&[F7]), F7).is_empty(), "a single key is no chord");
+    let bound = [(target, chord(F11, F10))];
+    assert!(held_chords_with(&bound, &held(&[F11]), F11).is_empty(), "one key is not the chord");
+    assert_eq!(held_chords_with(&bound, &held(&[F11, F10]), F10), [target]);
+    assert_eq!(held_chords_with(&bound, &held(&[F10, F11]), F11), [target], "the other order makes it too");
+    assert!(held_chords_with(&bound, &held(&[F11, F10]), LCTRL).is_empty(), "a key that is not the chord's makes nothing");
+    assert!(held_chords_with(&[(target, KeyBind::Single(F11))], &held(&[F11]), F11).is_empty(), "a single key is no chord");
 }
 
 /// While both keys of a chord are down they are the chord's, and neither counts as down for what
 /// it alone is bound to.
 #[test]
 fn the_keys_of_a_held_chord_are_the_chords_alone() {
-    let bound = [(Bindable::Control(ControlAction::HiSpeedUp), chord(F7, F10))];
-    assert!(keys_in_held_chords(&bound, &held(&[F7])).is_empty());
-    let both = keys_in_held_chords(&bound, &held(&[F7, F10, LCTRL]));
-    assert!(both.contains(&F7) && both.contains(&F10) && !both.contains(&LCTRL), "{both:?}");
+    let bound = [(Bindable::Control(ControlAction::HiSpeedUp), chord(F11, F10))];
+    assert!(keys_in_held_chords(&bound, &held(&[F11])).is_empty());
+    let both = keys_in_held_chords(&bound, &held(&[F11, F10, LCTRL]));
+    assert!(both.contains(&F11) && both.contains(&F10) && !both.contains(&LCTRL), "{both:?}");
 }
 
 /// One key pressed and let go is that key; a second pressed while the first is held is the two.
 #[test]
 fn a_capture_tells_one_key_from_two_held_together() {
     let mut capture = ChordCapture::default();
-    assert_eq!(capture.press(F7), None, "a key is held on to until it is let go or joined");
-    assert_eq!(capture.press(F7), None, "a repeat of it is not a second key");
-    assert_eq!(capture.release(F7), Some(Captured::Single(F7)));
+    assert_eq!(capture.press(F11), None, "a key is held on to until it is let go or joined");
+    assert_eq!(capture.press(F11), None, "a repeat of it is not a second key");
+    assert_eq!(capture.release(F11), Some(Captured::Single(F11)));
 
     let mut capture = ChordCapture::default();
     assert_eq!(capture.release(KeyCode::Enter), None, "a key let go that went down before the capture is not taken");
-    capture.press(F7);
-    assert_eq!(capture.press(F10), Some(Captured::Chord(F7, F10)));
-    assert_eq!(capture.release(F7), None, "the keys let go after the chord was taken take nothing");
+    capture.press(F11);
+    assert_eq!(capture.press(F10), Some(Captured::Chord(F11, F10)));
+    assert_eq!(capture.release(F11), None, "the keys let go after the chord was taken take nothing");
 }
 
 /// A key config written before chords and ESC existed reads every control and shortcut as it did,
@@ -87,11 +87,11 @@ fn a_capture_tells_one_key_from_two_held_together() {
 #[test]
 fn a_key_config_from_before_chords_still_loads_and_a_chord_survives_the_file() {
     let older: KeyConfig = ron::from_str(
-        r#"(controls: (hispeed_up: "UP", start: "A"), shortcuts: {"folders": "F7"}, pad: (controls: {"START": Button(9)}, shortcuts: {"search": Button(4)}))"#,
+        r#"(controls: (hispeed_up: "UP", start: "A"), shortcuts: {"folders": "F11"}, pad: (controls: {"START": Button(9)}, shortcuts: {"search": Button(4)}))"#,
     )
     .expect("a file from before chords parses");
     assert_eq!(older.control_bind(ControlAction::HiSpeedUp), Some(KeyBind::Single(KeyCode::ArrowUp)));
-    assert_eq!(older.shortcut_bind(Shortcut::Folders), Some(KeyBind::Single(F7)));
+    assert_eq!(older.shortcut_bind(Shortcut::Folders), Some(KeyBind::Single(F11)));
     assert_eq!(older.control_bind(ControlAction::Escape), None, "ESC ships with no key");
     assert!(older.chords().is_empty());
     assert_eq!(older.pad.control_binding(ControlAction::Start), Some(PadBinding::Button(9)));
@@ -100,13 +100,13 @@ fn a_key_config_from_before_chords_still_loads_and_a_chord_survives_the_file() {
 
     let mut keys = KeyConfig::default();
     keys.bind_keys(Mode::BEAT_7K, Bindable::Control(ControlAction::Escape), chord(LCTRL, KeyCode::KeyQ));
-    keys.bind_keys(Mode::BEAT_7K, Bindable::Shortcut(Shortcut::Folders), chord(F10, F7));
+    keys.bind_keys(Mode::BEAT_7K, Bindable::Shortcut(Shortcut::Folders), chord(F10, F11));
     keys.pad.bind_chord(Bindable::Control(ControlAction::Escape), PadBinding::Button(8), PadBinding::Button(9));
     let text = ron::ser::to_string_pretty(&keys, ron::ser::PrettyConfig::default()).expect("a key config is written");
-    assert!(text.contains(r#"escape: "LCTRL+Q""#) && text.contains(r#""folders": "F10+F7""#), "{text}");
+    assert!(text.contains(r#"escape: "LCTRL+Q""#) && text.contains(r#""folders": "F10+F11""#), "{text}");
     let back: KeyConfig = ron::from_str(&text).expect("it reads back");
     assert_eq!(back.control_bind(ControlAction::Escape), Some(chord(LCTRL, KeyCode::KeyQ)));
-    assert_eq!(back.shortcut_bind(Shortcut::Folders), Some(chord(F10, F7)));
+    assert_eq!(back.shortcut_bind(Shortcut::Folders), Some(chord(F10, F11)));
     assert_eq!(back.control_key(ControlAction::Escape), None, "a chord is no single key");
     assert_eq!(back.pad.control_binding(ControlAction::Escape), Some(PadBinding::Button(8)));
     assert_eq!(back.pad.control_chord(ControlAction::Escape), Some(PadBinding::Button(9)));
@@ -118,9 +118,9 @@ fn a_key_config_from_before_chords_still_loads_and_a_chord_survives_the_file() {
 fn only_a_control_or_a_shortcut_takes_a_chord() {
     let mode = Mode::BEAT_7K;
     let mut keys = KeyConfig::default();
-    keys.bind_keys(mode, Bindable::Lane(0), chord(F7, F10));
+    keys.bind_keys(mode, Bindable::Lane(0), chord(F11, F10));
     assert_eq!(keys.lane_token(mode, 0), "Z");
-    keys.bind_keys(mode, Bindable::Control(ControlAction::LiftToggle), chord(F7, KeyCode::F13));
+    keys.bind_keys(mode, Bindable::Control(ControlAction::LiftToggle), chord(F11, KeyCode::F13));
     assert_eq!(keys.control_bind(ControlAction::LiftToggle), None);
 
     let mut pad = PadConfig::default();
@@ -148,21 +148,21 @@ fn the_same_chord_is_refused_on_one_screen_and_a_shared_key_is_only_named() {
     let mode = Mode::BEAT_7K;
     let mut keys = KeyConfig::default();
     let folders = Bindable::Shortcut(Shortcut::Folders);
-    keys.bind_keys(mode, folders, chord(F7, F10));
-    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(F10, F7)), Some(Clash::With(folders)), "the same keys in the other order");
-    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Retry), chord(F10, F7)), None, "the result screen never reads the browser's keys");
-    assert_eq!(keys.clash_of(mode, folders, chord(F10, F7)), None, "a row's own chord is no clash");
+    keys.bind_keys(mode, folders, chord(F11, F10));
+    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(F10, F11)), Some(Clash::With(folders)), "the same keys in the other order");
+    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Retry), chord(F10, F11)), None, "the result screen never reads the browser's keys");
+    assert_eq!(keys.clash_of(mode, folders, chord(F10, F11)), None, "a row's own chord is no clash");
 
     let start = Bindable::Control(ControlAction::Start);
-    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(KeyCode::KeyA, F7)), None, "START's key in a chord is not refused");
-    keys.bind_keys(mode, Bindable::Shortcut(Shortcut::Tables), chord(KeyCode::KeyA, F7));
+    assert_eq!(keys.clash_of(mode, Bindable::Shortcut(Shortcut::Tables), chord(KeyCode::KeyA, F11)), None, "START's key in a chord is not refused");
+    keys.bind_keys(mode, Bindable::Shortcut(Shortcut::Tables), chord(KeyCode::KeyA, F11));
     assert_eq!(keys.chord_overlap(mode, Bindable::Shortcut(Shortcut::Tables)), Some((KeyCode::KeyA, start)), "the editor names what the key does alone");
     assert_eq!(keys.chord_overlap(mode, start), Some((KeyCode::KeyA, Bindable::Shortcut(Shortcut::Tables))), "and START's row names the chord");
     assert_eq!(keys.chord_overlap(mode, folders), None, "two chords sharing a key do nothing alone");
 
     let search = Bindable::Shortcut(Shortcut::Search);
-    assert_eq!(keys.clash_of(mode, search, chord(KeyCode::Enter, F7)), Some(Clash::Fixed));
-    assert_eq!(keys.clash_of(mode, Bindable::Control(ControlAction::HiSpeedUp), chord(KeyCode::Escape, F7)), Some(Clash::Fixed));
+    assert_eq!(keys.clash_of(mode, search, chord(KeyCode::Enter, F11)), Some(Clash::Fixed));
+    assert_eq!(keys.clash_of(mode, Bindable::Control(ControlAction::HiSpeedUp), chord(KeyCode::Escape, F11)), Some(Clash::Fixed));
 }
 
 /// ESC is read on every screen, so its key is refused to every shortcut and every lane and control.

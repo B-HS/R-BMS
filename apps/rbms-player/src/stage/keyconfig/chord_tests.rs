@@ -42,10 +42,10 @@ fn a_row_that_takes_a_chord_waits_to_tell_one_key_from_two() {
     let mut app = app("tell");
     let folders = Bindable::Shortcut(Shortcut::Folders);
     let mut state = waiting_on(&mut app, folders);
-    key(&mut app, &mut state, KeyCode::F7, true);
+    key(&mut app, &mut state, KeyCode::F11, true);
     assert!(state.capturing, "one key held may still become two");
-    key(&mut app, &mut state, KeyCode::F7, false);
-    assert_eq!((state.capturing, bind_of(&app, folders)), (false, Some(KeyBind::Single(KeyCode::F7))));
+    key(&mut app, &mut state, KeyCode::F11, false);
+    assert_eq!((state.capturing, bind_of(&app, folders)), (false, Some(KeyBind::Single(KeyCode::F11))));
 
     let mut state = waiting_on(&mut app, folders);
     key(&mut app, &mut state, KeyCode::ControlLeft, true);
@@ -69,23 +69,23 @@ fn a_chord_another_row_has_or_with_a_kept_key_is_refused() {
     let mut app = app("refused");
     let tables = Bindable::Shortcut(Shortcut::Tables);
     let mut state = waiting_on(&mut app, tables);
-    key(&mut app, &mut state, KeyCode::F7, true);
+    key(&mut app, &mut state, KeyCode::F11, true);
     key(&mut app, &mut state, KeyCode::Escape, true);
     assert!(!state.capturing);
     assert_eq!(bind_of(&app, tables), Some(KeyBind::Single(KeyCode::KeyT)));
 
     let folders = Bindable::Shortcut(Shortcut::Folders);
-    app.shared.keyconfig.bind_keys(app.shared.kc_edit_mode, folders, KeyBind::chord(KeyCode::F7, KeyCode::F10).expect("two keys"));
+    app.shared.keyconfig.bind_keys(app.shared.kc_edit_mode, folders, KeyBind::chord(KeyCode::F11, KeyCode::F10).expect("two keys"));
     let mut state = waiting_on(&mut app, tables);
     key(&mut app, &mut state, KeyCode::F10, true);
-    key(&mut app, &mut state, KeyCode::F7, true);
+    key(&mut app, &mut state, KeyCode::F11, true);
     assert_eq!(state.notice, Notice::ChordTaken(folders));
     assert_eq!(bind_of(&app, tables), Some(KeyBind::Single(KeyCode::KeyT)));
     let (said, _) = state.status(&app.shared, &Bindings::read(&app.shared.keyconfig, app.shared.kc_edit_mode));
     assert!(said.contains("COMBINATION") && said.contains(&folders.label(app.shared.kc_edit_mode)), "{said}");
 
     let mut state = waiting_on(&mut app, tables);
-    key(&mut app, &mut state, KeyCode::F7, true);
+    key(&mut app, &mut state, KeyCode::F11, true);
     key(&mut app, &mut state, KeyCode::ArrowUp, true);
     assert_eq!(state.notice, Notice::Fixed);
 }
@@ -99,9 +99,9 @@ fn a_chord_sharing_a_key_with_a_single_key_is_taken_and_both_rows_say_so() {
     let tables = Bindable::Shortcut(Shortcut::Tables);
     let mut state = waiting_on(&mut app, tables);
     key(&mut app, &mut state, KeyCode::KeyA, true);
-    key(&mut app, &mut state, KeyCode::F7, true);
+    key(&mut app, &mut state, KeyCode::F11, true);
     assert_eq!(state.notice, Notice::None);
-    assert_eq!(bind_of(&app, tables), KeyBind::chord(KeyCode::KeyA, KeyCode::F7));
+    assert_eq!(bind_of(&app, tables), KeyBind::chord(KeyCode::KeyA, KeyCode::F11));
 
     let mut state = KeyConfigState { sel: state.sel, ..KeyConfigState::new() };
     let (said, color) = state.status(&app.shared, &Bindings::read(&app.shared.keyconfig, mode));

@@ -172,6 +172,9 @@ rbms_model::translations! {
         Start => ("START"),
         Select => ("SELECT"),
         Escape => ("ESC"),
+        RestartNew => ("RESTART ON A NEW LAYOUT", "새 배치로 다시 시작", "新しい配置でやり直す"),
+        RestartSame => ("RESTART ON THE SAME LAYOUT", "같은 배치로 다시 시작", "同じ配置でやり直す"),
+        Screenshot => ("SCREENSHOT (EVERY SCREEN)", "스크린샷 저장 (모든 화면)", "スクリーンショット保存（全画面）"),
     }
 }
 

@@ -91,8 +91,9 @@ fn default_config_has_every_mode_and_control() {
 /// a key a player asks for in the key editor rather than one shipped where a stray press in a run
 /// would move something -- the switch that lets the offset adjust itself above all. The modifier
 /// for the finer step is among them because no one key is free on every shipped layout: unbound,
-/// it is the shift that plays no lane. ESC is among them because Escape itself is always there.
-const UNBOUND_BY_DEFAULT: [ControlAction; 10] = [
+/// it is the shift that plays no lane. ESC is among them because Escape itself is always there, and
+/// the two that start the chart again because a stray press of one would throw the run away.
+const UNBOUND_BY_DEFAULT: [ControlAction; 12] = [
     ControlAction::HiddenUp,
     ControlAction::HiddenDown,
     ControlAction::LiftToggle,
@@ -103,6 +104,8 @@ const UNBOUND_BY_DEFAULT: [ControlAction; 10] = [
     ControlAction::AutoAdjustToggle,
     ControlAction::Fine,
     ControlAction::Escape,
+    ControlAction::RestartNew,
+    ControlAction::RestartSame,
 ];
 
 #[test]
@@ -388,7 +391,7 @@ fn control_token_matches_default_strings() {
 
 #[test]
 fn control_action_all_has_distinct_nonempty_labels() {
-    assert_eq!(ControlAction::ALL.len(), 21);
+    assert_eq!(ControlAction::ALL.len(), 24);
     let mut labels: Vec<&str> = ControlAction::ALL.iter().map(|a| a.label()).collect();
     for l in &labels {
         assert!(!l.is_empty(), "label non-empty");
@@ -904,7 +907,7 @@ fn a_moved_shortcut_survives_the_file_and_one_left_without_a_key_stays_without()
     let mut keys = KeyConfig::default();
     keys.bind(mode, shortcut(Shortcut::Search), Some(KeyCode::F6));
     keys.bind(mode, shortcut(Shortcut::Folders), None);
-    keys.bind(mode, shortcut(Shortcut::Tables), Some(KeyCode::F7));
+    keys.bind(mode, shortcut(Shortcut::Tables), Some(KeyCode::F11));
     keys.restore(mode, shortcut(Shortcut::Tables));
     let text = ron::ser::to_string_pretty(&keys, ron::ser::PrettyConfig::default()).unwrap();
     let back: KeyConfig = ron::from_str(&text).unwrap();
@@ -961,9 +964,9 @@ fn a_key_config_written_before_the_table_reload_reads_as_it_did() {
     assert_eq!((Shortcut::ReloadTables.group(), Shortcut::ReloadTables.screen()), (crate::keyconfig::ShortcutGroup::Browser, ShortcutScreen::Browser));
     assert!(Shortcut::ReloadTables.takes_a_pad(), "a controller can be given the reload");
 
-    let earlier = r#"(lanes: {"7k": ["LSHIFT", "Z", "S", "X", "D", "C", "F", "V"]}, shortcuts: {"tables": "F7", "folders": ""})"#;
+    let earlier = r#"(lanes: {"7k": ["LSHIFT", "Z", "S", "X", "D", "C", "F", "V"]}, shortcuts: {"tables": "F11", "folders": ""})"#;
     let older: KeyConfig = ron::from_str(earlier).expect("an earlier file parses");
-    assert_eq!(older.shortcut_key(Shortcut::Tables), Some(KeyCode::F7), "what the file says is read as before");
+    assert_eq!(older.shortcut_key(Shortcut::Tables), Some(KeyCode::F11), "what the file says is read as before");
     assert_eq!(older.shortcut_key(Shortcut::Folders), None);
     assert_eq!(older.shortcut_key(Shortcut::ReloadTables), Some(shipped), "a file with no word for the reload leaves it on the key it ships on");
     assert_eq!(older.shortcut_on(ShortcutScreen::Browser, shipped), Some(Shortcut::ReloadTables));
@@ -980,7 +983,7 @@ fn a_key_config_written_before_the_table_reload_reads_as_it_did() {
     moved.bind(Mode::BEAT_7K, shortcut(Shortcut::ReloadTables), Some(KeyCode::F10));
     let back: KeyConfig = ron::from_str(&ron::ser::to_string(&moved).expect("the key config is written")).expect("it reads back");
     assert_eq!(back.shortcut_key(Shortcut::ReloadTables), Some(KeyCode::F10));
-    assert_eq!(back.shortcut_key(Shortcut::Tables), Some(KeyCode::F7));
+    assert_eq!(back.shortcut_key(Shortcut::Tables), Some(KeyCode::F11));
 }
 
 /// The key that plays the chart of a replay being watched on the replay's layout is a key of the
@@ -1173,7 +1176,7 @@ fn esc_cannot_take_a_key_any_screen_keeps_for_itself() {
             }
         }
     }
-    assert_eq!(keys.clash(mode, esc, KeyCode::F7), None, "a key no screen keeps is free");
+    assert_eq!(keys.clash(mode, esc, KeyCode::F11), None, "a key no screen keeps is free");
 }
 
 /// As shipped nothing clashes in any mode, so a fresh install opens the key editor with no row in
@@ -1524,4 +1527,20 @@ fn a_file_from_before_the_offset_keys_loads_from_disk_and_survives_being_written
     let again = KeyConfig::load(&path);
     assert_eq!(again.bound_keys(Mode::BEAT_7K), loaded.bound_keys(Mode::BEAT_7K));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The screenshot ships on F7, and a key config written before it did reads it there too -- unless
+/// that file gives F7 to anything, a shortcut of a screen included, since the screenshot is read on
+/// every one of them.
+#[test]
+fn the_screenshot_ships_on_a_key_and_takes_it_from_nothing() {
+    assert_eq!(KeyConfig::default().control_key(ControlAction::Screenshot), Some(KeyCode::F7));
+    let older = "(generation: 2)";
+    let read = |file: &str| ron::from_str::<KeyConfig>(file).expect("the file parses").control_key(ControlAction::Screenshot);
+    assert_eq!(read(older), Some(KeyCode::F7));
+    assert_eq!(read("(generation: 2, controls: (fine: \"F7\"))"), None);
+    let mut keys: KeyConfig = ron::from_str(older).expect("the file parses");
+    keys.shortcuts.insert(Shortcut::Filter.config_key().to_string(), "F7".into());
+    assert_eq!(keys.control_key(ControlAction::Screenshot), None);
+    assert!(Bindable::Control(ControlAction::Screenshot).read_with(Bindable::Shortcut(Shortcut::Filter)));
 }

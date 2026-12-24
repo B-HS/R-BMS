@@ -580,7 +580,10 @@ impl AppShared {
             | ControlAction::Fine
             | ControlAction::Start
             | ControlAction::Select
-            | ControlAction::Escape => ControlEffect::None,
+            | ControlAction::Escape
+            | ControlAction::RestartNew
+            | ControlAction::RestartSame
+            | ControlAction::Screenshot => ControlEffect::None,
         }
     }
 

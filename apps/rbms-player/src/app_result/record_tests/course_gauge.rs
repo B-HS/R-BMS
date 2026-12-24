@@ -12,7 +12,7 @@ use super::*;
 
 /// The library a course of the recorded chart is played from: the one chart, so every stage of it
 /// resolves.
-fn library_of_the_recorded_chart() -> Library {
+pub(super) fn library_of_the_recorded_chart() -> Library {
     let model = recorded_model();
     Library::from_songs(vec![rbms_library::SongEntry {
         path: PathBuf::from(RECORDED_CHART_NAME),

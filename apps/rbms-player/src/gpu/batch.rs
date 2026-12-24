@@ -16,7 +16,6 @@ use rbms_render::{BlendMode, Color, DistanceFieldParams, QuadParams, Rect, Textu
 /// Bytes the rows of a copy between a texture and a buffer are padded to, which `wgpu` requires of
 /// such a copy in either direction: the offscreen target's read back is one. A queue write, which is
 /// how a texture is uploaded, takes rows at any stride.
-#[cfg(test)]
 pub(crate) const COPY_BYTES_PER_ROW_ALIGNMENT: u32 = 256;
 
 /// Bytes per pixel in the RGBA8 textures the registry holds.
@@ -247,7 +246,6 @@ pub(crate) fn scissor_rect(clip: ClipState, viewport: (f32, f32, f32, f32), logi
 /// Bytes one row of a `width`-pixel RGBA8 image takes once padded out to
 /// [`COPY_BYTES_PER_ROW_ALIGNMENT`], which is the stride a copy between a texture and a buffer has
 /// to be given in either direction.
-#[cfg(test)]
 pub(crate) fn padded_row_bytes(width: u32) -> u32 {
     (width * BYTES_PER_PIXEL).div_ceil(COPY_BYTES_PER_ROW_ALIGNMENT) * COPY_BYTES_PER_ROW_ALIGNMENT
 }

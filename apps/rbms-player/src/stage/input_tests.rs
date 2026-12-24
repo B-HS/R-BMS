@@ -20,7 +20,7 @@ use crate::{App, Config, LaunchOptions};
 const CHART: &str = "#PLAYER 1\n#TITLE t\n#BPM 120\n#WAV01 a.wav\n#00111:0101\n#09911:01\n";
 
 /// Two keys no shipped layout gives anything, and the key the first lane ships on.
-const F7: KeyCode = KeyCode::F7;
+const F11: KeyCode = KeyCode::F11;
 const F10: KeyCode = KeyCode::F10;
 const LANE_KEY: KeyCode = KeyCode::KeyZ;
 
@@ -78,8 +78,8 @@ fn leaves(transition: &Transition) -> bool {
 #[test]
 fn a_chord_runs_its_control_once_in_either_order_and_still_plays_the_lane_of_its_key() {
     let mut app = fresh_app();
-    bind(&mut app, Bindable::Control(ControlAction::HiSpeedUp), chord(F7, LANE_KEY));
-    bind(&mut app, Bindable::Control(ControlAction::HiSpeedDown), KeyBind::Single(F7));
+    bind(&mut app, Bindable::Control(ControlAction::HiSpeedUp), chord(F11, LANE_KEY));
+    bind(&mut app, Bindable::Control(ControlAction::HiSpeedDown), KeyBind::Single(F11));
     app.shared.config.play.hispeed = 2.0;
     running(&mut app);
     let now = Instant::now();
@@ -87,16 +87,16 @@ fn a_chord_runs_its_control_once_in_either_order_and_still_plays_the_lane_of_its
 
     key(&mut app, LANE_KEY, true, now);
     assert_eq!(speed(&app), 2.0, "one key of the chord is not the chord");
-    key(&mut app, F7, true, now + STEP);
+    key(&mut app, F11, true, now + STEP);
     let up = speed(&app);
-    assert!(up > 2.0, "the chord ran HI-SPEED UP and not F7's own HI-SPEED DOWN beside it: {up}");
-    key(&mut app, F7, false, now + STEP * 2);
+    assert!(up > 2.0, "the chord ran HI-SPEED UP and not F11's own HI-SPEED DOWN beside it: {up}");
+    key(&mut app, F11, false, now + STEP * 2);
     key(&mut app, LANE_KEY, false, now + STEP * 3);
     assert_eq!(speed(&app), up, "letting go runs nothing");
 
-    key(&mut app, F7, true, now + STEP * 4);
+    key(&mut app, F11, true, now + STEP * 4);
     let down = speed(&app);
-    assert!(down < up, "F7 pressed first runs what it alone is bound to");
+    assert!(down < up, "F11 pressed first runs what it alone is bound to");
     key(&mut app, LANE_KEY, true, now + STEP * 5);
     assert!(speed(&app) > down, "the other order makes the chord too");
     key(&mut app, LANE_KEY, false, now + STEP * 6);
@@ -108,16 +108,16 @@ fn a_chord_runs_its_control_once_in_either_order_and_still_plays_the_lane_of_its
 #[test]
 fn a_chord_is_held_while_both_keys_are_and_takes_its_keys_from_what_they_hold_alone() {
     let mut app = fresh_app();
-    bind(&mut app, Bindable::Control(ControlAction::HiSpeedUp), chord(F7, F10));
+    bind(&mut app, Bindable::Control(ControlAction::HiSpeedUp), chord(F11, F10));
     bind(&mut app, Bindable::Shortcut(Shortcut::Folders), chord(KeyCode::KeyA, LANE_KEY));
     let down = |app: &mut App, code: KeyCode| app.shared.note_key(&KeyInput { code, pressed: true, released: false, text: None });
     let up = |app: &mut App, code: KeyCode| app.shared.note_key(&KeyInput { code, pressed: false, released: true, text: None });
 
-    down(&mut app, F7);
+    down(&mut app, F11);
     assert!(!app.shared.control_repeating(ControlAction::HiSpeedUp));
     down(&mut app, F10);
     assert!(app.shared.control_repeating(ControlAction::HiSpeedUp), "both keys down");
-    up(&mut app, F7);
+    up(&mut app, F11);
     assert!(!app.shared.control_repeating(ControlAction::HiSpeedUp), "either let go stops it");
 
     down(&mut app, KeyCode::KeyA);
@@ -186,25 +186,25 @@ fn the_key_given_to_esc_plays_a_lane_that_has_it() {
 #[test]
 fn the_press_that_makes_a_chord_is_the_chords_shortcut_and_not_its_keys_own() {
     let mut app = fresh_app();
-    bind(&mut app, Bindable::Shortcut(Shortcut::Folders), chord(F7, F10));
+    bind(&mut app, Bindable::Shortcut(Shortcut::Folders), chord(F11, F10));
     bind(&mut app, Bindable::Shortcut(Shortcut::Tables), KeyBind::Single(F10));
-    bind(&mut app, Bindable::Shortcut(Shortcut::OptionsHold), chord(F7, KeyCode::F11));
+    bind(&mut app, Bindable::Shortcut(Shortcut::OptionsHold), chord(F11, KeyCode::F12));
     let note = |app: &mut App, code: KeyCode, pressed: bool| app.shared.note_key(&KeyInput { code, pressed, released: !pressed, text: None });
 
     note(&mut app, F10, true);
     assert_eq!(app.shared.shortcut_for(ShortcutScreen::Browser, F10), Some(Shortcut::Tables), "alone, the key is its own");
     note(&mut app, F10, false);
-    note(&mut app, F7, true);
-    assert_eq!(app.shared.shortcut_for(ShortcutScreen::Browser, F7), None);
+    note(&mut app, F11, true);
+    assert_eq!(app.shared.shortcut_for(ShortcutScreen::Browser, F11), None);
     note(&mut app, F10, true);
     assert_eq!(app.shared.shortcut_for(ShortcutScreen::Browser, F10), Some(Shortcut::Folders));
     assert!(app.shared.is_shortcut(Shortcut::Folders, F10) && !app.shared.is_shortcut(Shortcut::Tables, F10));
     assert_eq!(app.shared.shortcut_for(ShortcutScreen::Result, F10), None, "a screen reads only its own shortcuts");
 
-    note(&mut app, KeyCode::F11, true);
-    assert!(app.shared.is_shortcut(Shortcut::OptionsHold, KeyCode::F11));
-    note(&mut app, F7, false);
-    assert!(app.shared.is_shortcut(Shortcut::OptionsHold, F7), "the release that breaks a held chord is its key going up");
+    note(&mut app, KeyCode::F12, true);
+    assert!(app.shared.is_shortcut(Shortcut::OptionsHold, KeyCode::F12));
+    note(&mut app, F11, false);
+    assert!(app.shared.is_shortcut(Shortcut::OptionsHold, F11), "the release that breaks a held chord is its key going up");
 }
 
 /// Outside a run the press that makes a chord is the chord's alone: its lane is played only in a
@@ -232,11 +232,11 @@ fn the_lane_of_the_press_that_makes_a_chord_is_played_only_in_a_run() {
 fn losing_focus_breaks_a_chord_and_lets_esc_come_up() {
     let mut app = fresh_app();
     app.shared.config.play.play_escape = PlayEscape::Hold;
-    bind(&mut app, Bindable::Control(ControlAction::Escape), chord(F7, F10));
+    bind(&mut app, Bindable::Control(ControlAction::Escape), chord(F11, F10));
     bind(&mut app, Bindable::Control(ControlAction::HiSpeedUp), chord(KeyCode::F11, KeyCode::F12));
     running(&mut app);
     let now = Instant::now();
-    key(&mut app, F7, true, now);
+    key(&mut app, F11, true, now);
     key(&mut app, F10, true, now);
     app.shared.note_key(&KeyInput { code: KeyCode::F11, pressed: true, released: false, text: None });
     app.shared.note_key(&KeyInput { code: KeyCode::F12, pressed: true, released: false, text: None });
@@ -329,4 +329,41 @@ fn the_key_editor_takes_escs_button_while_it_waits_for_an_element() {
     let event = crate::gamepad::PadEvent::Control(ControlAction::Escape);
     let left = app.stage.handle_marked_pad(&mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 }, event, PadMark::default());
     assert!(leaves(&left), "ESC on the controller saves and leaves the editor");
+}
+
+/// The key of the screenshot asks for one on whatever screen is up and reaches no screen; the key
+/// editor reads it as it is, to find its row or to bind it.
+#[test]
+fn the_screenshot_key_is_read_on_every_screen() {
+    let taken = |app: &mut App| std::mem::take(&mut app.shared.screenshot_asked);
+    let mut app = fresh_app();
+    assert!(!leaves(&key(&mut app, KeyCode::F7, true, Instant::now())));
+    assert!(taken(&mut app), "the browser took no picture");
+    assert!(!leaves(&key(&mut app, KeyCode::F7, false, Instant::now())));
+    assert!(!taken(&mut app), "letting go of the key took another");
+
+    running(&mut app);
+    key(&mut app, KeyCode::F7, true, Instant::now());
+    assert!(taken(&mut app), "a run took no picture");
+
+    let mut app = fresh_app();
+    app.stage = Stage::KeyConfig(KeyConfigState::new());
+    key(&mut app, KeyCode::F7, true, Instant::now());
+    assert!(!taken(&mut app), "the key editor took a picture instead of reading the key");
+}
+
+/// The screenshot on two keys, and on a button of the controller.
+#[test]
+fn a_chord_and_a_button_ask_for_a_screenshot() {
+    let mut app = fresh_app();
+    bind(&mut app, Bindable::Control(ControlAction::Screenshot), chord(F11, F10));
+    key(&mut app, F11, true, Instant::now());
+    assert!(!app.shared.screenshot_asked);
+    key(&mut app, F10, true, Instant::now());
+    assert!(std::mem::take(&mut app.shared.screenshot_asked));
+
+    let event = crate::gamepad::PadEvent::Control(ControlAction::Screenshot);
+    let mark = PadMark { pressed: true, ..PadMark::default() };
+    app.stage.handle_marked_pad(&mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 }, event, mark);
+    assert!(app.shared.screenshot_asked);
 }

@@ -684,6 +684,50 @@ fn a_failed_run_started_again_is_kept_first() {
     assert_eq!(kept.clear, rbms_judge::clear_type_id(rbms_judge::ClearType::Failed));
 }
 
+/// A key given to starting again leaves the run in the middle and starts its chart over, laid out
+/// afresh or as it was. Nothing has been hit, so nothing is kept of it.
+#[test]
+fn a_restart_key_starts_the_chart_over_in_the_middle_of_a_run() {
+    for (action, keeps_layout) in [(ControlAction::RestartNew, false), (ControlAction::RestartSame, true)] {
+        let mut app = app_with_play_skin(if keeps_layout { "restart-same" } else { "restart-afresh" });
+        let mut pixels = canvas();
+        with_the_chart_in_the_library(&mut app);
+        app.shared.keyconfig.set_control(action, KeyCode::F11);
+        started(&mut app, &mut pixels, unplayed());
+        let seed = play(&app).session.seed();
+        assert_eq!(phase(&app), Some(PlayPhase::Play));
+        let input = press(KeyCode::F11);
+        app.shared.note_key(&input);
+        assert!(matches!(app.stage.handle_key(&mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 }, input), Transition::Stay));
+        assert!(matches!(frame(&mut app, &mut pixels), Transition::To(Stage::Loading(_))), "{action:?} did not start the chart again");
+        assert_eq!(app.shared.retry_seed, keeps_layout.then_some(seed), "{action:?} carried the wrong layout over");
+        let plays = app.shared.scoredb.as_ref().expect("the score database").all_plays().expect("the history reads");
+        assert!(plays.is_empty(), "a run that hit nothing was kept");
+    }
+}
+
+/// START and SELECT held together for a second and let go offer the same, and one of them pressed
+/// alone after that takes it. A run of a course offers nothing.
+#[test]
+fn holding_start_and_select_offers_a_restart() {
+    let mut app = app_with_play_skin("restart-hold");
+    let mut pixels = canvas();
+    with_the_chart_in_the_library(&mut app);
+    started(&mut app, &mut pixels, unplayed());
+    let began = Instant::now();
+    let mut step = |after_ms: u64, inputs: &[KeyInput<'_>]| {
+        for input in inputs {
+            app.shared.note_key(input);
+        }
+        let Stage::Play(play) = &mut app.stage else { panic!("the run is not up") };
+        play.restart_if_asked(&mut app.shared, began + Duration::from_millis(after_ms))
+    };
+    assert!(step(0, &[press(START_KEY), press(SELECT_KEY)]).is_none());
+    assert!(step(1_000, &[]).is_none());
+    assert!(step(1_100, &[release(START_KEY), release(SELECT_KEY)]).is_none());
+    assert!(matches!(step(1_500, &[press(SELECT_KEY)]), Some(Transition::To(Stage::Loading(_)))));
+}
+
 /// A run that is not played by hand is not started again: START on a failed replay changes
 /// nothing, and the failure closes as it would have.
 #[test]

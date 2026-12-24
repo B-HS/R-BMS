@@ -636,6 +636,21 @@ pub(crate) fn record_retried_run(state: &PlayState, shared: &mut AppShared) {
     notify_text(Level::Info, NoticeText::RetriedRunKept, &[]);
 }
 
+/// Keep and send a run the player has left to start its chart over, as leaving it for its result
+/// screen would have ([`enter_result_of_a_left_run`]): a FAILED run whose notes not reached were let
+/// pass, or the run it came to when every note had gone by. Practice and a changed playback rate
+/// keep nothing, and neither does a run that has hit nothing (the player's decision of 2026-10-19).
+fn record_restarted_run(state: &PlayState, shared: &mut AppShared) {
+    let ended = state.has_ended();
+    if state.keeps_no_record() || (!ended && state.has_judged_nothing()) {
+        return;
+    }
+    let summary = if ended { state.session.summary() } else { state.session.summary().left_unfinished() };
+    let recorded = record_run(state, shared, &summary, &state.session.record());
+    send_without_a_screen(shared, &recorded);
+    notify_text(Level::Info, NoticeText::RestartedRunKept, &[]);
+}
+
 /// Send a run that was kept with no result screen to report on: to the extra profiles at once, and
 /// to the main server by a records sync of this one run.
 fn send_without_a_screen(shared: &mut AppShared, recorded: &RecordedRun) {
@@ -916,10 +931,24 @@ pub(crate) fn retry(shared: &mut AppShared) -> Transition {
 pub(crate) fn retry_failed_run(state: &PlayState, shared: &mut AppShared, same_layout: bool) -> Option<Transition> {
     played_song_index(shared)?;
     record_retried_run(state, shared);
+    Some(start_over(state, shared, same_layout))
+}
+
+/// Leave the run `state` in the middle and start its chart again, on its own layout or a new one as
+/// [`retry_failed_run`] does for a run that has failed. The run is kept as one left by Escape is
+/// ([`record_restarted_run`]).
+pub(crate) fn restart_run(state: &PlayState, shared: &mut AppShared, same_layout: bool) -> Option<Transition> {
+    played_song_index(shared)?;
+    record_restarted_run(state, shared);
+    Some(start_over(state, shared, same_layout))
+}
+
+/// Start the chart of `state` again, on the seed it was laid out with or on a new one.
+fn start_over(state: &PlayState, shared: &mut AppShared, same_layout: bool) -> Transition {
     shared.retry_seed = same_layout.then(|| state.session.seed());
     let again = retry(shared);
     shared.save_settings();
-    Some(again)
+    again
 }
 
 /// Start the chart after this one in the browser's current order. At the end of the list there is

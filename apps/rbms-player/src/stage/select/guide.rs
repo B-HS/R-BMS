@@ -56,22 +56,24 @@ const KEY_ROLES: [(SelectKey, GuideText); 7] = [
 
 /// The controls of a run the guide lists two to a line: the pair of keys, the one that lessens
 /// first, and what the pair moves.
-const CONTROL_PAIRS: [(ControlAction, ControlAction, GuideText); 6] = [
+const CONTROL_PAIRS: [(ControlAction, ControlAction, GuideText); 7] = [
     (ControlAction::HiSpeedDown, ControlAction::HiSpeedUp, GuideText::HiSpeedDownUp),
     (ControlAction::CoverDown, ControlAction::CoverUp, GuideText::LaneCoverLessMore),
     (ControlAction::LiftDown, ControlAction::LiftUp, GuideText::LiftDownUp),
     (ControlAction::HiddenDown, ControlAction::HiddenUp, GuideText::HiddenLessMore),
     (ControlAction::GreenDown, ControlAction::GreenUp, GuideText::GreenNumberDownUp),
     (ControlAction::OffsetDown, ControlAction::OffsetUp, GuideText::JudgeOffsetHold),
+    (ControlAction::RestartNew, ControlAction::RestartSame, GuideText::RestartNewSame),
 ];
 
 /// The controls of a run the guide lists one to a line.
-const CONTROL_SWITCHES: [(ControlAction, GuideText); 5] = [
+const CONTROL_SWITCHES: [(ControlAction, GuideText); 6] = [
     (ControlAction::CoverToggle, GuideText::LaneCoverOnOff),
     (ControlAction::LiftToggle, GuideText::LiftOnOff),
     (ControlAction::HiddenToggle, GuideText::HiddenOnOff),
     (ControlAction::KeepGreenToggle, GuideText::KeepGreenNumber),
     (ControlAction::AutoAdjustToggle, GuideText::AutoAdjust),
+    (ControlAction::Screenshot, GuideText::Screenshot),
 ];
 
 /// The panel's width and the room it keeps round what it lists.
@@ -463,11 +465,11 @@ mod tests {
     fn a_chord_is_named_as_its_two_keys_and_the_key_given_to_esc_beside_escape() {
         let mut app = app();
         let mode = app.shared.mode;
-        let chord = KeyBind::chord(KeyCode::ControlLeft, KeyCode::F7).expect("two keys");
+        let chord = KeyBind::chord(KeyCode::ControlLeft, KeyCode::F11).expect("two keys");
         app.shared.keyconfig.bind_keys(mode, crate::keyconfig::Bindable::Shortcut(Shortcut::Folders), chord);
         app.shared.keyconfig.set_control(ControlAction::Escape, KeyCode::Backspace);
         let rows: Vec<String> = columns(&app.shared).into_iter().flatten().flat_map(|section| section.rows).map(|row| row.keys).collect();
-        assert!(rows.iter().any(|keys| keys == "LCTRL + F7"), "{rows:#?}");
+        assert!(rows.iter().any(|keys| keys == "LCTRL + F11"), "{rows:#?}");
         assert!(rows.iter().any(|keys| keys == "ESC / BACKSPACE"), "{rows:#?}");
     }
 
