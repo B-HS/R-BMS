@@ -75,9 +75,49 @@ jobs:
           echo "version=$new" >> "$GITHUB_OUTPUT"
           echo "tag=$tag"     >> "$GITHUB_OUTPUT"
 
-  build-macos:
+  # The three binaries, built side by side (release-build.yml).
+  binaries:
     needs: [version]
     if: always() && needs.version.result != 'failure'
+    uses: ./.github/workflows/release-build.yml
+    with:
+      ref: ${{ needs.version.outputs.tag || github.ref }}
+
+  # The Apple credentials are tried beside the builds, not after them, so a wrong secret shows in the
+  # first seconds of the run instead of when the app is signed. The secret names are the ones the
+  # maintainer's other macOS release already uses, so one set serves both.
+  credentials:
+    needs: [version]
+    if: always() && needs.version.result != 'failure'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    env:
+      MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag || github.ref }}
+      - name: Open the signing certificate
+        if: env.MACOS_CERTIFICATE_P12 != ''
+        run: bash scripts/macos-signing-keychain.sh
+      - name: Check the notarisation account
+        if: env.MACOS_CERTIFICATE_P12 != '' && env.APPLE_ID != '' && env.APPLE_APP_SPECIFIC_PASSWORD != '' && env.APPLE_TEAM_ID != ''
+        run: |
+          set -euo pipefail
+          xcrun notarytool history --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" > /dev/null
+          echo "notarytool accepted the account"
+      - name: Remove the signing keychain
+        if: always() && env.MACOS_CERTIFICATE_P12 != ''
+        run: security delete-keychain "$RUNNER_TEMP/rbms-signing.keychain-db" || true
+
+  build-macos:
+    needs: [version, binaries, credentials]
+    if: always() && needs.binaries.result == 'success' && needs.credentials.result == 'success'
     runs-on: macos-latest
     # Signing and notarisation are used when their secrets are set and skipped when they are not,
     # so a repository with no Apple credentials still gets an ad-hoc signed build. The secret
@@ -90,76 +130,27 @@ jobs:
       APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
-      # The credentials are checked before anything is built, so a wrong secret stops the job in
-      # its first seconds instead of after the two release builds. With a Developer ID certificate:
-      # a temporary keychain holds it for this job only, and the identity is read off the
-      # certificate unless APPLE_SIGNING_IDENTITY names one. Only the shape of a bad value is
-      # reported, never the value (signing-check.yml runs the same checks on their own).
-      - name: Prepare the signing keychain
-        if: env.MACOS_CERTIFICATE_P12 != ''
-        run: |
-          set -euo pipefail
-          export LC_ALL=C
-          KEYCHAIN="$RUNNER_TEMP/rbms-signing.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
-          # tolerate wrapped or pasted base64 (newlines, CR, spaces)
-          printf '%s' "$MACOS_CERTIFICATE_P12" | tr -d ' \t\r\n' > "$RUNNER_TEMP/certificate.b64"
-          OUTSIDE="$(tr -d 'A-Za-z0-9+/=' < "$RUNNER_TEMP/certificate.b64" | wc -c | tr -d ' ')"
-          if [ "$OUTSIDE" != "0" ] || ! base64 --decode < "$RUNNER_TEMP/certificate.b64" > "$RUNNER_TEMP/certificate.p12"; then
-            rm -f "$RUNNER_TEMP/certificate.b64" "$RUNNER_TEMP/certificate.p12"
-            echo "MACOS_CERTIFICATE_P12 is not the base64 text of a .p12 file ($OUTSIDE bytes outside the base64 alphabet)." >&2
-            echo "Set it with: base64 -i certificate.p12 | gh secret set MACOS_CERTIFICATE_P12" >&2
-            exit 1
-          fi
-          rm -f "$RUNNER_TEMP/certificate.b64"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          if ! security import "$RUNNER_TEMP/certificate.p12" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN" > /dev/null; then
-            rm -f "$RUNNER_TEMP/certificate.p12"
-            echo "The certificate did not open with MACOS_CERTIFICATE_PASSWORD." >&2
-            exit 1
-          fi
-          rm -f "$RUNNER_TEMP/certificate.p12"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
-          security list-keychain -d user -s "$KEYCHAIN"
-          IDENTITY="$APPLE_SIGNING_IDENTITY"
-          if [ -z "$IDENTITY" ]; then
-            IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | sed -n 's/.*"\(.*\)".*/\1/p' | head -1)"
-          fi
-          if [ -z "$IDENTITY" ]; then
-            echo "failed to derive a signing identity from MACOS_CERTIFICATE_P12" >&2
-            exit 1
-          fi
-          echo "SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
-      - name: Check the notarisation account
-        if: env.MACOS_CERTIFICATE_P12 != '' && env.APPLE_ID != '' && env.APPLE_APP_SPECIFIC_PASSWORD != '' && env.APPLE_TEAM_ID != ''
-        run: |
-          set -euo pipefail
-          xcrun notarytool history --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" > /dev/null
-          echo "notarytool accepted the account"
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.version.outputs.tag || github.ref }}
-      # Pinned to the same version as rust-toolchain.toml; bump both together. cargo follows that
-      # file whatever is installed here, so a target added to another toolchain is never used.
-      - uses: dtolnay/rust-toolchain@master
+      # A temporary keychain holds the certificate for this job only.
+      - name: Prepare the signing keychain
+        if: env.MACOS_CERTIFICATE_P12 != ''
+        run: bash scripts/macos-signing-keychain.sh
+      - uses: actions/download-artifact@v4
         with:
-          toolchain: "1.95.0"
-          targets: aarch64-apple-darwin, x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-      # rbms-player's default `video` feature is on, so this build includes the OpenH264 movie decoder
-      # (compiled from source by the cc crate; no extra install step).
-      - name: Build universal binary
+          pattern: binary-*-apple-darwin
+          path: binaries
+      # An uploaded file comes back without its executable bit.
+      - name: Join the universal binary
         run: |
           set -euo pipefail
-          cargo build --release --locked -p rbms-player --target aarch64-apple-darwin
-          cargo build --release --locked -p rbms-player --target x86_64-apple-darwin
           mkdir -p dist
           lipo -create -output dist/rbms-player \
-            target/aarch64-apple-darwin/release/rbms-player \
-            target/x86_64-apple-darwin/release/rbms-player
+            binaries/binary-aarch64-apple-darwin/rbms-player \
+            binaries/binary-x86_64-apple-darwin/rbms-player
           chmod +x dist/rbms-player
+          lipo -archs dist/rbms-player
       # The binary goes out inside an app bundle on a disk image. A bare executable cannot carry its
       # notarisation ticket, so Gatekeeper had to look it up online and blocked a downloaded copy
       # (2026-10-14, v0.1.1); an app and a disk image can have the ticket stapled to them.
@@ -230,30 +221,22 @@ jobs:
             dist/R-BMS-macos-universal.sha256
 
   build-windows:
-    needs: [version]
-    if: always() && needs.version.result != 'failure'
+    needs: [version, binaries]
+    if: always() && needs.binaries.result == 'success'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.version.outputs.tag || github.ref }}
-      # Pinned to the same version as rust-toolchain.toml; bump both together. cargo follows that
-      # file whatever is installed here, so a target added to another toolchain is never used.
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/download-artifact@v4
         with:
-          toolchain: "1.95.0"
-      - uses: Swatinem/rust-cache@v2
-      # The app icon: apps/rbms-player/build.rs links the resource this compiles into the exe.
-      - name: Compile the icon resource
-        shell: pwsh
-        run: ./scripts/windows-icon-resource.ps1
-      - name: Build
-        run: cargo build --release --locked -p rbms-player
+          name: binary-x86_64-pc-windows-msvc
+          path: binaries
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/rbms-player.exe dist/
+          Copy-Item binaries/rbms-player.exe dist/
           Copy-Item LICENSE, README.md, THIRD-PARTY-NOTICES.md dist/ -ErrorAction Stop
           Compress-Archive -Path dist/* -DestinationPath rbms-windows-x64.zip -Force
           # SHA-256 of the artifacts (would feed the backend client_build allowlist; see docs/backend).
