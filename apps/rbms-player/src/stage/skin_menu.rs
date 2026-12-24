@@ -46,7 +46,7 @@
 //! The screen is laid out in the fixed space every built-in screen is laid out in, and is opened
 //! over the screen it was asked for from, which Escape goes back to.
 
-use rbms_config::{AdjustOutcome, SettingId, SettingTab, adjust, descriptor};
+use rbms_config::{AdjustOutcome, SettingId, SettingTab, adjust, descriptor, skin_screen_label};
 use rbms_model::translations::Catalog;
 use rbms_render::text::language;
 use rbms_render::{Color, Renderer, text_width, theme};
@@ -72,7 +72,7 @@ use crate::stage::preview_menu::{
     draw_info_note, draw_info_panel, draw_info_row, draw_info_row_noted, draw_list, draw_preview, draw_tabs, fitted_value, fold_value, last_top,
     number_part_at, revealed_top, row_room, shift_after, stepped_tab, wheel_scrolled,
 };
-use crate::stage::{Canvas, FrameCtx, KeyInput, Stage, StageHandler, Transition, is_left_press};
+use crate::stage::{Canvas, FIND_KEY, Findable, FoundAt, FrameCtx, KeyInput, SettingSearchState, Stage, StageHandler, Transition, is_left_press};
 use crate::text::menus::skin_menu::SkinMenuText;
 use crate::{AppShared, Hot};
 
@@ -170,6 +170,29 @@ impl SkinMenuState {
     /// The skin menu as a screen to open over another.
     pub(crate) fn stage() -> Stage {
         Stage::SkinMenu(Box::new(SkinMenuState::new()))
+    }
+
+    /// The skin menu with the cursor on the row at `row`.
+    pub(crate) fn stage_at(row: usize) -> Stage {
+        Stage::SkinMenu(Box::new(SkinMenuState { sel: row, ..SkinMenuState::new() }))
+    }
+
+    /// Every row of the menu as the search for a setting finds it.
+    pub(crate) fn findable(shared: &AppShared) -> Vec<Findable> {
+        let screen = skin_screen_label(shared.config.skin.screen).unwrap_or_default();
+        let found = |(place, row): (usize, SettingRow)| {
+            let line = shared.settings_scene_line(row);
+            Findable::new(FoundAt::Skin(place), row, line.label, row_help(shared, row).to_owned(), line.shown, screen.to_owned())
+        };
+        listed_rows(shared, false).into_iter().enumerate().map(found).collect()
+    }
+
+    /// Where the search for a setting comes back to: the row under the cursor, by its place in the list
+    /// the menu opens with, which has the channels of the colours folded away.
+    fn found_at(&self, shared: &AppShared) -> FoundAt {
+        let folded = |row| if matches!(row, SettingRow::Skin(SkinRow::ColorChannel(..))) { SettingRow::Skin(SkinRow::ColorChannels) } else { row };
+        let focused = self.focused().map(folded);
+        FoundAt::Skin(listed_rows(shared, false).iter().position(|row| Some(*row) == focused).unwrap_or_default())
     }
 
     /// Re-read the rows and their values, keeping the cursor on the row it was on.
@@ -582,6 +605,7 @@ impl SkinMenuState {
                 self.reveal_cursor();
                 self.reset_focused_row(ctx);
             }
+            FIND_KEY => return Transition::To(SettingSearchState::stage(ctx.shared, self.found_at(ctx.shared))),
             code if code == APPLY_TO_ALL_KEY => self.apply_focused_to_all(ctx),
             _ => {}
         }

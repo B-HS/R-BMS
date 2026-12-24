@@ -12,6 +12,7 @@ rbms_model::translations! {
         Section => ("SECTION", "구역", "セクション"),
         Group => ("GROUP", "그룹", "グループ"),
         ResetGroup => ("RESET GROUP", "그룹 초기화", "グループ初期化"),
+        Find => ("FIND", "검색", "検索"),
         Play => ("PLAY", "플레이", "プレー"),
         Skins => ("SKINS", "스킨", "スキン"),
         KeyEditor => ("KEYS", "키 설정", "キー設定"),

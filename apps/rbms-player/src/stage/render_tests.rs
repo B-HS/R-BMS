@@ -132,6 +132,7 @@ pub(super) fn every_stage() -> Vec<(&'static str, Stage)> {
         ("Tables", Stage::Tables(TablesState::new())),
         ("Folders", Stage::Folders(FoldersState::new())),
         ("Presets", Stage::Presets(crate::stage::PresetsState::new(&app().shared))),
+        ("SettingSearch", crate::stage::SettingSearchState::stage(&app().shared, crate::stage::FoundAt::Skin(0))),
         ("Today", Stage::Today(TodayState::at(&app().shared, TODAY_AT))),
         ("Loading", Stage::Loading(LoadingState::song(0))),
         ("Play", Stage::Play(Box::new(play_state()))),
