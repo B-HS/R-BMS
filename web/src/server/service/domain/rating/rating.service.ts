@@ -18,7 +18,7 @@ import type { SnapshotTable } from '@server/service/domain/table-snapshot/table-
 export type RatingServiceDeps = {
     loadTables: () => Promise<ReadonlyMap<string, SnapshotTable>>
     db: {
-        /** Every stored best of the given players, or of every player, whatever chart it is on. */
+        /** The best of the given players, or of every player, on every chart they have a ranked play of. */
         listBests: (params: { userIds?: string[] }) => Promise<(RatingBest & { userId: string })[]>
     }
 }

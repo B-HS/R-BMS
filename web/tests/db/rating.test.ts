@@ -17,7 +17,7 @@ const NOTES = 900
 const AA_EX = (NOTES * 2 * 21) / 27
 const AAA_EX = (NOTES * 2 * 24) / 27
 const BASE_PLAYED_AT = 1_780_000_000_000
-const PLAYERS = ['rating_high', 'rating_low', 'rating_scratch', 'rating_none'] as const
+const PLAYERS = ['rating_high', 'rating_low', 'rating_scratch', 'rating_none', 'rating_mixed'] as const
 
 type PlayerLogin = (typeof PLAYERS)[number]
 
@@ -100,14 +100,27 @@ describe.skipIf(!hasDatabase)('실력 수치 (임시 MySQL)', () => {
         expect(points.get(userId('rating_none'))).toEqual({ total: 0, normal: 0 })
     })
 
+    test('램프와 점수를 서로 다른 판에서 내도 각각의 최고를 쓴다', async () => {
+        const pointsOf = async () => (await compose().ratingService.pointsOf([userId('rating_mixed')])).get(userId('rating_mixed'))?.total
+        const md5 = md5AtLevel('12')
+        await submit('rating_mixed', { md5, clear: 'Hard', exScore: AA_EX, offset: 10 })
+        expect(await pointsOf()).toBe(13)
+        await submit('rating_mixed', { md5, clear: 'Easy', exScore: AAA_EX, offset: 11 })
+        expect(await pointsOf()).toBe(15)
+        await submit('rating_mixed', { md5, clear: 'ExHard', exScore: AA_EX, offset: 12 })
+        expect(await pointsOf()).toBe(16)
+    })
+
     test('순위의 실력 정렬은 SCRATCH AUTO 를 넣고 뺀 값을 따로 쓴다', async () => {
-        expect((await ratingLeaderboard(true)).slice(0, 3)).toEqual([
+        expect((await ratingLeaderboard(true)).slice(0, 4)).toEqual([
             ['rating_high', 28],
+            ['rating_mixed', 16],
             ['rating_scratch', 11],
             ['rating_low', 5],
         ])
-        expect((await ratingLeaderboard(false)).slice(0, 2)).toEqual([
+        expect((await ratingLeaderboard(false)).slice(0, 3)).toEqual([
             ['rating_high', 28],
+            ['rating_mixed', 16],
             ['rating_low', 5],
         ])
     })

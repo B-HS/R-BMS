@@ -22,7 +22,10 @@ import type { SnapshotTable } from '@server/service/domain/table-snapshot/table-
 /** A chart of a rated table: its level as the table writes it and what that level is worth in ★. */
 export type RatedChart = { md5: string; title: string; artist: string; label: string; value: number }
 
-/** A player's best on one chart, as far as the rating reads it. */
+/**
+ * A player's best on one chart: the best lamp and the best EX of all their ranked plays of it, which need not be of one play. The stored
+ * best is the play with the best lamp alone, so reading its EX would lower the rating whenever a better lamp comes with a lower score.
+ */
 export type RatingBest = {
     md5: string
     clear: number
