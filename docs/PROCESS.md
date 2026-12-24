@@ -27,6 +27,16 @@
   - [x] H5. LR2·beatoraja 점수 가져오기(브랜치 `feat/score-import`). [ADR](acknowledge/2026-12-24-adr-score-import.md), [play-options.md](play-options.md) 30절
   - [x] H6. 외부 랭킹 전송(브랜치 `feat/external-ranking`). [ADR](acknowledge/2026-12-24-adr-bokutachi.md), [play-options.md](play-options.md) 31절
   - [ ] H7. 사용자 실기
+- 2026-12-24 연습·설정·결과·음량 기능 8개. 사용자 요청 원문: "2, 3, 5, 6 만들거야 다음 목록", "7, 8, 11, 15   16, 17"(기능 조사 목록의 번호. 16·17 은 다른 작업). 2 A-B 구간 반복과 실시간 오차, 3 설정 프리셋과 설정 검색, 5 결과 그래프, 6 FAST/SLOW 기준, 7 오늘의 요약, 8 단위 게이지로 한 곡, 11 차트별 오프셋과 배속, 15 차트별 음량 맞추기.
+- 진행 방식: `dev` 로 가는 PR 을 차례로 쌓아 올리고 병합은 사용자가 한다. 버전은 `release.yml` 이 올리므로 바꾸지 않는다.
+  - [x] I1. FAST/SLOW 기준(브랜치 `feat/fast-slow-threshold`). [ADR](acknowledge/2026-12-24-adr-fast-slow-threshold.md), [play-options.md](play-options.md) 32절
+  - [ ] I2. 결과 그래프
+  - [ ] I3. A-B 구간 반복과 실시간 오차
+  - [ ] I4. 오늘의 요약
+  - [ ] I5. 단위 게이지로 한 곡
+  - [ ] I6. 설정 프리셋, 설정 검색, 차트별 오프셋과 배속
+  - [ ] I7. 차트별 음량 맞추기
+  - [ ] I8. 사용자 실기
 - 2026-12-24 성능 개선, 빌드 시간, 설정 정리, 판정 인디케이터. 사용자 요청 원문: "R-BMS 의 성능 개선작업을 할거야 / 맥북 단독으로 맥북의 모니터 (16인치) + QHD 이상의 해상도 + 전체화면 + 게임모드 on 이 되었을떄는 성능 저하가 없었는데 창모드, borderless + 외부모니터(이건 확인이 덜되긴함) 시에는 프레임 드랍이 되는게 눈에 보이게끔 나와 (뚝뚞끊김) / 먼저 성능 점검 및 개선작업해놓고 / github action으로 CI/CD 할 때, rust build시간이 너무 길기도해서 용량이 조금 늘어나는걸 감수하더라도 thin-lto형식으로 빌드하는것을 방식을 바꿔서 빌드시간을 획기적으로 줄이도록해 저번에 다른곳에서 테스트해보니 14분짜리가 caching + thin-lto방식으로하니까 거의 4분까지 줄어들더라고 / 그리고 setting 페이지쪽 (tab으로 들어가는곳) 의 play setting, skin setting에서 skin에있을게 play에, play에 있어야할게 skin에 있는경우도 있떤데 그것도 잘 해결하고 또한 버전업 하면서 replay 재생이 불가능해지는 경우도있던데 이것도 호환 잘되는가도 확인하고 / 그리고 판정 인디케이터 기능도 만들거야 … / 그리고 현재 r-bms의 판정선도 정확한지도 또 한 번 검토하도록하고 / 추가 세팅기능으로 수직동기화, fps 표시하기, 더욱더 직관적인 keysetting( keysetting을 시각화하면 더 좋을듯함 )". 이어진 지시: "코드만보고 일단 수정만 해놓도록해 실기 확인은 내가 다 한다는걸로 기억하고", 시안에 대해 "시안 아주좋네 다만 인디케이터는 opacity를 조절할수있게 해줘야해".
 - 진행 방식: `dev` 로 가는 PR 셋을 차례로 올리고 병합은 사용자가 한다. 뒤의 PR 은 앞의 PR 위에 쌓여 있다. 버전은 `release.yml` 이 올리므로 PR 에서 바꾸지 않는다.
   - [x] G1. 릴리스와 CI 의 빌드 시간(브랜치 `ci/release-build-time`). 원인과 수치는 [ci-release.md](ci-release.md) 2.4절

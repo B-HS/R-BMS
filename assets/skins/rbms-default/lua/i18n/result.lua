@@ -24,6 +24,11 @@ return {
     result_replay_saved = { en = "SAVED", ko = "저장됨", ja = "保存済み" },
     result_replay_stored = { en = "STORED", ko = "보관 중", ja = "保管中" },
     result_replay_missing = { en = "NOT SAVED", ko = "저장 안 됨", ja = "未保存" },
+    result_fast_slow_by_lane = {
+        en = "KEYS {0} / {1}     SCRATCH {2} / {3}",
+        ko = "건반 {0} / {1}     스크래치 {2} / {3}",
+        ja = "鍵盤 {0} / {1}     皿 {2} / {3}",
+    },
     result_total_excluding_pgreat = { en = "TOTAL EXCL. PGREAT", ko = "PGREAT 제외 합계", ja = "PGREATを除く合計" },
     result_count = { en = "COUNT", ko = "개수", ja = "数" },
     result_share_of_notes = { en = "SHARE OF NOTES", ko = "노트 비율", ja = "ノーツ割合" },

@@ -208,6 +208,10 @@ props.extension_number = {
     PLAY_NPS = 21085,
     MY_RECORD_ASSIST_GRADE_FIRST = 21087,
     RANKING_ASSIST_GRADE_FIRST = 21093,
+    KEY_FAST = 21103,
+    KEY_SLOW = 21104,
+    SCRATCH_FAST = 21105,
+    SCRATCH_SLOW = 21106,
 }
 
 props.extension_float = {

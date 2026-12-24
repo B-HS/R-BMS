@@ -436,3 +436,31 @@ fn the_playback_rate_reads_from_older_files_and_stays_in_its_range() {
     assert_eq!(adjust(&mut stepped, SettingId::PlaybackRate, 1), AdjustOutcome::Unchanged, "the row stops at its top");
     assert_eq!(descriptor(SettingId::PlaybackRate).tab, SettingTab::PlayChart);
 }
+
+/// FAST-SLOW KEYS FROM and FAST-SLOW SCR FROM read from a file from before them as off, which is what
+/// the play screen said until there were rows for it, are written out and read back, are held to
+/// their range however a file states them, and move one millisecond a step from off.
+#[test]
+fn the_fast_slow_rows_read_as_off_from_older_files_and_stay_in_their_range() {
+    let older: Config = ron::from_str(r#"(schema_version: 6, judge: (offset_ms: 3))"#).expect("a file without the rows parses");
+    assert_eq!((older.judge.fast_slow_key_ms, older.judge.fast_slow_scratch_ms), (FAST_SLOW_FROM_OFF_MS, FAST_SLOW_FROM_OFF_MS));
+    assert_eq!(older.judge.offset_ms, 3);
+
+    let mut config = Config::default();
+    for id in [SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom] {
+        assert_eq!(display_value(&config, id), "OFF");
+        assert_eq!(adjust(&mut config, id, -1), AdjustOutcome::Unchanged, "{id:?} went under off");
+        assert_eq!(adjust(&mut config, id, 1), AdjustOutcome::Changed);
+        assert_eq!(display_value(&config, id), "1 MS");
+        assert_eq!(descriptor(id).tab, SettingTab::PlayJudge);
+    }
+    config.judge.fast_slow_key_ms = 8;
+    config.judge.fast_slow_scratch_ms = 12;
+    let back: Config = ron::from_str(&ron_of(&config)).expect("a config round-trips");
+    assert_eq!((back.judge.fast_slow_key_ms, back.judge.fast_slow_scratch_ms), (8, 12));
+
+    config.judge.fast_slow_key_ms = -5;
+    config.judge.fast_slow_scratch_ms = FAST_SLOW_FROM_MAX_MS + 1;
+    config.sanitise();
+    assert_eq!((config.judge.fast_slow_key_ms, config.judge.fast_slow_scratch_ms), (FAST_SLOW_FROM_OFF_MS, FAST_SLOW_FROM_MAX_MS));
+}

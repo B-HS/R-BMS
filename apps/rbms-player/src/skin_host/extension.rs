@@ -265,8 +265,18 @@ pub const RBMS_FLOAT_NOTES_RADAR_LAST: i32 = run_last(RBMS_FLOAT_NOTES_RADAR_FIR
 /// plays.
 pub const RBMS_NUMBER_PLAY_NPS: i32 = 21_085;
 
+/// On the result screen, the judgements worse than a perfect great by the way they went and the kind of
+/// lane they were given on: early and late on the keys, then early and late on the turntables. The two
+/// early ones add up to the reference's total of them (`NUMBER_TOTALEARLY`) and the two late ones to
+/// `NUMBER_TOTALLATE`, for a run played to its end. All four are zero for a course.
+pub const RBMS_NUMBER_KEY_FAST: i32 = 21_103;
+pub const RBMS_NUMBER_KEY_SLOW: i32 = 21_104;
+pub const RBMS_NUMBER_SCRATCH_FAST: i32 = 21_105;
+pub const RBMS_NUMBER_SCRATCH_SLOW: i32 = 21_106;
+
 /// The timer that switches on with every judgement but a perfect great given for an early input, for
-/// each of the judgement regions a play screen can have, and the same for a late one. Unlike the
+/// each of the judgement regions a play screen can have, and the same for a late one. A perfect great
+/// switches one on too when it is as far off as FAST-SLOW KEYS FROM or FAST-SLOW SCR FROM asks for. Unlike the
 /// options that say which way the last judgement went, one of the two running does not stop the
 /// other: a skin fades each word out by its own.
 pub const RBMS_TIMER_EARLY_FIRST: i32 = 21_000;
@@ -378,7 +388,7 @@ mod tests {
     ];
 
     /// Every number this player keeps for itself, as runs of ids.
-    const NUMBER_RUNS: [(i32, i32); 10] = [
+    const NUMBER_RUNS: [(i32, i32); 11] = [
         (RBMS_NUMBER_LANE_NOTES_FIRST, RBMS_NUMBER_LANE_NOTES_LAST),
         (RBMS_NUMBER_NOTES_RADAR_FIRST, RBMS_NUMBER_NOTES_RADAR_LAST),
         (RBMS_NUMBER_SIBLING_CHART_LEVEL_FIRST, RBMS_NUMBER_SIBLING_CHART_LEVEL_LAST),
@@ -389,6 +399,7 @@ mod tests {
         (RBMS_NUMBER_PLAY_NPS, RBMS_NUMBER_PLAY_NPS),
         (RBMS_NUMBER_MY_RECORD_ASSIST_GRADE_FIRST, RBMS_NUMBER_MY_RECORD_ASSIST_GRADE_LAST),
         (RBMS_NUMBER_RANKING_ASSIST_GRADE_FIRST, RBMS_NUMBER_RANKING_ASSIST_GRADE_LAST),
+        (RBMS_NUMBER_KEY_FAST, RBMS_NUMBER_SCRATCH_SLOW),
     ];
 
     /// Every float this player keeps for itself, as runs of ids.

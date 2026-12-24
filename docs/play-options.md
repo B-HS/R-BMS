@@ -1489,3 +1489,26 @@ SETTINGS 의 NETWORK 탭 `BOKUTACHI` 묶음. 플레이를 다른 BMS 랭킹인 [
 - 켜기 전에 친 판과 LR2·beatoraja 에서 가져온 점수는 보내지 않는다. 순위를 받아 와 보여 주지도 않는다.
 
 구현 위치: `crates/rbms-ir/src/tachi.rs`(점수 형식, 보내기), `apps/rbms-player/src/bokutachi.rs`(보관과 전송, 알림).
+
+## 32. FAST/SLOW 기준(FAST-SLOW KEYS FROM, FAST-SLOW SCR FROM, 2026-12-24)
+
+PLAY 메뉴의 JUDGE 묶음. PGREAT 안에서도 정한 ms 이상 어긋나면 FAST·SLOW 를 띄운다. 결정은 [ADR](./acknowledge/2026-12-24-adr-fast-slow-threshold.md).
+
+![PGREAT 에 붙는 FAST 와 SLOW](./assets/2026-12-24-fast-slow-threshold/field.png)
+
+| 행 | 값 | 저장(`settings.ron`) | 내용 |
+| --- | --- | --- | --- |
+| FAST-SLOW KEYS FROM | OFF(기본), 1~50 ms | `judge.fast_slow_key_ms` | 건반의 PGREAT 가 이만큼 어긋나면 FAST·SLOW 를 띄운다 |
+| FAST-SLOW SCR FROM | OFF(기본), 1~50 ms | `judge.fast_slow_scratch_ms` | 스크래치의 PGREAT 에 같은 일을 한다 |
+
+- OFF 는 지금까지와 같다. PGREAT 에는 뜨지 않고, 그 밖의 판정에는 1 ms 부터 뜬다.
+- 어긋난 정도는 1 ms 단위로 자른 값으로 본다. 8 ms 로 두면 8.0 ms 부터 뜬다.
+- 바뀌는 것은 치는 동안의 표시뿐이다. 판정, 스코어, 기록에 남는 FAST·SLOW 수는 그대로다.
+- 외부 스킨도 같은 옵션(`OPTION_1P_EARLY` 등)과 타이머(21000·21010)로 읽으므로 함께 바뀐다. PGREAT 옵션은 켜진 채로 있어 두 옵션이 함께 켜질 수 있다.
+- 결과 화면의 `TOTAL EXCL. PGREAT` 옆에 건반과 스크래치의 FAST / SLOW 수가 나뉘어 나온다. 스크래치가 없는 9키와 코스 결과에는 없다.
+
+![PLAY 메뉴의 두 행](./assets/2026-12-24-fast-slow-threshold/play-menu.png)
+
+![결과 화면의 건반과 스크래치](./assets/2026-12-24-fast-slow-threshold/result.png)
+
+구현 위치: `apps/rbms-player/src/timing_calls.rs`(띄울지 정하는 곳), `stage/play/skin.rs`(타이머), `skin_host/play.rs`(옵션), `crates/rbms-play/src/record.rs`(`TimedSides`).

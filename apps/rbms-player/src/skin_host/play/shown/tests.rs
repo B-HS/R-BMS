@@ -92,7 +92,7 @@ fn the_frame_carries_what_the_screen_said_unchanged() {
     let live = PlayLive {
         phase: PlayPhase::Ready,
         kind: PlayKind::Replay,
-        judgements: [Some(Judgement { judge: 1, timing_ms: 12 }), None, None],
+        judgements: [Some(Judgement { judge: 1, timing_ms: 12, called: true }), None, None],
         lanes: LaneSettings { hispeed: 2.5, lane_cover: 0.25, ..LaneSettings::default() },
         judge_timing_ms: -7,
         bga_on: true,

@@ -84,12 +84,13 @@ use crate::stage::loading::ChartLoads;
 use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition};
 use crate::target::ResolvedTarget;
 use crate::text::menus::analysis::AnalysisText;
+use crate::timing_calls::TimingCalls;
 use crate::*;
 use controls::HeldControls;
 use field::FieldChart;
 use movies::BgaMovies;
 use press_windows::PressWindows;
-use rbms_config::{FixHiSpeed, ScoreTarget};
+use rbms_config::{FixHiSpeed, JudgeOptions, ScoreTarget};
 use rbms_model::translations::Catalog;
 use rbms_render::playfield::LaneShade;
 use rbms_render::skin_render::frame::{
@@ -491,6 +492,15 @@ impl PlayState {
     /// an auto-played lane resolved, which nobody hit. The debug overlay reports both, side by side.
     pub(crate) fn fast(&self) -> [u32; LANE_KIND_COUNT] {
         PlayState::lane_kinds(self.session.instrumentation().fast())
+    }
+
+    /// Whether the last judgement of the run is a perfect great the player asked to be told the way
+    /// of, for the screen this player draws without a skin.
+    fn perfect_called(&self, options: &JudgeOptions) -> bool {
+        self.session.judge().judged().last().is_some_and(|last| {
+            let scratch = self.session.model().mode.is_scratch(last.lane);
+            last.judge == rbms_judge::Judge::PerfectGreat && TimingCalls::of(options).calls(last.judge, last.delta_us, scratch)
+        })
     }
 
     /// Late hits of this run, split the same way as [`PlayState::fast`].
@@ -1055,6 +1065,7 @@ impl PlayState {
         let feed = self.feed.get_or_insert_with(|| Box::new(SkinFeed::new(&self.session, autoplay)));
         let skin = mode_skin_type(shared.mode).and_then(|screen| shared.skins.document(screen));
         feed.adopt_skin(&self.session, skin, autoplay);
+        feed.call(TimingCalls::of(&shared.config.judge));
     }
 
     /// One frame of the run for the skin's timers: the keys, the judgements and the long notes.
@@ -1811,6 +1822,7 @@ impl StageHandler for PlayState {
             combo: j.combo,
             last_judge: j.last_judge.map(|x| x as u8),
             last_fast: j.last_fast,
+            perfect_called: self.perfect_called(&ctx.shared.config.judge),
             fast: self.fast(),
             slow: self.slow(),
             counts: j.counts,

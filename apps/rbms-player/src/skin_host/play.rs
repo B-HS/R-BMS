@@ -218,11 +218,11 @@ impl PlayShown {
         self.judgement(side).is_some_and(|judgement| judgement.judge < FIRST_NON_PERFECT_JUDGE)
     }
 
-    /// Whether the last judgement on one side was a later one that came early or late
-    /// (`getNowJudge(player) > 1 && getRecentJudgeTiming(player) > 0` or `< 0`).
+    /// Whether the last judgement on one side is called early, or late. The reference calls a later
+    /// one than the first of the six (`getNowJudge(player) > 1 && getRecentJudgeTiming(player) > 0` or
+    /// `< 0`); a player can ask to be told of the first as well, which is still the perfect one.
     fn is_off_beat_on(&self, side: usize, early: bool) -> bool {
-        self.judgement(side)
-            .is_some_and(|judgement| judgement.judge >= FIRST_NON_PERFECT_JUDGE && if early { judgement.timing_ms > 0 } else { judgement.timing_ms < 0 })
+        self.judgement(side).is_some_and(|judgement| judgement.called && if early { judgement.timing_ms > 0 } else { judgement.timing_ms < 0 })
     }
 }
 
