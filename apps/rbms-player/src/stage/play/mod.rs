@@ -1285,7 +1285,12 @@ impl PlayState {
         let data = FrameData {
             notes: Some(&notes),
             gauge: Some(self.gauge_frame()),
-            series: FrameSeries { recent_hits: Some(feed.recent_hits()), notes: Some(distribution), ..chart_series },
+            series: FrameSeries {
+                recent_hits: Some(feed.recent_hits()),
+                judge_indicator: Some(feed.indicator(shared.skin_now_us())),
+                notes: Some(distribution),
+                ..chart_series
+            },
             images: ReferenceImages { stagefile, ..ReferenceImages::default() },
             bga: background,
             judge: feed.trace().regions(),

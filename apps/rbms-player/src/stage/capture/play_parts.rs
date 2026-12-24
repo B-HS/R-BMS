@@ -69,6 +69,10 @@ const STILL_FRAMES_MS: [i64; 10] = [0, 16, 32, 48, 64, 80, 96, 250, 440, 496];
 /// A moment after a press by which its judgement is gone and the next note is not yet due.
 const JUDGEMENT_GONE_MS: i64 = 540;
 
+/// A moment after a press by which the word that says which way it was off, which stands on its own
+/// for longer than the judgement does, is gone too.
+const WAY_GONE_MS: i64 = 720;
+
 /// The moment after a press a frame of its judgement is drawn at for a person to look at.
 const JUDGEMENT_LOOKED_AT_MS: i64 = 200;
 
@@ -97,6 +101,10 @@ const NO_DIFFERENCE: (&str, &str) = ("Score Difference", "Off");
 const BEST_DIFFERENCE: (&str, &str) = ("Score Difference", "Best");
 const NO_DETAIL: (&str, &str) = ("Judge Detail", "Off");
 const MILLISECONDS: (&str, &str) = ("Judge Detail", "Milliseconds");
+const BOTH_WAYS_OFF: (&str, &str) = ("Fast-Slow Display", "Text + Indicator");
+const INDICATOR_ALONE: (&str, &str) = ("Fast-Slow Display", "Indicator");
+const INDICATOR_POSITION: &str = "Indicator Position";
+const INDICATOR_OPACITY: &str = "Indicator Opacity";
 const HIDDEN_JUDGEMENT: (&str, &str) = ("Judge Display", "Hide");
 const NO_NOTES_PER_SECOND: (&str, &str) = ("NPS Display", "Off");
 const WIDE_LANES: (&str, &str) = ("Lane Width", "Wide");
@@ -282,6 +290,13 @@ impl FieldRun {
     fn parts(&self) -> Vec<String> {
         let header = self.app.shared.skins.header_of(&self.app.shared.config, self.screen).expect("a pack's screen has its header");
         header.offsets.iter().filter(|offset| offset.name.ends_with(OPACITY_SUFFIX)).map(|offset| offset.name.clone()).collect()
+    }
+
+    /// The parts whose opacity is a row of the skin menu: the ones the document declares for a group
+    /// of the play menu are stepped there.
+    fn parts_of_the_skin_menu(&self) -> Vec<String> {
+        let header = self.app.shared.skins.header_of(&self.app.shared.config, self.screen).expect("a pack's screen has its header");
+        header.offsets.iter().filter(|offset| offset.name.ends_with(OPACITY_SUFFIX) && offset.play.is_empty()).map(|offset| offset.name.clone()).collect()
     }
 
     /// Set the offset called `name` the way the skin menu stores one. An offset is read out of the
@@ -537,13 +552,15 @@ fn judged_run_carrying(tag: &str, strokes: usize, carried: u32, rows: &[(&str, &
 }
 
 /// A judgement of the default pack is drawn alike on every frame from the one it is made on to the
-/// last one it is shown on, with the line over it and without, and is gone after that.
+/// last one it is shown on, with the line over it and without, and is gone after that. The word over
+/// it that says which way the press was off fades on a clock of its own, and is gone in its turn.
 #[test]
 fn the_default_pack_holds_a_judgement_still_for_as_long_as_it_is_shown() {
     let plain: [(&str, &str); 2] = [NO_DIFFERENCE, NO_DETAIL];
     for (label, rows, lead_ms) in [("plain", plain.as_slice(), 0), ("lined", [].as_slice(), GREAT_OFF_MS)] {
         let mut run = judged_run(&format!("parts-still-{label}"), 1, rows, &[]);
-        let (columns, rows) = run.field();
+        let (columns, field) = run.field();
+        let rows = run.row(run.judge_line(0).word_top)..field.end;
         let down_ms = run.press(0, lead_ms).unwrap_or_else(|reason| panic!("{label}: not pressed: {reason}"));
         run.redraw().unwrap_or_else(|reason| panic!("{label}: not drawn: {reason}"));
         let first = run.cut(&columns, &rows);
@@ -556,6 +573,8 @@ fn the_default_pack_holds_a_judgement_still_for_as_long_as_it_is_shown() {
         }
         run.draw_at(down_ms + JUDGEMENT_GONE_MS).unwrap_or_else(|reason| panic!("{label}: not drawn: {reason}"));
         assert_eq!(run.ink(&columns, &rows), None, "{label}: the judgement is still drawn {JUDGEMENT_GONE_MS} ms after it was made");
+        run.draw_at(down_ms + WAY_GONE_MS).unwrap_or_else(|reason| panic!("{label}: not drawn: {reason}"));
+        assert_eq!(run.ink(&columns, &field), None, "{label}: something of the judgement is still drawn {WAY_GONE_MS} ms after it was made");
     }
 }
 
@@ -715,6 +734,74 @@ fn the_default_pack_moves_its_judgement_by_its_position_and_hides_it_when_told_t
     assert_eq!(stood_with("hidden", &[HIDDEN_JUDGEMENT], &[]).0, None, "a judgement that is hidden is drawn all the same");
 }
 
+/// The scale the hits of a run are marked on is drawn where the document places it, when the row that
+/// says how a press was off asks for it and not otherwise; its position moves it by as many pixels of
+/// the document as it is set to, whichever way, and at no opacity none of it is left.
+#[test]
+fn the_default_pack_marks_hits_on_its_indicator_where_and_as_strongly_as_it_is_told_to() {
+    let stood_with = |label: &str, shown: Option<(&str, &str)>, offsets: &[(&str, SkinOffset)]| {
+        let rows: Vec<(&str, &str)> = std::iter::once(HIDDEN_JUDGEMENT).chain(shown).collect();
+        let mut run = judged_run(&format!("parts-indicator-{label}"), 1, &rows, offsets);
+        let (columns, rows) = run.field();
+        let down_ms = run.strike(0, GREAT_OFF_MS).unwrap_or_else(|reason| panic!("{label}: not played: {reason}"));
+        run.draw_at(down_ms + JUDGEMENT_LOOKED_AT_MS).unwrap_or_else(|reason| panic!("{label}: not drawn: {reason}"));
+        let across = run.size.0 as f32 / run.document().def.w.max(1) as f32;
+        (run.ink(&columns, &rows), across)
+    };
+    assert_eq!(stood_with("text", None, &[]).0, None, "the scale is drawn though the words alone were asked for");
+    let (home, across) = stood_with("home", Some(INDICATOR_ALONE), &[]);
+    let home = home.expect("the scale is drawn over the field");
+    let moved = (JUDGEMENT_MOVED_BY * across).round() as u32;
+    for (label, by, top) in [("up", JUDGEMENT_MOVED_BY, home.top - moved), ("down", -JUDGEMENT_MOVED_BY, home.top + moved)] {
+        let (stood, _) = stood_with(label, Some(INDICATOR_ALONE), &[(INDICATOR_POSITION, raised(by))]);
+        let height = home.bottom - home.top;
+        assert_eq!(stood, Some(InkBox { top, bottom: top + height, ..home }), "a position of {by} does not move the scale by it");
+    }
+    let gone = stood_with("gone", Some(INDICATOR_ALONE), &[(INDICATOR_OPACITY, opacity(NO_OPACITY))]).0;
+    assert_eq!(gone, None, "something of the scale is drawn at no opacity");
+    let words = stood_with("both", Some(BOTH_WAYS_OFF), &[]).0.expect("the scale and the word are drawn over the field");
+    assert!(words.bottom > home.bottom, "no word is drawn under the scale: {words:?} beside {home:?}");
+}
+
+/// The scale and the words as they look on every play document, and on seven keys at each width the
+/// scale has as a run goes well, saved for a person to look at when a capture folder is asked for.
+#[test]
+fn the_indicator_is_drawn_on_every_play_document_without_a_warning() {
+    use rbms_model::Mode;
+    /// How many notes are played on the beat before the frame looked at: none, enough for the scale
+    /// to have closed in once, and enough for it to have closed in twice.
+    const PLAYED_WELL: [usize; 3] = [0, 16, 44];
+    /// The presses of the frame looked at, the last of them the latest.
+    const OFF_BY_MS: [i64; 3] = [GOOD_OFF_MS, -GREAT_OFF_MS, 0];
+    let layouts: [(&str, Mode, &[RowChoice], usize); 9] = [
+        ("play7", Mode::BEAT_7K, &[BOTH_WAYS_OFF], PLAYED_WELL[0]),
+        ("play7-closer", Mode::BEAT_7K, &[BOTH_WAYS_OFF], PLAYED_WELL[1]),
+        ("play7-closest", Mode::BEAT_7K, &[BOTH_WAYS_OFF], PLAYED_WELL[2]),
+        ("play7-text", Mode::BEAT_7K, &[], PLAYED_WELL[0]),
+        ("play7-alone", Mode::BEAT_7K, &[INDICATOR_ALONE], PLAYED_WELL[0]),
+        ("play7-wide", Mode::BEAT_7K, &[BOTH_WAYS_OFF, WIDE_LANES], PLAYED_WELL[0]),
+        ("play5", Mode::BEAT_5K, &[BOTH_WAYS_OFF], PLAYED_WELL[0]),
+        ("play9", Mode::POPN_9K, &[BOTH_WAYS_OFF], PLAYED_WELL[0]),
+        ("play14", Mode::BEAT_14K, &[BOTH_WAYS_OFF], PLAYED_WELL[0]),
+    ];
+    let pack = default_pack();
+    for (label, mode, rows, before) in layouts {
+        let tag = format!("indicator-{label}");
+        let played = Played::ByHand { channel: FIRST_SIDE_KEY, strokes: before + OFF_BY_MS.len() };
+        let setup = FieldSetup { tag: &tag, pack: &pack, mode, played, size: None, rows, offsets: &[], carried: 0 };
+        let mut run = FieldRun::enter(&setup).unwrap_or_else(|reason| panic!("{label}: not entered: {reason}"));
+        run.strike_up_to(0, before).unwrap_or_else(|reason| panic!("{label}: not played: {reason}"));
+        let mut down_ms = 0;
+        for (index, lead_ms) in OFF_BY_MS.into_iter().enumerate() {
+            down_ms = run.strike(before + index, lead_ms).unwrap_or_else(|reason| panic!("{label}: not played: {reason}"));
+        }
+        run.draw_at(down_ms + HAND_HOLD_MS).unwrap_or_else(|reason| panic!("{label}: not drawn: {reason}"));
+        assert!(!run.is_blank(), "{label}: nothing is drawn");
+        assert_eq!(run.app.shared.skin_warnings(run.screen), &[] as &[String], "{label}: the document compiled with warnings");
+        run.keep(&tag);
+    }
+}
+
 /// With every part at no opacity and the judgement hidden, a frame of a run that is being played is
 /// one colour: while a key is down, while what a key lit fades, and with the covers of the field
 /// drawn. And with any one part back at full opacity it no longer is, so each part is taken off the
@@ -734,7 +821,7 @@ fn the_default_pack_draws_nothing_of_a_part_at_no_opacity() {
         mode: rbms_model::Mode::BEAT_7K,
         played,
         size: Some(HELD_SIZE),
-        rows: &[HIDDEN_JUDGEMENT, NO_NOTES_PER_SECOND],
+        rows: &[HIDDEN_JUDGEMENT, NO_NOTES_PER_SECOND, BOTH_WAYS_OFF],
         offsets: &[],
         carried: 0,
     };
@@ -783,7 +870,7 @@ fn the_keys_of_the_skin_menu_take_the_parts_of_the_default_pack_off_the_field() 
         carried: 0,
     };
     let mut run = FieldRun::enter(&setup).unwrap_or_else(|reason| panic!("not entered: {reason}"));
-    let parts = run.parts();
+    let parts = run.parts_of_the_skin_menu();
     assert!(!parts.is_empty(), "the document declares no part to take off the screen");
     let down_ms = run.press(0, 0).unwrap_or_else(|reason| panic!("not pressed: {reason}"));
     run.redraw().unwrap_or_else(|reason| panic!("not drawn: {reason}"));

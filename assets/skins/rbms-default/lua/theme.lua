@@ -138,6 +138,14 @@ theme.timing = {
     slow = { 255, 69, 3 },
 }
 
+theme.indicator = {
+    pgreat = "FFD84A",
+    great = "5FD08C",
+    good = "5AA8E0",
+    bad = "A0A0A0",
+    arrow = "777777",
+}
+
 theme.lamp = {
     failed = { 255, 0, 0 },
     assist = { 255, 99, 253 },

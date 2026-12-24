@@ -83,6 +83,7 @@ mod ir_ranking_view;
 mod ir_replay;
 mod ir_session;
 mod ir_sync;
+mod judge_indicator;
 mod judge_setup;
 mod keyconfig;
 #[cfg(test)]
