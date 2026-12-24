@@ -607,7 +607,8 @@ mod tests {
 
     /// A number that names a movie is a movie and not a picture, in the first format its folder has it
     /// in; a name with no file is a movie before it is a picture, and a picture under its own name is
-    /// never passed over for one.
+    /// never passed over for one. The names found are read without their case, which a folder of macOS
+    /// or Windows does not tell apart.
     #[test]
     fn a_background_that_names_a_movie_is_played_and_not_decoded_as_a_picture() {
         let dir = temp_dir("bga-movies");
@@ -615,9 +616,11 @@ mod tests {
             std::fs::write(dir.join(file), b"not read here").expect("write the fixture");
         }
         let names = ["song.wmv", "other.MPG", "gone.bmp", "kept.bmp", "only.mpg", "nothing.mpg"].map(str::to_string);
-        let movies: Vec<(i32, String)> =
-            bga_movies(&names, &dir).into_iter().map(|movie| (movie.number, movie.path.file_name().expect("a name").to_string_lossy().into_owned())).collect();
-        assert_eq!(movies, [(0, "song.mp4".to_string()), (1, "other.MPG".to_string()), (2, "gone.avi".to_string())]);
+        let movies: Vec<(i32, String)> = bga_movies(&names, &dir)
+            .into_iter()
+            .map(|movie| (movie.number, movie.path.file_name().expect("a name").to_string_lossy().to_ascii_lowercase()))
+            .collect();
+        assert_eq!(movies, [(0, "song.mp4".to_string()), (1, "other.mpg".to_string()), (2, "gone.avi".to_string())]);
         let pictures: Vec<(i32, PathBuf)> = bga_jobs(&names, &dir, None).into_iter().map(|(number, job)| (number, job.path)).collect();
         assert_eq!(pictures, [(3, dir.join("kept.bmp")), (4, dir.join("only.jpg"))]);
         let _ = std::fs::remove_dir_all(&dir);
