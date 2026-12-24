@@ -584,6 +584,11 @@ pub struct PlayOptions {
     /// (`PlayConfig.duration`). The green number a skin shows is three fifths of it
     /// ([`crate::speed::green_of_duration`]).
     pub duration_ms: i32,
+    /// SPEED PER CHART: play a chart at the scroll speed and under the lane cover it was last left on,
+    /// and keep what is moved during a run for that chart alone.
+    pub speed_per_chart: bool,
+    /// OFFSET PER CHART: the same for the judge offset, as how far a chart is from it.
+    pub offset_per_chart: bool,
     #[serde(with = "note_option_token")]
     pub random: NoteOption,
     #[serde(with = "gauge_kind_token")]
@@ -655,6 +660,8 @@ impl Default for PlayOptions {
             fix_hispeed: FixHiSpeed::default(),
             keep_green_number: false,
             duration_ms: DEFAULT_DURATION_MS,
+            speed_per_chart: false,
+            offset_per_chart: false,
             random: NoteOption::Off,
             gauge: GaugeKind::Normal,
             grade_gauge: GradeGauge::default(),

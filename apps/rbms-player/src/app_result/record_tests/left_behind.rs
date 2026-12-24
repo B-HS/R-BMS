@@ -485,7 +485,7 @@ fn quitting_outside_a_run_leaves_the_settings_file_alone() {
 /// Stand on the first stage of the recorded chart's course under `constraints`, as the browser
 /// begins one: the player's own play settings put aside and the ones the constraints narrow
 /// rewritten.
-fn standing_in_a_course(shared: &mut AppShared, constraints: Vec<rbms_course::CourseConstraint>) {
+pub(super) fn standing_in_a_course(shared: &mut AppShared, constraints: Vec<rbms_course::CourseConstraint>) {
     let mut run = two_stage_course(recorded_model().md5);
     run.course.constraints = constraints;
     let overrides = crate::course_ui::CourseOverrides::of(&run.course);

@@ -56,8 +56,9 @@ const KEY_ROLES: [(SelectKey, GuideText); 7] = [
 
 /// The controls of a run the guide lists two to a line: the pair of keys, the one that lessens
 /// first, and what the pair moves.
-const CONTROL_PAIRS: [(ControlAction, ControlAction, GuideText); 7] = [
+const CONTROL_PAIRS: [(ControlAction, ControlAction, GuideText); 8] = [
     (ControlAction::HiSpeedDown, ControlAction::HiSpeedUp, GuideText::HiSpeedDownUp),
+    (ControlAction::HiSpeedHalf, ControlAction::HiSpeedDouble, GuideText::HiSpeedHalfDouble),
     (ControlAction::CoverDown, ControlAction::CoverUp, GuideText::LaneCoverLessMore),
     (ControlAction::LiftDown, ControlAction::LiftUp, GuideText::LiftDownUp),
     (ControlAction::HiddenDown, ControlAction::HiddenUp, GuideText::HiddenLessMore),
@@ -83,7 +84,7 @@ const TITLE_Y: f32 = 16.0;
 const FIRST_SECTION_Y: f32 = 60.0;
 const SECTION_H: f32 = 30.0;
 const SECTION_GAP: f32 = 12.0;
-const ROW_PITCH: f32 = 24.0;
+const ROW_PITCH: f32 = 23.0;
 const BOTTOM_PAD: f32 = 20.0;
 const COLUMN_GAP: f32 = 28.0;
 const COLUMN_COUNT: usize = 3;

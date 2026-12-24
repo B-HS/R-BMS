@@ -274,6 +274,8 @@ START + 턴테이블의 세부
 | LANE | 미리보는 플레이 스킨 문서가 이 묶음에 둔 옵션(기본 스킨: LANE WIDTH, FIELD SIDE, SCRATCH SIDE) | 항목 이름 | 한 항목. 그 문서의 커스터마이즈(`skin.custom`)에 저장되고 문서를 다시 읽는다. 어느 묶음에 두는지는 문서의 `play` 키가 말한다(`docs/skin.md` 1.4절). 키가 없는 옵션은 SKIN 메뉴에 있다 |
 | JUDGE | JUDGE OFFSET | `+5 MS` | 1 ms / 10 ms. 범위 -200~+200 ms |
 | JUDGE | AUTO ADJUST | `ON` / `OFF` | 뒤집기 |
+| JUDGE | OFFSET PER CHART | `ON` / `OFF` | 뒤집기. 뜻은 37절 |
+| SPEED | SPEED PER CHART | `ON` / `OFF`. SPEED FIX 다음이다 | 뒤집기. 뜻은 37절 |
 | JUDGE | FAST-SLOW DISPLAY, JUDGE DETAIL, JUDGE DISPLAY(기본 스킨의 옵션) | 항목 이름 | 한 항목. 뜻은 8절 |
 | JUDGE | JUDGE POSITION Y, INDICATOR POSITION Y(기본 스킨의 오프셋) | `+0` | 1 / 10(스킨 문서 화소). 범위 ±2000. 문서를 다시 읽지 않고 다음 프레임의 미리보기에 반영된다 |
 | JUDGE | INDICATOR OPACITY(기본 스킨의 오프셋) | `100%` | 1% / 10%. 0% 면 인디케이터가 사라진다 |
@@ -1600,3 +1602,25 @@ PLAY 메뉴 > CHART 의 GRADE GAUGE 를 켜면 한 곡을 GAUGE 대신 코스가
 - GAUGE AUTO SHIFT 는 코스에서와 같이 코스 게이지 안에서만 옮긴다.
 
 구현 위치: `apps/rbms-player/src/grade_gauge.rs`(시작값과 이어받기), `apps/rbms-player/src/unsaved.rs`(남기지 않는 까닭), `apps/rbms-player/src/app_play.rs`(`grade_gauge_of`), `crates/rbms-config/src/options.rs`(`GradeGauge`).
+
+## 37. 차트별 배속과 오프셋, 절반과 두 배 키 (2026-12-24)
+
+차트마다 마지막으로 치던 배속과 판정 오프셋을 기억했다가 다음에 그 값으로 시작한다. PLAY 메뉴의 SPEED PER CHART 와 OFFSET PER CHART 로 따로 켠다. 둘 다 꺼진 채로 나간다. 결정은 [ADR](./acknowledge/2026-12-24-adr-chart-memory.md).
+
+![PLAY 메뉴의 두 행](./assets/2026-12-24-chart-memory/rows.png)
+
+| 항목 | 동작 |
+| --- | --- |
+| SPEED PER CHART | HI-SPEED(KEEP GREEN NUMBER 가 켜져 있으면 GREEN NUMBER)와 LANE COVER 를 함께 기억한다. 배속은 커버와 짝이라 따로 떼면 보이는 시간이 달라진다 |
+| OFFSET PER CHART | JUDGE OFFSET 과의 차이를 기억한다. 설정의 JUDGE OFFSET 을 바꾸면 차트의 값도 같이 움직인다. AUTO ADJUST 가 옮긴 값도 그 차트의 것이 된다 |
+
+- **순서는 "이 차트가 기억한 값, 그다음 설정" 이다.** 기억이 없는 차트는 설정으로 시작한다.
+- 켜져 있는 동안 플레이 중에 옮긴 값은 그 차트에만 남고 설정은 그대로다. 곡을 고르는 화면과 PLAY 메뉴에서 바꾸는 값은 언제나 설정이다.
+- 설정과 같은 값으로 되돌리고 나가면 그 차트는 잊는다. 행을 끄면 기억은 남지만 쓰지 않는다.
+- 기억한 값으로 시작하면 알림 한 줄이 뜬다(`이 차트에 기억한 값으로 시작합니다: HI-SPEED 1.50  OFFSET +4 MS`). 같은 차트를 이어서 다시 치면 되풀이하지 않는다.
+- 리플레이 보기는 배속만 가져온다(판정은 녹화한 오프셋으로 한다). NO SPEED 코스는 배속을 가져오지 않는다.
+- 저장 위치는 설정 파일 옆의 `chart_memory.ron`(차트 md5 별)이다. 설정 동기화에는 들어가지 않는다. 읽지 못하는 파일은 `chart_memory.ron.bad` 로 옮겨 두고 빈 상태로 시작한다.
+
+키 설정의 PLAY 묶음에 **HI-SPEED 절반**과 **HI-SPEED 두 배**가 생겼다. 도중에 BPM 이 두 배나 절반이 되는 차트에서 한 번에 맞추는 키다. 기본 키는 없다. GREEN NUMBER 를 유지하는 판에서는 그 숫자를 두 배, 절반으로 바꾼다. 범위를 벗어나는 배속이 되면 아무 일도 하지 않으므로, 절반을 눌렀다가 두 배를 누르면 언제나 제자리다.
+
+구현 위치: `apps/rbms-player/src/chart_memory.rs`, `apps/rbms-player/src/app_input.rs`(`scale_hispeed`), `apps/rbms-player/src/stage/play/controls.rs`(`scale_held_travel`).
