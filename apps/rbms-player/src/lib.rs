@@ -76,6 +76,7 @@ mod frame_log;
 mod gamepad;
 mod ghost;
 mod gpu;
+mod grade_gauge;
 mod input_debounce;
 mod ir_ext;
 mod ir_outcome;
@@ -125,6 +126,7 @@ mod timing;
 mod timing_calls;
 mod toast;
 mod trace_backfill;
+mod unsaved;
 mod user_folders;
 mod window_mode;
 use app_network::build_server;
@@ -158,6 +160,7 @@ use text::notices::NoticeText;
 use textedit::{TextEdit, edit_key};
 use timing::{SoakLogger, SoakSnapshot, TIMING_CSV_ENV, TimingProbe, TimingSample, env_path, us_to_millis};
 use toast::ToastQueue;
+use unsaved::UnsavedRun;
 use window_mode::{AppWindow, window_attributes};
 
 pub(crate) use rbms_ir::mapping as ir_map;
@@ -353,20 +356,20 @@ fn end_course(shared: &mut AppShared) -> Transition {
 /// Why this run's score must not be sent to the IR, or `None` when it may be submitted: only a run
 /// the player did not play by hand -- an autoplay, a replay being watched or a practice slice -- is
 /// held back (`MusicResult.java:82` sends only a PLAY), and a run played at another PLAYBACK RATE
-/// than the chart's own (`changed_rate`, the player's decision of 2026-10-29).
+/// than the chart's own or on a course's gauge (`unsaved`).
 ///
 /// Every run the player played is sent, assisted or not (the player's decision of 2026-10-14: "no
 /// record goes unsaved"). The reference sends none that cleared its `score` flag; here the assist
 /// travels with the submission instead ([`assist_flags`], `options.scratch_auto`) and what the
 /// server makes of it is the server's.
-fn ir_submission_block_reason(autoplay: bool, replay: bool, practice: bool, changed_rate: Option<i32>) -> Option<&'static str> {
+fn ir_submission_block_reason(autoplay: bool, replay: bool, practice: bool, unsaved: Option<UnsavedRun>) -> Option<&'static str> {
     if autoplay {
         return Some("autoplay");
     }
     if replay {
         return Some("replay playback");
     }
-    crate::practice::practice_block_reason(practice).or_else(|| changed_rate.and_then(crate::practice::playback_rate_block_reason))
+    crate::practice::practice_block_reason(practice).or_else(|| unsaved.map(UnsavedRun::reason))
 }
 
 /// Whether this run may update the stored bests (EX / judgements / combo / BP): a run the player
@@ -376,8 +379,8 @@ fn ir_submission_block_reason(autoplay: bool, replay: bool, practice: bool, chan
 /// for each, `ScoreData.java:548,566,572,578` gate the bests on that flag). A SCRATCH AUTO run sets
 /// bests like any other: its turntable notes are not in the chart it was judged on, so it is scored
 /// out of the notes it was played on.
-fn updates_score(autoplay: bool, replay: bool, assists: RunAssists, practice: bool, changed_rate: Option<i32>) -> bool {
-    ir_submission_block_reason(autoplay, replay, practice, changed_rate).is_none() && assists.sets_best()
+fn updates_score(autoplay: bool, replay: bool, assists: RunAssists, practice: bool, unsaved: Option<UnsavedRun>) -> bool {
+    ir_submission_block_reason(autoplay, replay, practice, unsaved).is_none() && assists.sets_best()
 }
 
 /// The TOTAL a run is judged on in place of the chart's: the one a replay being watched recorded, or
@@ -859,6 +862,8 @@ struct AppShared {
     /// The layout borrowed from a replay that the runs of its chart are laid out with, while it is
     /// held ([`AppShared::borrow_layout`]).
     borrowed_layout: Option<borrowed_layout::Borrowing>,
+    /// What the last run on the grade gauge left for the next ([`grade_gauge`]).
+    grade_carry: Option<grade_gauge::GradeCarry>,
     /// What the chart in hand had done to it, or shown over it, as the run of it was laid out: the
     /// options that did something there ([`chart_options::ChartOptions::put_on`]). Set by every load
     /// and by every practice slice, which has none.
@@ -1239,6 +1244,7 @@ impl App {
                 course_settings_backup: None,
                 own_play_options: None,
                 borrowed_layout: None,
+                grade_carry: None,
                 run_options: chart_options::ChartOptions::default(),
                 picked_layouts: stage::layout_pick::PickedLayouts::default(),
                 captured_layouts,

@@ -178,6 +178,7 @@ pub(crate) fn format_submit_outcome(outcome: &SubmitOutcome) -> IrReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::unsaved::UnsavedRun;
     use rbms_ir::SubmitResponse;
 
     fn accepted(rank: Option<u32>) -> SubmitResponse {
@@ -199,7 +200,7 @@ mod tests {
     }
 
     /// A PLAYBACK RATE other than the chart's own, for the reason a run at it is not sent.
-    const CHANGED_RATE: i32 = 115;
+    const CHANGED_RATE: UnsavedRun = UnsavedRun::PlaybackRate(115);
 
     #[test]
     fn every_reason_the_program_gives_for_not_sending_a_run_is_written_in_every_language() {
@@ -208,6 +209,7 @@ mod tests {
             crate::ir_submission_block_reason(false, true, false, None),
             crate::ir_submission_block_reason(false, false, true, None),
             crate::ir_submission_block_reason(false, false, false, Some(CHANGED_RATE)),
+            crate::ir_submission_block_reason(false, false, false, Some(UnsavedRun::GradeGauge)),
             Some(crate::app_ranking::NOT_SIGNED_IN),
         ];
         for reason in given.into_iter().flatten() {

@@ -27,7 +27,7 @@
   - [x] I2. 결과 그래프(브랜치 `feat/result-graphs`). [ADR](acknowledge/2026-12-24-adr-result-graphs.md), [play-options.md](play-options.md) 33절
   - [x] I3. A-B 구간 반복과 실시간 오차(브랜치 `feat/practice-loop`). [ADR](acknowledge/2026-12-24-adr-practice-loop.md), [play-options.md](play-options.md) 34절
   - [x] I4. 오늘의 요약(브랜치 `feat/today-summary`). [ADR](acknowledge/2026-12-24-adr-today.md), [play-options.md](play-options.md) 35절
-  - [ ] I5. 단위 게이지로 한 곡
+  - [x] I5. 단위 게이지로 한 곡(브랜치 `feat/grade-gauge`). [ADR](acknowledge/2026-12-24-adr-grade-gauge.md), [play-options.md](play-options.md) 36절
   - [ ] I6. 설정 프리셋, 설정 검색, 차트별 오프셋과 배속
   - [ ] I7. 차트별 음량 맞추기
   - [ ] I8. 사용자 실기

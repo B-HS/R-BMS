@@ -158,6 +158,9 @@ const BOTTOM_SHIFTABLE_LABELS: &[&str] = &["ASSIST EASY", "EASY", "NORMAL"];
 const SPEED_FIX_LABELS: &[&str] = &["FLOATING", "CONSTANT"];
 const HISPEED_FIX_LABELS: &[&str] = &["OFF", "START", "MAX", "MAIN", "MIN"];
 const LANE_OPTION_LABELS: &[&str] = &["OFF", "FLIP", "BATTLE", "BATTLE AUTO-SC"];
+
+/// Names the GRADE GAUGE row shows, one per entry of [`options::GradeGauge::ALL`].
+const GRADE_GAUGE_LABELS: &[&str] = &["OFF", "GRADE", "EX GRADE", "EXHARD GRADE"];
 const PLAY_ESCAPE_LABELS: &[&str] = &["IMMEDIATE", "HOLD", "DOUBLE TAP"];
 const SORT_LABELS: &[&str] = &["DEFAULT", "TITLE", "ARTIST", "BPM", "LENGTH", "LEVEL", "CLEAR", "SCORE", "MISS COUNT", "DURATION", "LAST UPDATE"];
 const SCRATCH_SIDE_LABELS: &[&str] = &["RIGHT", "LEFT"];
@@ -303,10 +306,14 @@ pub enum SettingId {
     FastSlowKeyFrom,
     /// The same for a PGREAT on a turntable.
     FastSlowScratchFrom,
+    /// The course gauge a chart of its own is played on.
+    GradeGauge,
+    /// Whether what is left of it is the next chart's to start on.
+    CarryGauge,
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 113;
+pub const SETTING_COUNT: usize = 115;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -424,6 +431,8 @@ impl SettingId {
         SettingId::OutputLatency,
         SettingId::FastSlowKeyFrom,
         SettingId::FastSlowScratchFrom,
+        SettingId::GradeGauge,
+        SettingId::CarryGauge,
     ];
 
     /// Position of the row in the whole settings list, which is also its index in [`SettingId::ALL`].
@@ -707,6 +716,14 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         "FLIP swaps the sides of a double chart; BATTLE deals a 5-key or 7-key chart to both sides, a run that sets no best",
     ),
     row(SettingId::Gauge, SettingTab::PlayChart, "GAUGE", SettingKind::Cycle { values: GAUGE_LABELS }, "Which gauge the run is cleared on"),
+    row(
+        SettingId::GradeGauge,
+        SettingTab::PlayChart,
+        "GRADE GAUGE",
+        SettingKind::Cycle { values: GRADE_GAUGE_LABELS },
+        "Play a single chart on a course's gauge in place of GAUGE; the run is not saved, replayed or sent",
+    ),
+    row(SettingId::CarryGauge, SettingTab::PlayChart, "CARRY GAUGE", SettingKind::Toggle, "Start each chart on what the last one left of the grade gauge"),
     row(SettingId::LegacyNote, SettingTab::PlayChart, "LEGACY NOTE", SettingKind::Toggle, "Draw long notes as plain notes"),
     row(
         SettingId::NoMine,
@@ -1188,6 +1205,8 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::FiveKeyLayout => on_off(config.display.five_key_layout),
         SettingId::PlayEscapeMode => cycle_label(id, cycle_at(options::PlayEscape::ALL, config.play.play_escape)),
         SettingId::Gauge => cycle_label(id, gauge_at(config.play.gauge)),
+        SettingId::GradeGauge => cycle_label(id, cycle_at(options::GradeGauge::ALL, config.play.grade_gauge)),
+        SettingId::CarryGauge => on_off(config.play.carry_gauge),
         SettingId::Lift | SettingId::LaneCover | SettingId::Hidden => number_text(config, id),
         SettingId::ScratchSide => cycle_label(id, usize::from(config.play.scratch_left)),
         SettingId::ScratchAuto => on_off(config.play.scratch_auto),
@@ -1368,6 +1387,11 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
             let at = stepped(cycle_at(options::LaneOption::ALL, config.play.lane_option), options::LANE_OPTION_COUNT, delta);
             store(&mut config.play.lane_option, options::LaneOption::ALL[at])
         }
+        SettingId::GradeGauge => {
+            let at = stepped(cycle_at(options::GradeGauge::ALL, config.play.grade_gauge), options::GRADE_GAUGE_COUNT, delta);
+            store(&mut config.play.grade_gauge, options::GradeGauge::ALL[at])
+        }
+        SettingId::CarryGauge => toggle(&mut config.play.carry_gauge),
         SettingId::LegacyNote => toggle(&mut config.play.legacy_note),
         SettingId::NoMine => toggle(&mut config.play.no_mine),
         SettingId::BpmGuide => toggle(&mut config.play.bpm_guide),
@@ -2222,6 +2246,7 @@ mod tests {
             SettingId::SpeedFix,
             SettingId::FixHiSpeed,
             SettingId::LaneOption,
+            SettingId::GradeGauge,
             SettingId::PlayEscapeMode,
             SettingId::Random,
             SettingId::Gauge,
@@ -2501,6 +2526,8 @@ mod tests {
                 SettingId::Random,
                 SettingId::LaneOption,
                 SettingId::Gauge,
+                SettingId::GradeGauge,
+                SettingId::CarryGauge,
                 SettingId::LegacyNote,
                 SettingId::NoMine,
                 SettingId::BpmGuide,

@@ -83,8 +83,8 @@ fn strokes(model: &rbms_model::Model) -> Vec<(i64, usize, bool)> {
     done
 }
 
-/// The session the hand leaves of the chart at `chart`, played to its end.
-fn timed_session(app: &mut App, chart: &Path) -> PlaySession {
+/// The session the hand leaves of the chart at `chart`, begun with `options` and played to its end.
+fn timed_session(app: &mut App, chart: &Path, options: SessionOptions) -> PlaySession {
     let source = std::fs::read_to_string(chart).expect("the chart reads back");
     let model = chart_model(&source, &chart.to_string_lossy(), Some(rbms_model::Mode::BEAT_7K));
     let end_us = rbms_play::play_time_ms(&model, false) * MICROS_PER_MILLI + RESULT_RUN_MARGIN_US;
@@ -92,7 +92,7 @@ fn timed_session(app: &mut App, chart: &Path) -> PlaySession {
     app.shared.chart_path = chart.to_string_lossy().into_owned();
     app.shared.mode = model.mode;
     app.shared.config.play.autoplay = false;
-    let mut session = PlaySession::new(model, SessionOptions::default());
+    let mut session = PlaySession::new(model, options);
     let mut frame_us = 0;
     let mut run_on = |session: &mut PlaySession, to_us: i64| {
         while frame_us < to_us {
@@ -115,12 +115,18 @@ fn timed_session(app: &mut App, chart: &Path) -> PlaySession {
 /// An app drawing with the default pack whose result scene is up for the hand's run, held against a
 /// target a little better than it, and the size the pack's result document was authored at.
 pub(super) fn timed_result_app(tag: &str) -> (App, (u32, u32)) {
+    timed_result_app_on(tag, SessionOptions::default(), None)
+}
+
+/// The same for a run begun with `options`, on the grade gauge when `graded` says how it began.
+fn timed_result_app_on(tag: &str, options: SessionOptions, graded: Option<crate::grade_gauge::GradedRun>) -> (App, (u32, u32)) {
     let mut app = pack_app(&default_pack(), tag);
     let size = authored_size(&app, SKIN_TYPE_RESULT).expect("the default pack has a result document");
     app.shared.config.judge.target = rbms_config::ScoreTarget::RateAaaPlus;
     let chart = timed_chart(tag);
-    let session = timed_session(&mut app, &chart);
+    let session = timed_session(&mut app, &chart, options);
     let mut played = PlayState::new(session, std::collections::HashMap::new(), 0, SCORE_LN_MODE_FROM_CHART.to_string());
+    played.graded = graded;
     let entered = enter_result(&mut played, &mut app.shared);
     assert!(matches!(entered, Transition::To(Stage::Result(_))), "the run did not reach the result screen");
     app.switch(entered);
@@ -143,5 +149,15 @@ fn the_default_pack_draws_the_second_page_of_graphs_once_it_is_turned_to() {
     let (mut app, size) = timed_result_app("timed-graphs");
     app.shared.second_result_graphs = true;
     let saved = walk_result_scene(&mut app, SKIN_TYPE_RESULT, size, "timed-graphs").unwrap_or_else(|reason| panic!("not drawn: {reason}"));
+    assert!(!saved.is_empty() && app.shared.skin_warnings(SKIN_TYPE_RESULT).is_empty());
+}
+
+/// The result of the same run on a course's gauge is drawn on that gauge, with the line that says
+/// nothing of it was kept.
+#[test]
+fn the_default_pack_draws_the_result_of_a_run_on_the_grade_gauge() {
+    let options = SessionOptions { initial_gauge: Some((rbms_judge::gauge::GaugeIndex::ExClass, 100.0)), ..SessionOptions::default() };
+    let (mut app, size) = timed_result_app_on("graded-result", options, Some(crate::grade_gauge::GradedRun { started: None }));
+    let saved = walk_result_scene(&mut app, SKIN_TYPE_RESULT, size, "graded-result").unwrap_or_else(|reason| panic!("not drawn: {reason}"));
     assert!(!saved.is_empty() && app.shared.skin_warnings(SKIN_TYPE_RESULT).is_empty());
 }

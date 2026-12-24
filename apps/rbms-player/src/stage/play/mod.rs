@@ -88,6 +88,7 @@ use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition};
 use crate::target::ResolvedTarget;
 use crate::text::menus::analysis::AnalysisText;
 use crate::timing_calls::TimingCalls;
+use crate::unsaved::UnsavedRun;
 use crate::*;
 use controls::HeldControls;
 use field::FieldChart;
@@ -289,6 +290,8 @@ pub(crate) struct PlayState {
     /// The loop the slice is played as, when it is one: what is booked at the head of each time
     /// through and how each has gone.
     pub(crate) loop_run: Option<LoopRun>,
+    /// The grade gauge a chart of its own is played on, when it is ([`crate::grade_gauge`]).
+    pub(crate) graded: Option<crate::grade_gauge::GradedRun>,
     /// The clock of a run that is not a practice slice: the chart from its beginning, at the PLAYBACK
     /// RATE the run was started at ([`PlayState::set_playback_rate`]).
     whole_run_clock: crate::practice::PracticeClock,
@@ -390,6 +393,7 @@ impl PlayState {
             target_ghost: None,
             practice: None,
             loop_run: None,
+            graded: None,
             whole_run_clock: crate::practice::PracticeClock::normal(),
             scene: None,
             loads: None,
@@ -478,11 +482,17 @@ impl PlayState {
         crate::practice::playback_rate_block_reason(percent).filter(|_| self.practice.is_none()).map(|_| percent)
     }
 
+    /// Why nothing of this run is kept though it is no practice slice: it is played at another rate than
+    /// the chart's own, or on a course's gauge.
+    pub(crate) fn unsaved(&self) -> Option<UnsavedRun> {
+        self.changed_playback_percent().map(UnsavedRun::PlaybackRate).or_else(|| self.graded.map(|_| UnsavedRun::GradeGauge))
+    }
+
     /// Whether nothing of this run is kept: no history row, replay, trace or submission. A practice
-    /// slice keeps nothing, and neither does a run played at another rate than the chart's own (the
-    /// player's decision of 2026-10-29). Only the practice slice also goes without a result screen.
+    /// slice keeps nothing, and neither does a run there is a reason not to keep ([`PlayState::unsaved`]).
+    /// Only the practice slice also goes without a result screen.
     pub(crate) fn keeps_no_record(&self) -> bool {
-        self.practice.is_some() || self.changed_playback_percent().is_some()
+        self.practice.is_some() || self.unsaved().is_some()
     }
 
     fn practice_clock(&self) -> crate::practice::PracticeClock {

@@ -530,6 +530,8 @@ mod tests {
         (SettingId::OutputLatency, "OUTPUT LATENCY", "AUTO"),
         (SettingId::FastSlowKeyFrom, "FAST-SLOW KEYS FROM", "OFF"),
         (SettingId::FastSlowScratchFrom, "FAST-SLOW SCR FROM", "OFF"),
+        (SettingId::GradeGauge, "GRADE GAUGE", "OFF"),
+        (SettingId::CarryGauge, "CARRY GAUGE", "OFF"),
     ];
 
     /// An app with no library, no window and no server, so every row reads out of a fresh document.

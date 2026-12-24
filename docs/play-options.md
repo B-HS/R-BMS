@@ -282,6 +282,7 @@ START + 턴테이블의 세부
 | CHART | NO MINE, BPM GUIDE, JUDGE AREA | `ON` / `OFF`. LEGACY NOTE 다음이다 | 뒤집기. 뜻은 26절 |
 | CHART | RANDOM, GAUGE, TARGET, TARGET FALLBACK, ESCAPE | 항목 이름. TARGET 은 점수를 이름으로 삼는 목표(LOCAL BEST·IR BEST·RIVAL)일 때 `LOCAL BEST > AAA` 처럼 점수가 없을 때 쓰는 것을 뒤에 붙인다(11절) | 한 항목 |
 | CHART | TARGET RATE | `85%` | 1% / 10%. 범위 1~100%. RATE CUSTOM 목표가 요구하는 몫(11절) |
+| CHART | GRADE GAUGE, CARRY GAUGE | `OFF`·`GRADE`·`EX GRADE`·`EXHARD GRADE`, `ON` / `OFF`. GAUGE 다음이다 | 한 항목, 뒤집기. 뜻은 36절 |
 | CHART | LEGACY NOTE, AUTOPLAY, SCRATCH AUTO, AUTO REPLAY | `ON` / `OFF` | 뒤집기 |
 | CHART | PLAYBACK RATE | `100%`. 목록에서 JUDGE AREA 다음이다 | 1% / 10%. 범위 50~200%. 0 키로 100%. 정보 패널의 설명은 "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다."(`RowDescriptionText::PlaybackRate`, 세 언어). 뜻은 18절 |
 | CHART | SCRATCH AUTO COLOR | 색 견본 사각형과 값. 저장한 색이 있으면 `#RRGGBBAA`, 없으면 `DEFAULT`(출하 `#30E050FF`). SCRATCH AUTO 가 꺼져 있어도 늘 보인다 | SKIN 메뉴의 색 행과 같다: ← → 로 프리셋 16색(알파 유지), Enter 로 16진 `RRGGBB`·`RRGGBBAA`, 0 키로 저장값 지움 |
@@ -1578,3 +1579,24 @@ PLAY 메뉴의 JUDGE 묶음. PGREAT 안에서도 정한 ms 이상 어긋나면 F
 - 다른 컴퓨터에서 친 기록도 기록 동기화로 받아 왔으면 친 날에 들어간다.
 
 구현 위치: `crates/rbms-store/src/scoredb/day.rs`(셈), `apps/rbms-player/src/local_day.rs`(하루의 끝), `apps/rbms-player/src/stage/today.rs`(화면).
+
+## 36. 단위 게이지로 한 곡(GRADE GAUGE, CARRY GAUGE, 2026-12-24)
+
+PLAY 메뉴 > CHART 의 GRADE GAUGE 를 켜면 한 곡을 GAUGE 대신 코스가 쓰는 게이지로 친다. CARRY GAUGE 까지 켜면 다음 곡이 앞 곡에서 남은 게이지로 시작한다. 결정은 [ADR](./acknowledge/2026-12-24-adr-grade-gauge.md).
+
+![PLAY 메뉴의 두 행](./assets/2026-12-24-grade-gauge/rows.png)
+
+![단위 게이지로 친 결과](./assets/2026-12-24-grade-gauge/result.png)
+
+| 행 | 값 | 뜻 |
+| --- | --- | --- |
+| GRADE GAUGE | OFF, GRADE, EX GRADE, EXHARD GRADE | 어느 코스 게이지로 칠지. 표는 설정의 COURSE GAUGE 가 고른 것(LR2, BEATORAJA, IIDX)이다. IIDX 표에는 EXHARD 가 없어 EX GRADE 로 친다 |
+| CARRY GAUGE | OFF, ON | 다음 곡을 남은 게이지로 시작할지 |
+
+- **기록하지 않는다.** 판 기록, 리플레이, 램프, 최고 점수, 순위 전송이 모두 없다. PLAYBACK RATE 를 바꾼 판과 같다. 결과 화면은 보이고, 저장하지 않았다고 적는다.
+- 코스 게이지는 100% 에서 시작해 조금씩 차고 0% 가 되면 끝난다. 클리어하면 결과 화면에 램프 이름이 나오지만 그 램프는 저장되지 않는다.
+- 이어받기는 앱을 켜 둔 동안만이다. 실패하면 다음 곡은 100% 에서 시작한다. 같은 곡을 다시 치면 그 곡을 처음 시작했던 값에서 다시 시작한다.
+- 코스, 연습, 리플레이 보기는 이 행을 읽지 않는다.
+- GAUGE AUTO SHIFT 는 코스에서와 같이 코스 게이지 안에서만 옮긴다.
+
+구현 위치: `apps/rbms-player/src/grade_gauge.rs`(시작값과 이어받기), `apps/rbms-player/src/unsaved.rs`(남기지 않는 까닭), `apps/rbms-player/src/app_play.rs`(`grade_gauge_of`), `crates/rbms-config/src/options.rs`(`GradeGauge`).

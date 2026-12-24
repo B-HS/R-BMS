@@ -6,6 +6,7 @@ use rbms_render::skin_render::frame::AUTO_LANE_NOTE;
 use crate::assets::{BgaMovieFile, bga_jobs, bga_movies, spawn_bga_decode};
 use crate::chart_options::ChartOptions;
 use crate::ghost::{GhostJob, GhostLoad, GhostSources};
+use crate::grade_gauge::GradedRun;
 use crate::notify::notify_text;
 use crate::practice::looping::{LoopRun, carried_sounds, written_out};
 use crate::skin_host::overview::ChartOverview;
@@ -181,6 +182,8 @@ pub(crate) struct PendingChart {
     ln_mode_key: String,
     /// The rate the run is played at, in percent of the chart's own speed ([`AppShared::run_playback_percent`]).
     playback_percent: i32,
+    /// What the run's grade gauge starts on, when it is played on one ([`crate::grade_gauge`]).
+    graded: Option<GradedRun>,
     /// The movies its background names.
     movies: Vec<BgaMovieFile>,
 }
@@ -195,6 +198,7 @@ impl PendingChart {
     pub(crate) fn into_play(self, bga: std::collections::HashMap<i32, crate::DecodedImage>) -> PlayState {
         let mut play = PlayState::new(self.session, bga, self.lntype, self.ln_mode_key);
         play.set_playback_rate(self.playback_percent);
+        play.graded = self.graded;
         play.set_movies(self.movies);
         play
     }
@@ -669,7 +673,12 @@ impl AppShared {
             notify_text(Level::Warn, NoticeText::ChartMd5Mismatch, &[&rp.md5, &decoded.md5]);
         }
         let (random, seed) = self.layout_to_load(&decoded.md5, carried_seed);
-        let (judge_setup, course_stage) = self.stage_judge_setup(&mode);
+        let (mut judge_setup, course_stage) = self.stage_judge_setup(&mode);
+        let grade = self.grade_gauge_of(&mode, &decoded.md5);
+        if let Some(grade) = &grade {
+            judge_setup.gauge_set = Some(grade.set);
+        }
+        let started_on = course_stage.or(grade);
         let course_combo = course_stage.and(self.course_run.as_ref()).map(|run| run.totals.combo_carry);
         let mut model = decoded.model;
         let ln_mode_decides_flavour = rbms_chart::contains_undefined_long_note(&model);
@@ -791,15 +800,16 @@ impl AppShared {
             analysis: self.replay.is_some() && self.config.display.replay_analysis,
             auto_calibration: self.config.judge.auto_offset,
             replay: self.replay.clone(),
-            initial_gauge: course_stage.map(|stage| (stage.start, stage.value)),
+            initial_gauge: started_on.map(|stage| (stage.start, stage.value)),
             initial_combo: course_combo.unwrap_or(0),
-            carried_gauges: course_stage.and_then(|stage| stage.carried),
+            carried_gauges: started_on.and_then(|stage| stage.carried),
             ..SessionOptions::default()
         };
         let mut session = PlaySession::new(model, options);
         session.set_judge_setup(judge_setup);
         let playback_percent = self.run_playback_percent();
-        Some(LoadedChart { chart: PendingChart { session, lntype, ln_mode_key, playback_percent, movies }, bga, keysounds, ghost, overview })
+        let graded = grade.map(|grade| GradedRun { started: grade.carried });
+        Some(LoadedChart { chart: PendingChart { session, lntype, ln_mode_key, playback_percent, graded, movies }, bga, keysounds, ghost, overview })
     }
 
     /// The rate the run about to be played is played at, in percent of the chart's own speed: the
@@ -811,6 +821,16 @@ impl AppShared {
             return rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT;
         }
         self.config.play.playback_percent
+    }
+
+    /// How the gauge of the chart about to be loaded starts when it is played on the grade gauge
+    /// ([`crate::grade_gauge`]): never in a course, which has its own, nor for a replay being watched or
+    /// a chart about to be practised, which are played on the gauge they name.
+    fn grade_gauge_of(&self, mode: &rbms_model::Mode, md5: &str) -> Option<crate::course_ui::CourseStageGauge> {
+        if self.replay.is_some() || self.course_run.is_some() || self.practice_requested {
+            return None;
+        }
+        crate::grade_gauge::grade_gauge(&self.config, mode, md5, self.grade_carry.as_ref())
     }
 
     /// How the chart of `mode` about to be loaded is judged, and, when it is a course stage played
@@ -1487,6 +1507,7 @@ pub(crate) fn pending_chart_for_tests() -> PendingChart {
         lntype: 0,
         ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
         playback_percent: rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT,
+        graded: None,
         movies: Vec::new(),
     }
 }
@@ -1505,6 +1526,7 @@ pub(crate) fn loaded_chart_for_tests(bytes: &[u8], name: &str) -> LoadedChart {
             lntype: 0,
             ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
             playback_percent: rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT,
+            graded: None,
             movies: Vec::new(),
         },
         bga: None,

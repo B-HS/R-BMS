@@ -125,6 +125,51 @@ impl LaneOption {
     }
 }
 
+/// Which course gauge a chart of its own is played on, in place of the gauge the GAUGE row names.
+///
+/// A clear on a course gauge is no clear on a gauge a lamp is won on, so nothing of such a run is kept.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum GradeGauge {
+    #[default]
+    Off,
+    Grade,
+    ExGrade,
+    ExHardGrade,
+}
+
+/// How many choices of it there are.
+pub const GRADE_GAUGE_COUNT: usize = 4;
+
+impl GradeGauge {
+    /// Every choice, in the order the row cycles through them.
+    pub const ALL: [GradeGauge; GRADE_GAUGE_COUNT] = [GradeGauge::Off, GradeGauge::Grade, GradeGauge::ExGrade, GradeGauge::ExHardGrade];
+
+    /// Name the row shows, as the practice panel names the three course gauges.
+    pub fn label(self) -> &'static str {
+        match self {
+            GradeGauge::Off => "OFF",
+            GradeGauge::Grade => "GRADE",
+            GradeGauge::ExGrade => "EX GRADE",
+            GradeGauge::ExHardGrade => "EXHARD GRADE",
+        }
+    }
+
+    /// Token the choice is stored under.
+    pub fn token(self) -> &'static str {
+        match self {
+            GradeGauge::Off => "OFF",
+            GradeGauge::Grade => "GRADE",
+            GradeGauge::ExGrade => "EXGRADE",
+            GradeGauge::ExHardGrade => "EXHARDGRADE",
+        }
+    }
+
+    /// The choice a stored token names, falling back to none.
+    pub fn from_token(token: &str) -> GradeGauge {
+        GradeGauge::ALL.into_iter().find(|entry| entry.token().eq_ignore_ascii_case(token.trim())).unwrap_or_default()
+    }
+}
+
 /// What an Escape during a run has to be to abandon it.
 ///
 /// The shipped value leaves the key immediate, which is what it has always been; the other two are
@@ -208,6 +253,22 @@ pub mod lane_option_token {
     }
 }
 
+/// Stores [`GradeGauge`] as its token.
+pub mod grade_gauge_token {
+    use super::{Deserialize, Deserializer, GradeGauge, Serializer};
+
+    /// Writes the token.
+    pub fn serialize<S: Serializer>(value: &GradeGauge, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(value.token())
+    }
+
+    /// Reads the token back.
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<GradeGauge, D::Error> {
+        let token = String::deserialize(deserializer)?;
+        Ok(GradeGauge::from_token(&token))
+    }
+}
+
 /// Stores [`PlayEscape`] as its token.
 pub mod play_escape_token {
     use super::{Deserialize, Deserializer, PlayEscape, Serializer};
@@ -233,6 +294,7 @@ mod tests {
         for (labels, tokens) in [
             (FixHiSpeed::ALL.map(FixHiSpeed::label).to_vec(), FixHiSpeed::ALL.map(FixHiSpeed::token).to_vec()),
             (LaneOption::ALL.map(LaneOption::label).to_vec(), LaneOption::ALL.map(LaneOption::token).to_vec()),
+            (GradeGauge::ALL.map(GradeGauge::label).to_vec(), GradeGauge::ALL.map(GradeGauge::token).to_vec()),
             (PlayEscape::ALL.map(PlayEscape::label).to_vec(), PlayEscape::ALL.map(PlayEscape::token).to_vec()),
         ] {
             let count = labels.len();
@@ -251,6 +313,9 @@ mod tests {
         for entry in LaneOption::ALL {
             assert_eq!(LaneOption::from_token(entry.token()), entry);
         }
+        for entry in GradeGauge::ALL {
+            assert_eq!(GradeGauge::from_token(entry.token()), entry);
+        }
         for entry in PlayEscape::ALL {
             assert_eq!(PlayEscape::from_token(entry.token()), entry);
         }
@@ -260,6 +325,7 @@ mod tests {
     fn an_unknown_token_falls_back_to_the_shipped_choice() {
         assert_eq!(FixHiSpeed::from_token("nonsense"), FixHiSpeed::MainBpm, "PlayConfig.java:43-49 ships MAINBPM");
         assert_eq!(LaneOption::from_token("nonsense"), LaneOption::Off);
+        assert_eq!(GradeGauge::from_token("nonsense"), GradeGauge::Off);
         assert_eq!(PlayEscape::from_token("nonsense"), PlayEscape::Immediate);
     }
 

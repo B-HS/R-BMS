@@ -61,6 +61,7 @@ rbms_model::translations! {
         Practice => ("practice", "연습", "練習"),
         NotSignedIn => ("not logged in", "로그인하지 않음", "未ログイン"),
         PlaybackRate => ("playback rate", "재생 속도 변경", "再生速度変更"),
+        GradeGauge => ("grade gauge", "단위 게이지", "段位ゲージ"),
     }
 }
 
@@ -104,6 +105,8 @@ rbms_model::translations! {
             "재생 속도 {0}%: 저장·전송 안 됨",
             "再生速度{0}%: 保存・送信なし",
         ),
+        /// A run of a chart of its own on a course's gauge: nothing of it is kept.
+        GradeGauge => ("GRADE GAUGE: NOT SAVED, NOT SENT", "단위 게이지: 저장·전송 안 됨", "段位ゲージ: 保存・送信なし"),
     }
 }
 
