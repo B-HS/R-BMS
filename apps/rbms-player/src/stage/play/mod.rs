@@ -994,9 +994,9 @@ impl PlayState {
         let raw = clock.chart_time_us(shared.song_us_at(at));
         self.sync_judge_settings(shared);
         if press {
-            let anchor = shared.anchor_us;
+            let (anchor, level) = (shared.anchor_us, shared.chart_level);
             let hit = match shared.audio.as_mut() {
-                Some(audio) => self.session.press_dir(lane, dir, raw, &mut PlayAudioSink::new(audio, anchor, clock)),
+                Some(audio) => self.session.press_dir(lane, dir, raw, &mut PlayAudioSink::new(audio, anchor, clock, level)),
                 None => self.session.press_dir(lane, dir, raw, &mut NullSink),
             };
             shared.push_timing_sample(raw, clock, hit.map(|r| r.delta_us));
@@ -1488,10 +1488,10 @@ impl PlayState {
         ctx.shared.push_clock_sample(song);
         self.sync_judge_settings(ctx.shared);
         let clock = SessionClock { audible_us: song, scheduled_us };
-        let anchor = ctx.shared.anchor_us;
+        let (anchor, level) = (ctx.shared.anchor_us, ctx.shared.chart_level);
         match (manual, ctx.shared.audio.as_mut()) {
             (false, Some(audio)) => {
-                let sink = &mut PlayAudioSink::new(audio, anchor, practice_clock);
+                let sink = &mut PlayAudioSink::new(audio, anchor, practice_clock, level);
                 self.book_loop_heads(clock, sink);
                 self.session.tick(clock, sink);
             }

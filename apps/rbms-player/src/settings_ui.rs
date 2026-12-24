@@ -534,6 +534,7 @@ mod tests {
         (SettingId::OffsetPerChart, "OFFSET PER CHART", "OFF"),
         (SettingId::GradeGauge, "GRADE GAUGE", "OFF"),
         (SettingId::CarryGauge, "CARRY GAUGE", "OFF"),
+        (SettingId::VolumeMatch, "VOLUME MATCH", "OFF"),
     ];
 
     /// An app with no library, no window and no server, so every row reads out of a fresh document.

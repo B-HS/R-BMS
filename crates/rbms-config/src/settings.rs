@@ -314,10 +314,12 @@ pub enum SettingId {
     GradeGauge,
     /// Whether what is left of it is the next chart's to start on.
     CarryGauge,
+    /// Whether every chart is played about equally loud.
+    VolumeMatch,
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 117;
+pub const SETTING_COUNT: usize = 118;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -439,6 +441,7 @@ impl SettingId {
         SettingId::OffsetPerChart,
         SettingId::GradeGauge,
         SettingId::CarryGauge,
+        SettingId::VolumeMatch,
     ];
 
     /// Position of the row in the whole settings list, which is also its index in [`SettingId::ALL`].
@@ -1019,6 +1022,7 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         SettingKind::Percent { min: AUDIO_VOLUME_MIN_GAIN, max: AUDIO_VOLUME_MAX_GAIN, step: AUDIO_VOLUME_STEP_GAIN },
         "Gain of the interface bus",
     ),
+    row(SettingId::VolumeMatch, SettingTab::Audio, "VOLUME MATCH", SettingKind::Toggle, "Play every chart about equally loud"),
     row(SettingId::AudioDevice, SettingTab::Audio, "AUDIO DEVICE", SettingKind::Cycle { values: AUDIO_DEVICE_LABELS }, "Output device to open"),
     row(SettingId::AudioBuffer, SettingTab::Audio, "BUFFER SIZE", SettingKind::Cycle { values: AUDIO_BUFFER_LABELS }, "Frames per output callback"),
     row(SettingId::AudioSampleRate, SettingTab::Audio, "SAMPLE RATE", SettingKind::Cycle { values: AUDIO_SAMPLE_RATE_LABELS }, "Rate the output runs at"),
@@ -1335,6 +1339,7 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::AudioPolyphony => config.audio.polyphony.to_string(),
         SettingId::SoundFolder => optional_text(config.audio.sound_folder.as_deref()),
         SettingId::GuideSe => on_off(config.audio.guide_se),
+        SettingId::VolumeMatch => on_off(config.audio.volume_match),
         SettingId::OutputLatency => cycle_label(id, usize::from(!config.audio.compensate_output_latency)),
     }
 }
@@ -1589,6 +1594,7 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
         SettingId::SendToBokutachi => toggle(&mut config.network.bokutachi_send),
         SettingId::DiscordStatus => toggle(&mut config.network.discord_status),
         SettingId::GuideSe => toggle(&mut config.audio.guide_se),
+        SettingId::VolumeMatch => toggle(&mut config.audio.volume_match),
         SettingId::OutputLatency => toggle(&mut config.audio.compensate_output_latency),
         SettingId::MasterVolume => {
             let next = step_volume(config.audio.master, delta);
@@ -2662,6 +2668,7 @@ mod tests {
                 SettingId::KeyVolume,
                 SettingId::BgmVolume,
                 SettingId::SystemVolume,
+                SettingId::VolumeMatch,
                 SettingId::AudioDevice,
                 SettingId::AudioBuffer,
                 SettingId::AudioSampleRate,

@@ -33,11 +33,13 @@ pub(crate) struct PlayAudioSink<'a> {
     engine: &'a mut AudioEngine,
     anchor_us: i64,
     clock: PracticeClock,
+    /// The gain on every sound of the chart ([`crate::chart_loudness`]).
+    level: f32,
 }
 
 impl<'a> PlayAudioSink<'a> {
-    pub(crate) fn new(engine: &'a mut AudioEngine, anchor_us: i64, clock: PracticeClock) -> Self {
-        PlayAudioSink { engine, anchor_us, clock }
+    pub(crate) fn new(engine: &'a mut AudioEngine, anchor_us: i64, clock: PracticeClock, level: f32) -> Self {
+        PlayAudioSink { engine, anchor_us, clock, level }
     }
 }
 
@@ -58,7 +60,7 @@ impl PlayAudioSink<'_> {
         let at_us = sink_time_us(SoundTime::Scheduled(head_us), self.anchor_us, self.clock);
         self.engine.end_bus_at(Bus::Bg, at_us);
         for sound in carried {
-            self.engine.play_from(Bus::Bg, play_sample_id(sound.wav), KEYSOUND_GAIN, self.clock.pitch(KEYSOUND_PITCH), at_us, sound.from_us);
+            self.engine.play_from(Bus::Bg, play_sample_id(sound.wav), KEYSOUND_GAIN * self.level, self.clock.pitch(KEYSOUND_PITCH), at_us, sound.from_us);
         }
     }
 }
@@ -66,7 +68,7 @@ impl PlayAudioSink<'_> {
 impl SoundSink for PlayAudioSink<'_> {
     fn play(&mut self, sound: SoundRequest) {
         let at_us = sink_time_us(sound.at, self.anchor_us, self.clock);
-        self.engine.play_on(bus_for(sound.source), play_sample_id(sound.wav), sound.gain, sound.pan, self.clock.pitch(sound.pitch), at_us);
+        self.engine.play_on(bus_for(sound.source), play_sample_id(sound.wav), sound.gain * self.level, sound.pan, self.clock.pitch(sound.pitch), at_us);
     }
 
     fn stop_all(&mut self) {

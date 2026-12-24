@@ -1665,3 +1665,31 @@ PLAY 메뉴 > CHART 의 GRADE GAUGE 를 켜면 한 곡을 GAUGE 대신 코스가
 **설정 동기화**: 프리셋도 계정에 함께 올라간다. 저장 형식의 번호는 올리지 않았다. 그래서 옛 버전도 새 설정을 받을 수 있고, 그때 쓰는 값은 올린 쪽이 사용하던 프리셋의 값이다. 옛 버전이 올린 설정을 받으면 이 컴퓨터의 프리셋은 그대로 두고 받은 값은 기본 프리셋이 된다. 다만 옛 버전으로 설정 파일을 한 번 저장하면 그 파일에서는 프리셋이 사라진다.
 
 구현 위치: `crates/rbms-config/src/presets.rs`(묶음과 고르는 법), `apps/rbms-player/src/preset_pick.rs`(언제 바꾸는지), `apps/rbms-player/src/stage/presets.rs`(화면), `apps/rbms-player/src/ir_sync.rs`(`blob_states_presets`).
+
+## 39. 설정 검색 (2026-12-24)
+
+설정이 어느 화면에 있는지 몰라도 이름으로 찾는다. SETTINGS, PLAY 메뉴, 스킨 메뉴에서 **`/`** 를 누르면 열린다. 결정은 [ADR](./acknowledge/2026-12-24-adr-setting-search.md).
+
+![설정 검색](./assets/2026-12-24-setting-search/cover.png)
+
+- 글자를 칠 때마다 바로 찾는다. 줄마다 이름, 설명, 있는 곳, 지금 값이 보인다.
+- **화면의 언어로도, 영어 이름으로도 찾는다.** 대소문자, 띄어쓰기, `-` 같은 기호는 보지 않는다. `hispeed` 로 HI-SPEED 를 찾는다.
+- 순서는 이름이 그 말로 시작하는 행, 이름에 그 말이 든 행, 설명에 그 말이 든 행이다. 말을 여러 개 쓰면 모두 든 행만 나온다.
+- Enter 나 클릭은 그 행이 있는 화면을 커서를 그 행에 두고 연다. Esc 는 검색을 연 자리로 돌아간다.
+- 지금 세 화면에 보이는 행만 찾는다. 스킨의 항목은 스킨 메뉴가 고르고 있는 화면의 것과, PLAY 메뉴가 미리 보여 주는 모드의 것이다.
+
+구현 위치: `apps/rbms-player/src/stage/setting_search.rs`(찾는 법과 화면), 각 화면의 `findable`(행의 목록).
+
+## 40. 차트별 음량 맞추기 (2026-12-24)
+
+곡마다 크기가 달라 볼륨을 다시 만지는 일을 없앤다. SETTINGS > AUDIO 의 **VOLUME MATCH** 를 켜면 모든 차트를 비슷한 크기로 들려준다. 꺼진 채로 나가고, OFF 는 제작자가 만든 크기 그대로다. 결정은 [ADR](./acknowledge/2026-12-24-adr-volume-match.md).
+
+![VOLUME MATCH 행](./assets/2026-12-24-volume-match/row.png)
+
+- 재는 때는 **켠 뒤 그 차트를 처음 칠 때**다. 소리를 읽는 동안 함께 재고, 첫 노트 전에 끝난다. 잰 값은 저장해 두고 다시 재지 않는다. 곡 폴더를 읽을 때는 재지 않는다.
+- 귀에 들리는 크기(LUFS, ITU-R BS.1770-4)로 -14 LUFS 에 맞춘다. 줄이는 폭은 12 dB, 키우는 폭은 6 dB 까지다. 일부러 조용하게 만든 차트를 억지로 키우지 않는다.
+- 차트의 키음과 배경음에만 적용한다. 효과음, 선곡 화면의 미리듣기, 사용자가 정한 볼륨, 차트의 `#VOLWAV` 는 그대로다.
+- 기록과 판정에는 영향이 없다.
+- 저장 위치는 설정 파일 옆의 `chart_loudness.ron`(차트 md5 별)이다. 지우면 다시 잰다. 설정 동기화에는 켬·끔만 들어간다.
+
+구현 위치: `crates/rbms-audio/src/loudness.rs`(재는 법), `apps/rbms-player/src/chart_loudness.rs`(언제 재고 무엇을 저장하는지), `apps/rbms-player/src/play_sink.rs`(이득을 주는 곳).

@@ -16,6 +16,7 @@ pub(crate) mod practice;
 pub(crate) mod presets;
 pub(crate) mod preview_menu;
 pub(crate) mod record_note;
+pub(crate) mod setting_search;
 pub(crate) mod skin_info;
 pub(crate) mod skin_menu;
 pub(crate) mod tables;

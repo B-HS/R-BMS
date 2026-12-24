@@ -61,6 +61,7 @@ mod assets;
 mod bokutachi;
 mod borrowed_layout;
 mod captured_layouts;
+mod chart_loudness;
 mod chart_memory;
 mod chart_options;
 mod command_line;
@@ -911,6 +912,10 @@ struct AppShared {
     /// `#VOLWAV` of the loaded chart as a gain. Kept so a stream reopened mid-session is handed the
     /// chart's own level again instead of the neutral default.
     chart_gain: f32,
+    /// How loud every chart measured so far is ([`chart_loudness`]).
+    chart_loudness: chart_loudness::ChartLoudness,
+    /// The gain on each sound of the chart in hand that makes it as loud as the others.
+    chart_level: f32,
     /// Peak-held frame period the sound scheduler books ahead by, in µs.
     schedule_poll_us: i64,
     skin: Skin,
@@ -1153,6 +1158,7 @@ impl App {
         }
         let practice_book = practice::PracticeBook::load(&practice::practice_path(&settings_path));
         let chart_memory = chart_memory::ChartMemory::beside(&settings_path);
+        let chart_loudness = chart_loudness::ChartLoudness::beside(&settings_path);
         let favorites_path = favorites_path(&settings_path);
         let favorites = Favorites::load(&favorites_path);
         let captured_layouts = captured_layouts::CapturedLayouts::beside(&settings_path);
@@ -1276,6 +1282,8 @@ impl App {
                 audio_reopen_at: None,
                 output_latency_noticed: None,
                 chart_gain: rbms_chart::chart_gain(rbms_chart::VOLWAV_DEFAULT_PERCENT),
+                chart_loudness,
+                chart_level: chart_loudness::ORIGINAL_LEVEL,
                 schedule_poll_us: 0,
                 skin: Skin::default_for(MODE, CW as f32, CH as f32),
                 skin_cfg: SkinConfig::default(),

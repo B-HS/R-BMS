@@ -89,6 +89,7 @@ mod play_rows;
 mod search;
 mod side_panel;
 mod timed_run;
+mod volume_match;
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -2407,7 +2408,7 @@ struct EnteredPlay {
     arrived: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     /// The sending end of the keysound channel, kept so the loading screen is not told that the
     /// decode ended.
-    _keysounds: std::sync::mpsc::Sender<(u32, rbms_audio::DecodedAudio)>,
+    _keysounds: std::sync::mpsc::Sender<(u32, crate::assets::RunSound)>,
 }
 
 /// Enter the pack's play scene for a run of `model`, the chart being the file at `chart`: played by
@@ -2505,7 +2506,7 @@ fn enter_play_scene_started(
     play.movies.wait_for_frames(PACK_LOAD_TIMEOUT);
     let arrived = Arc::new(AtomicUsize::new(PLAY_LOADING_DONE));
     let (sender, rx) = std::sync::mpsc::channel();
-    let keysounds = KeysoundLoad { rx, progress: Arc::clone(&arrived), cancel: Arc::new(AtomicBool::new(false)), total: PLAY_LOADING_TOTAL };
+    let keysounds = KeysoundLoad { rx, progress: Arc::clone(&arrived), cancel: Arc::new(AtomicBool::new(false)), total: PLAY_LOADING_TOTAL, measuring: None };
     play.wait_for(ChartLoads::new(None, Some(keysounds)));
     app.switch(Transition::To(Stage::Play(Box::new(play))));
     Ok(EnteredPlay { app, screen, size, play_time_ms, arrived, _keysounds: sender })

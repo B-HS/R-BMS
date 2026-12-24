@@ -3,7 +3,7 @@
 #![allow(clippy::wildcard_imports)]
 use rbms_render::skin_render::frame::AUTO_LANE_NOTE;
 
-use crate::assets::{BgaMovieFile, bga_jobs, bga_movies, spawn_bga_decode};
+use crate::assets::{BgaMovieFile, bga_jobs, bga_movies, spawn_bga_decode, spawn_run_sounds};
 use crate::chart_options::ChartOptions;
 use crate::ghost::{GhostJob, GhostLoad, GhostSources};
 use crate::grade_gauge::GradedRun;
@@ -758,6 +758,7 @@ impl AppShared {
         let mut keysounds: Option<KeysoundLoad> = None;
         let chart_gain = rbms_chart::chart_gain(model.meta.volwav);
         self.chart_gain = chart_gain;
+        let measuring = self.level_of_chart(&decoded.md5, chart_gain, &model);
         if let Some(audio) = self.audio.as_mut() {
             for ns in released_namespaces(true) {
                 audio.clear_namespace(*ns);
@@ -767,8 +768,8 @@ impl AppShared {
             let total = jobs.len();
             println!("device {} Hz — decoding {total} keysounds (chart gain {chart_gain:.2})...", audio.out_rate());
             if total > 0 {
-                let (rx, progress, _) = spawn_keysound_decode(jobs, cancel.clone());
-                keysounds = Some(KeysoundLoad { rx, progress, cancel, total });
+                let (rx, progress, _) = spawn_run_sounds(jobs, cancel.clone(), measuring.is_some());
+                keysounds = Some(KeysoundLoad { rx, progress, cancel, total, measuring });
             }
         } else {
             println!("audio unavailable — visual only");

@@ -169,7 +169,7 @@ struct HandRun {
     clocks: PlayClocks,
     lane: usize,
     pixels: HeadlessCanvas,
-    _keysounds: std::sync::mpsc::Sender<(u32, rbms_audio::DecodedAudio)>,
+    _keysounds: std::sync::mpsc::Sender<(u32, crate::assets::RunSound)>,
 }
 
 /// What a run by hand is entered with: the settings folder of its own app, the channel its notes are

@@ -519,7 +519,7 @@ fn the_line_of_keys_says_what_the_row_under_the_cursor_hears() {
             let own: String = keys.iter().map(|(key, action)| format!("{key} {action}   ")).collect();
             assert!(scene.hint.starts_with(&own), "{id:?}: {}", scene.hint);
             assert!(
-                scene.hint.ends_with("UP DOWN MOVE   PGUP PGDN SECTION   TAB GROUP   SHIFT+0 RESET GROUP   F8 PLAY   F12 SKINS   F5 KEYS   ESC SAVE"),
+                scene.hint.ends_with("UP DOWN MOVE   PGUP PGDN SECTION   TAB GROUP   SHIFT+0 RESET GROUP   / FIND   F8 PLAY   F12 SKINS   F5 KEYS   ESC SAVE"),
                 "{id:?}"
             );
             let panel = scene.info.expect("the panel says nothing of the row under the cursor");

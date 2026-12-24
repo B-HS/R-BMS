@@ -48,7 +48,7 @@
 //! The screen is opened over the screen it was asked for from, which Escape goes back to after the
 //! settings have been written out.
 
-use rbms_config::{ScoreTarget, SettingId, skin_screen_label};
+use rbms_config::{ScoreTarget, SettingId, descriptor, skin_screen_label};
 use rbms_model::translations::Catalog;
 use rbms_render::text::language;
 use rbms_render::{Color, Renderer, theme};
@@ -69,7 +69,7 @@ use crate::stage::preview_menu::{
     draw_tabs, fitted_value, fold_value, last_top, number_part_at, revealed_top, shift_after, stepped_tab, wheel_scrolled,
 };
 use crate::stage::skin_menu::{APPLY_TO_ALL_KEY, shared_row_note};
-use crate::stage::{Canvas, FrameCtx, KeyInput, Stage, StageHandler, Transition, is_left_press};
+use crate::stage::{Canvas, FIND_KEY, Findable, FoundAt, FrameCtx, KeyInput, SettingSearchState, Stage, StageHandler, Transition, is_left_press};
 use crate::text::menus::play_menu::PlayMenuText;
 use crate::text::settings::shown_skin_value;
 use crate::{AppShared, Hot};
@@ -163,6 +163,39 @@ impl PlayMenuState {
     /// The play menu as a screen to open over another.
     pub(crate) fn stage() -> Stage {
         Stage::PlayMenu(Box::new(PlayMenuState::new()))
+    }
+
+    /// The play menu previewing the mode at `mode`, with the cursor on the row at `row`.
+    pub(crate) fn stage_at(mode: usize, row: usize) -> Stage {
+        Stage::PlayMenu(Box::new(PlayMenuState { sel: row, mode, preview: SkinPreview::of_play(target_at(mode, OPENING_BPM)), ..PlayMenuState::new() }))
+    }
+
+    /// Every row of the menu while it previews the mode at `mode`, as the search for a setting finds it.
+    pub(crate) fn findable(shared: &AppShared, mode: usize) -> Vec<Findable> {
+        let menu = PlayMenuState { mode, ..PlayMenuState::new() };
+        let target = menu.target();
+        let readout = target.readout(&shared.config.play);
+        let mut group = "";
+        let mut found = Vec::new();
+        for (place, row) in listed(shared, target.screen, false).into_iter().enumerate() {
+            if let Row::Group(name) = row {
+                group = name;
+                continue;
+            }
+            let Line { label, value, .. } = menu.line(shared, &readout, row);
+            let english = if let Row::Setting(id) = row { descriptor(id).label.to_owned() } else { label.clone() };
+            let said = menu.help_of(shared, row).to_owned();
+            found.push(Findable { at: FoundAt::Play { mode, row: place }, label, english, said, value, group: group.to_owned() });
+        }
+        found
+    }
+
+    /// Where the search for a setting comes back to: the row under the cursor, by its place in the list
+    /// the menu opens with, which has the channels of the SCRATCH AUTO colour folded away.
+    fn found_at(&self, shared: &AppShared) -> FoundAt {
+        let focused = self.focused().map(|row| if matches!(row, Row::AutoChannel(_)) { Row::AutoChannels } else { row });
+        let row = listed(shared, self.target().screen, false).iter().position(|row| Some(*row) == focused).unwrap_or_default();
+        FoundAt::Play { mode: self.mode, row }
     }
 
     /// What the preview is of: the mode on the strip and the tempo of the sample chart.
@@ -619,6 +652,7 @@ impl PlayMenuState {
             }
             KeyCode::Enter | KeyCode::NumpadEnter => self.enter_focused(ctx),
             KeyCode::Digit0 | KeyCode::Numpad0 => self.reset_focused(ctx),
+            FIND_KEY => return Transition::To(SettingSearchState::stage(ctx.shared, self.found_at(ctx.shared))),
             code if code == APPLY_TO_ALL_KEY => self.apply_focused_to_all(ctx),
             _ => {}
         }

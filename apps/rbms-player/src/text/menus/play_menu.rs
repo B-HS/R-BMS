@@ -9,9 +9,9 @@ rbms_model::translations! {
     pub(crate) enum PlayMenuText {
         Title => ("PLAY", "플레이", "プレー"),
         Hint => (
-            "UP DOWN MOVE   LEFT RIGHT CHANGE   SHIFT x10   ENTER NEXT OR TYPE   0 DEFAULT   A ALL SCREENS   DRAG A SLIDER   TAB MODE   WHEEL SCROLL   RIGHT CLICK BACK   ESC SAVE",
-            "UP DOWN 이동   LEFT RIGHT 변경   SHIFT x10   ENTER 다음 또는 입력   0 기본값   A 모든 화면   슬라이더 드래그   TAB 모드   휠 스크롤   오른쪽 클릭 뒤로   ESC 저장",
-            "UP DOWN 移動   LEFT RIGHT 変更   SHIFT x10   ENTER 次へ／入力   0 初期値   A すべての画面   スライダーをドラッグ   TAB モード   ホイールでスクロール   右クリックで戻る   ESC 保存",
+            "UP DOWN MOVE   LEFT RIGHT CHANGE   SHIFT x10   ENTER NEXT OR TYPE   0 DEFAULT   A ALL SCREENS   DRAG A SLIDER   TAB MODE   / FIND   WHEEL SCROLL   RIGHT CLICK BACK   ESC SAVE",
+            "UP DOWN 이동   LEFT RIGHT 변경   SHIFT x10   ENTER 다음 또는 입력   0 기본값   A 모든 화면   슬라이더 드래그   TAB 모드   / 검색   휠 스크롤   오른쪽 클릭 뒤로   ESC 저장",
+            "UP DOWN 移動   LEFT RIGHT 変更   SHIFT x10   ENTER 次へ／入力   0 初期値   A すべての画面   スライダーをドラッグ   TAB モード   / 検索   ホイールでスクロール   右クリックで戻る   ESC 保存",
         ),
 
         /// The row of the set of play settings in use, and what is said of it.

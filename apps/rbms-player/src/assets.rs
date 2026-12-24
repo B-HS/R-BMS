@@ -206,9 +206,30 @@ fn decode_keysound(job: &(PathBuf, String)) -> Option<rbms_audio::DecodedAudio> 
     rbms_audio::decode_bytes(data, Some(ext.as_str())).ok()
 }
 
-/// Fan keysound decode out over the worker pool. Shared by the Play loader and the autoplay preview.
+/// Fan keysound decode out over the worker pool, for the autoplay preview.
 pub(crate) fn spawn_keysound_decode(jobs: Vec<(u32, PathBuf, String)>, cancel: Arc<AtomicBool>) -> DecodePool<u32, rbms_audio::DecodedAudio> {
     spawn_decode(jobs.into_iter().map(|(id, path, ext)| (id, (path, ext))).collect(), cancel, decode_keysound)
+}
+
+/// One sound of a run, with what it adds to the loudness of the chart when that is being measured.
+pub(crate) struct RunSound {
+    pub(crate) audio: rbms_audio::DecodedAudio,
+    pub(crate) energy: Option<rbms_audio::SoundEnergy>,
+}
+
+/// Decode one sound of a run, or decode it and measure it, on the worker that read it.
+fn decode_run_sound(job: &(PathBuf, String)) -> Option<RunSound> {
+    decode_keysound(job).map(|audio| RunSound { audio, energy: None })
+}
+
+fn decode_and_measure_run_sound(job: &(PathBuf, String)) -> Option<RunSound> {
+    decode_keysound(job).map(|audio| RunSound { energy: Some(rbms_audio::SoundEnergy::of(&audio)), audio })
+}
+
+/// Fan the decode of a run's sounds out over the worker pool, measuring each when `measured` says so.
+pub(crate) fn spawn_run_sounds(jobs: Vec<(u32, PathBuf, String)>, cancel: Arc<AtomicBool>, measured: bool) -> DecodePool<u32, RunSound> {
+    let decode = if measured { decode_and_measure_run_sound } else { decode_run_sound };
+    spawn_decode(jobs.into_iter().map(|(id, path, ext)| (id, (path, ext))).collect(), cancel, decode)
 }
 
 /// Distinguishes one decode from the next.
