@@ -17,7 +17,7 @@ R-BMS reimplements the play loop of a GPL-3.0 reference implementation (beatoraj
 ## Features
 
 - **Play** — 5K / 7K / 9K (pop'n) / 10K / 14K, LN / CN / HCN, mines, BGA, MIRROR / RANDOM / S-RANDOM and friends, hi-speed with green number and KEEP GREEN NUMBER, lane cover, lift, HIDDEN+, SCRATCH AUTO, playback rate 50–200% (runs off 100% are not recorded)
-- **Judgment** — reference windows per mode, `#RANK` / `#DEFEXRANK`, FAST / SLOW, judge offset with AUTO ADJUST, LR2-style key and pad debounce, the delay of the output device (AirPods and other Bluetooth devices) taken out of the clock on macOS
+- **Judgment** — reference windows per mode, `#RANK` / `#DEFEXRANK`, FAST / SLOW as words or as an indicator that closes in as you play well, judge offset with AUTO ADJUST, LR2-style key and pad debounce, the delay of the output device (AirPods and other Bluetooth devices) taken out of the clock on macOS
 - **Gauges and lamps** — ASSIST EASY to HAZARD with TOTAL scaling, clear lamps with ASSIST grades for SCRATCH AUTO clears, a lamp split in two when an assisted clear is on a stronger gauge than your own, DJ LEVEL and EX score
 - **Difficulty tables** — the 発狂BMS難易度表 built in, Stella and Satellite fetched from their origin, nested folders, charts you don't own shown dimmed with a link to their download
 - **Courses** — GENOSIDE 2018 dan courses (SP and DP) built in, table courses, a course gauge you choose (LR2 / beatoraja / IIDX), dans awarded on the website
@@ -44,7 +44,7 @@ To play online, press `Tab` → NETWORK and sign in (or register) — the server
 
 ## Controls
 
-Press `H` on the song select for every key as it is set right now. All keys are rebindable on keyboard and controller (`F5`): a control or a shortcut takes one key or two held together, and ESC can be given to a controller button.
+Press `H` on the song select for every key as it is set right now. All keys are rebindable on keyboard and controller (`F5`), on a screen that draws the lanes and the keyboard with what each key does: a control or a shortcut takes one key or two held together, and ESC can be given to a controller button.
 
 | Key | Song select | Play |
 | --- | --- | --- |

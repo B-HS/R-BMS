@@ -1,6 +1,6 @@
 # 스킨 가이드
 
-최종 갱신 2026-11-19 · 대응 커밋 `df80201`·`3c546d3`·`51f4884`·`1eb4768`·`37e8ddd`. 기본 팩은 `tools/` 를 뺀 80개 파일, 2,332,443 B 다(2026-11-19 에 `stat` 으로 다시 셌다. 파일 수는 그대로이고 선곡·플레이·결과의 Lua 와 번역 표가 바뀌어 아래 2026-10-29 값보다 8,421 B 늘었다. `tools/` 를 넣으면 88개). 반영한 변경: 2026-11-19 `songlist` 확장 키 `lamp_graded` 와 확장 숫자 21085·21087~21102·텍스트 21010~21014(1.4절), 플레이 스킨 옵션 `NPS Display` 916·917(3.4절), 플레이 화면의 출발 폴더·옵션 줄·NPS(새 3.4.9절), 사용자 오프셋의 단위를 스킨 문서 단위로 정정(1.3절 E6 의 WINDOW MODE, 2.2절, 3.4.1절의 위치 행), 선곡 화면 개편(3.4.6절), 결과 화면 바닥 안내. 이전: 최종 갱신 2026-10-29 · 대응 커밋 `cf8afe5`·`435839e`·`c38a7ea`·`9f1b484`(웨이브 1). 기본 팩은 80개 파일, 2,324,022 B 다(웨이브 1 작업 트리에서 다시 셌다: 66b9e63 의 2,319,760 B 에서 선곡·플레이·결과의 Lua 와 번역 표가 바뀌어 4,262 B 늘었고 파일 수와 이미지는 그대로다. 66b9e63 에서 다시 센 값은 다음과 같다. 2026-10-23 의 70개, 2,240,694 B 에서 `lua/i18n.lua` 와 `lua/i18n/*.lua` 일곱, 선곡 `lua/select/{radar,records}.lua` 가 늘었고 `image/select.png` 가 바뀌었다. 그 앞 76e026a 기준: 2026-10-22 의 2,240,618 B 에서 `lua/props.lua`·`lua/select/main.lua` 에 헤더 선언 `rbms_extensions` 를 더해 76 B 늘었다. 2026-10-15 의 65개, 1,772,662 B 에서 `font/Inter-Bold.ttf`, `lua/play/colors.lua`, `lua/select/{panel,inform,words}.lua` 다섯 파일이 늘었다). 반영한 변경: 2026-10-29 텍스트 overflow = 3(이 플레이어 전용 SHRINK_CUT, 1.4절·2.7절), 확장 불린 21106·정수 21084 의 배속 표지(1.4절, 새 3.4.8절), 선곡 MASTER 슬라이더(rate 17·숫자 57)가 진짜 마스터를 움직임(1.3절의 "그 밖의 차이", 3.4절), 선곡 정보창의 새 배치와 NPS 평균·최고(3.4.6절), 2026-10-24 확장 id 를 정수·Float·Rate·텍스트·참조 이미지 공간으로 넓히고 확장 불린을 `op` 에 직접 쓸 수 있게 된 것(1.4절), `songlist` 확장 키 `rank`·`thumb`(1.4절), 선곡 화면의 새 구성과 UI 언어 `t(key)`(새 3.4.6절·3.4.7절, 3.6절), 선곡의 순위 슬롯·종류별 노트 수·주 BPM 연결(1.3절 E8, 6절), 2026-10-23 헤더 확장 키 `rbms_extensions`(정수. 1.4절)와 선곡 패널 키 재배정의 opt-in(1.3절 E3, 3.4.5절, 6절), 라이브러리에 없는 곡 막대와 표의 COURSE 폴더·묶음 막대가 스킨에 보이는 값(1.3절), SCRATCH AUTO 노트 색이 PLAY 설정 SCRATCH AUTO COLOR 로 정해짐(1.4절, 6절), 2026-10-22 헤더 확장 키 `color`·`tint`·`long_tint` 와 `skin_config.color`, 확장 이벤트·옵션 id 대역 21000~(새 1.4절, 4.1절), 기본 스킨의 플레이 색 행(새 3.4.4절), 선곡 옵션 패널과 램프 등급 표시(새 3.4.5절), 굵은 글꼴(2.7절, 3.2절), SKIN 메뉴의 색 행(2.2절), 내보내기·적용의 색(2.8절). 그 앞의 S18·S19 는 스킨 문서·기본 팩·Lua 환경을 바꾸지 않았다(테스트 빌드가 Lua 의 프레임 시계를 멈추는 `SkinLua::hold_frame_clock` 은 출하 동작과 무관하다: `architecture.md` "Testing and the lint gate"). 반영한 웨이브(모두 커밋됨): 웨이브 16(스코어 그래프의 TARGET 범례가 실제로 쓰는 목표의 이름을 쓴다: 3.4.1절. 선곡 패널의 점수 칸은 램프만 있는 기록이면 `-`: 6절), 웨이브 18(SCRATCH AUTO 가 치는 레인의 노트를 엔진이 초록으로 그린다: 6절), 웨이브 15(앱이 덧그리는 UI 와 내장 화면의 무채색 팔레트, 값을 못박지 않는 `theme.ron` 템플릿: 3.4.3절, 6절), 웨이브 14(기본 스킨의 모노톤 팔레트와 색 옵션 넷, 온전한 폭발 고리, 발치의 LIFT 수치: 3.4절·3.4.3절. 조절한 팩의 내보내기·가져오기와 같은 옵션을 모든 화면에 적용: 2.8절), 웨이브 13(기본 스킨의 판정선을 필드 맨 아래로: 3.4.1·3.4.2절. 노트 필드를 판정 오프셋만큼 앞서 그림: 1.2절)
+최종 갱신 2026-12-24(1.4절 `play`·`judgeindicator`·타이머 21000~, 3.4절 옵션과 오프셋). 이전: 최종 갱신 2026-11-19 · 대응 커밋 `df80201`·`3c546d3`·`51f4884`·`1eb4768`·`37e8ddd`. 기본 팩은 `tools/` 를 뺀 80개 파일, 2,332,443 B 다(2026-11-19 에 `stat` 으로 다시 셌다. 파일 수는 그대로이고 선곡·플레이·결과의 Lua 와 번역 표가 바뀌어 아래 2026-10-29 값보다 8,421 B 늘었다. `tools/` 를 넣으면 88개). 반영한 변경: 2026-11-19 `songlist` 확장 키 `lamp_graded` 와 확장 숫자 21085·21087~21102·텍스트 21010~21014(1.4절), 플레이 스킨 옵션 `NPS Display` 916·917(3.4절), 플레이 화면의 출발 폴더·옵션 줄·NPS(새 3.4.9절), 사용자 오프셋의 단위를 스킨 문서 단위로 정정(1.3절 E6 의 WINDOW MODE, 2.2절, 3.4.1절의 위치 행), 선곡 화면 개편(3.4.6절), 결과 화면 바닥 안내. 이전: 최종 갱신 2026-10-29 · 대응 커밋 `cf8afe5`·`435839e`·`c38a7ea`·`9f1b484`(웨이브 1). 기본 팩은 80개 파일, 2,324,022 B 다(웨이브 1 작업 트리에서 다시 셌다: 66b9e63 의 2,319,760 B 에서 선곡·플레이·결과의 Lua 와 번역 표가 바뀌어 4,262 B 늘었고 파일 수와 이미지는 그대로다. 66b9e63 에서 다시 센 값은 다음과 같다. 2026-10-23 의 70개, 2,240,694 B 에서 `lua/i18n.lua` 와 `lua/i18n/*.lua` 일곱, 선곡 `lua/select/{radar,records}.lua` 가 늘었고 `image/select.png` 가 바뀌었다. 그 앞 76e026a 기준: 2026-10-22 의 2,240,618 B 에서 `lua/props.lua`·`lua/select/main.lua` 에 헤더 선언 `rbms_extensions` 를 더해 76 B 늘었다. 2026-10-15 의 65개, 1,772,662 B 에서 `font/Inter-Bold.ttf`, `lua/play/colors.lua`, `lua/select/{panel,inform,words}.lua` 다섯 파일이 늘었다). 반영한 변경: 2026-10-29 텍스트 overflow = 3(이 플레이어 전용 SHRINK_CUT, 1.4절·2.7절), 확장 불린 21106·정수 21084 의 배속 표지(1.4절, 새 3.4.8절), 선곡 MASTER 슬라이더(rate 17·숫자 57)가 진짜 마스터를 움직임(1.3절의 "그 밖의 차이", 3.4절), 선곡 정보창의 새 배치와 NPS 평균·최고(3.4.6절), 2026-10-24 확장 id 를 정수·Float·Rate·텍스트·참조 이미지 공간으로 넓히고 확장 불린을 `op` 에 직접 쓸 수 있게 된 것(1.4절), `songlist` 확장 키 `rank`·`thumb`(1.4절), 선곡 화면의 새 구성과 UI 언어 `t(key)`(새 3.4.6절·3.4.7절, 3.6절), 선곡의 순위 슬롯·종류별 노트 수·주 BPM 연결(1.3절 E8, 6절), 2026-10-23 헤더 확장 키 `rbms_extensions`(정수. 1.4절)와 선곡 패널 키 재배정의 opt-in(1.3절 E3, 3.4.5절, 6절), 라이브러리에 없는 곡 막대와 표의 COURSE 폴더·묶음 막대가 스킨에 보이는 값(1.3절), SCRATCH AUTO 노트 색이 PLAY 설정 SCRATCH AUTO COLOR 로 정해짐(1.4절, 6절), 2026-10-22 헤더 확장 키 `color`·`tint`·`long_tint` 와 `skin_config.color`, 확장 이벤트·옵션 id 대역 21000~(새 1.4절, 4.1절), 기본 스킨의 플레이 색 행(새 3.4.4절), 선곡 옵션 패널과 램프 등급 표시(새 3.4.5절), 굵은 글꼴(2.7절, 3.2절), SKIN 메뉴의 색 행(2.2절), 내보내기·적용의 색(2.8절). 그 앞의 S18·S19 는 스킨 문서·기본 팩·Lua 환경을 바꾸지 않았다(테스트 빌드가 Lua 의 프레임 시계를 멈추는 `SkinLua::hold_frame_clock` 은 출하 동작과 무관하다: `architecture.md` "Testing and the lint gate"). 반영한 웨이브(모두 커밋됨): 웨이브 16(스코어 그래프의 TARGET 범례가 실제로 쓰는 목표의 이름을 쓴다: 3.4.1절. 선곡 패널의 점수 칸은 램프만 있는 기록이면 `-`: 6절), 웨이브 18(SCRATCH AUTO 가 치는 레인의 노트를 엔진이 초록으로 그린다: 6절), 웨이브 15(앱이 덧그리는 UI 와 내장 화면의 무채색 팔레트, 값을 못박지 않는 `theme.ron` 템플릿: 3.4.3절, 6절), 웨이브 14(기본 스킨의 모노톤 팔레트와 색 옵션 넷, 온전한 폭발 고리, 발치의 LIFT 수치: 3.4절·3.4.3절. 조절한 팩의 내보내기·가져오기와 같은 옵션을 모든 화면에 적용: 2.8절), 웨이브 13(기본 스킨의 판정선을 필드 맨 아래로: 3.4.1·3.4.2절. 노트 필드를 판정 오프셋만큼 앞서 그림: 1.2절)
 
 R-BMS 는 화면마다 스킨 문서 하나를 읽어 그 화면을 단독으로 그린다. 문서가 없거나 읽히지 않는 화면은 내장 화면이 그린다. 기본으로 설치되는 자작 스킨 `rbms-default` 가 첫 실행부터 선곡 · 결정 · 플레이 · 결과를 그리며, beatoraja 용으로 만든 외부 Lua 스킨(`.luaskin`)도 수정 없이 읽는다. 이 문서의 독자는 스킨을 쓰는 사용자와 스킨을 만드는 사람이다.
 
@@ -103,6 +103,9 @@ beatoraja 에 없는 것이다. beatoraja 는 모르는 키를 무시하므로, 
 | `lamp_graded`(songlist) | `songlist` 객체의 목록 | 어시스트 등급 1~4(ASSIST EASY·CLEAR·HARD·EXHARD 순서)의 램프 그림 네 개(`dst`, 각 항목의 `id` 는 일반 `image` id). 막대의 램프 id 가 3(LIGHT ASSIST)이고 등급이 1 이상이며 그 등급의 항목이 있으면 같은 램프 패스에서 `lamp` 항목 대신 이 그림을 그린다(새 패스 없음). 폴더·코스 막대(등급 0)와 라이벌 모드(`playerlamp` 자리가 따로라서)는 대신하지 않는다. 키가 없는 외부 스킨은 그리기와 Lua 호출 순서가 전과 같고 화소도 같다. 기본 스킨은 `theme.assist_grade[1..4].color` 의 단색 블록을 낸다 | `SongList.lamp_graded`, `SongBar.assist_grade`, `SongBar::graded_lamp_index`, 로더 `SongListTracks.lamp_graded` |
 | 쪼개진 램프(songlist) | 위 `lamp_graded` 를 함께 씀 | 막대의 곡이 어시스트 없는 클리어(램프 id 4 이상)와 등급 있는 어시스트 클리어를 함께 가지면(`SongBar.split_assist_grade` 1~4) 램프 칸을 가운데 선에서 잘라 위 절반에는 `lamp` 의 그 램프 그림을, 아래 절반에는 `lamp_graded` 의 그 등급 그림을 그린다(그림은 통째로 그리고 클립으로 자른다). `lamp_graded` 가 없는 스킨과 라이벌 모드는 통째로 그린다. 조건은 `rbms_store::split_assist_grade` | `SongBar.split_assist_grade`, `rbms_store::split_assist_grade` |
 | `overflow = 3`(text) | text 객체의 `overflow` 값(0 OVERFLOW, 1 SHRINK, 2 TRUNCATE 는 원본 그대로, 3 이 이 플레이어 전용). 스킨 이름표는 기본 스킨 `props.text_overflow.SHRINK_CUT` | 줄이 폭을 넘으면 가로로 `폭 / 줄폭` 만큼 줄이되 하한 0.75(`SHRINK_CUT_FLOOR`)까지만 줄인다. 그보다 줄여야 하면 앞쪽 글자만 남기고 `…`(U+2026. 글꼴과 대체 글꼴이 못 그리면 `...`)를 붙인 뒤 폭에 맞게 줄인다(끝의 공백은 말줄임표 앞에서 뗀다). 하한 안에서는 SHRINK 와 결과가 같다. `wrapping` 이 켜지면 줄바꿈이 이긴다. 비트맵 글꼴은 SHRINK 와 같게 줄이기만 하고 자르지 않는다. beatoraja 는 3 을 OVERFLOW(0)로 읽으므로 이 값을 쓴 외부 스킨은 원본에서 다르게 보인다. 기본 스킨은 선곡 정보창의 곡 머리 네 줄·목록 막대 제목·패널 제목·레이더 축 이름·폴더 램프 이름·코스와 기록의 이름에 쓴다 | `crates/rbms-render/src/font/block.rs`(`BlockFit::ShrinkCut`, `SHRINK_CUT_FLOOR`, `cut_with_ellipsis`), `skin_render/text.rs`(`TEXT_OVERFLOW_SHRINK_CUT`), `bitmap_font.rs`(`layout_fitted`) |
+| `play`(property, offset) | 헤더의 옵션·오프셋 항목 하나 | 플레이 문서의 그 행을 SKIN 메뉴가 아니라 PLAY 메뉴의 어느 묶음에 둘지: `"lane"`, `"judge"`, `"info"`. 키가 없거나 다른 말이면 SKIN 메뉴다. 플레이 화면이 아닌 문서에서는 뜻이 없다. 저장 위치는 같다([ADR](./acknowledge/2026-12-24-adr-play-and-skin-menu-rows.md)) | `PropertyDef.play`, `OffsetDef.play`, `PlayGroup::named` |
+| `judgeindicator` | 문서 최상위 목록 | 판정 인디케이터. 항목은 `id`, `index`(판정 영역. judge 객체의 `index` 와 같다. 1P 0, 2P 1), 색 `PGColor`·`GRColor`·`GDColor`·`BDColor`·`arrowColor`(16진 `RRGGBB`). 자리와 크기는 destination 이 정하고 안의 모든 길이는 높이의 76분의 1 을 단위로 한다. 권장 412x76. 단계, 확대, 타의 표시는 앱이 정한다(`docs/play-options.md` 8.1절). 텍스처를 쓰지 않는다([ADR](./acknowledge/2026-12-24-adr-judge-indicator.md)) | `SkinDef.judgeindicator`, `rbms_skin::model::JudgeIndicator`, `skin_render/graphs/judge_indicator.rs` |
+| 타이머 21000~21099 | destination 의 `timer` | R-BMS 가 답하는 타이머 대역. 21000 + 영역은 PGREAT 가 아닌 판정이 빨랐을 때, 21010 + 영역은 늦었을 때 켜진다. 다음 같은 쪽 판정까지 이어지고 반대쪽 판정이 끄지 않는다. 그 밖의 번호는 늘 꺼져 있다. 기본 스킨의 FAST·SLOW 글자가 쓴다(`props.extension_timer`) | `RBMS_TIMER_EARLY_FIRST`, `RBMS_TIMER_LATE_FIRST`(`rbms_skin::property::extension`) |
 
 노트에 곱하지 않는 것: 지뢰, 처리된 노트 표시, HCN 이 풀려 깎이는 동안의 몸통, SCRATCH AUTO 가 치는 레인(엔진이 단색으로 칠한다. 색은 스킨이 아니라 PLAY 설정 SCRATCH AUTO COLOR 이고 저장값이 없으면 `#30E050`. 알파가 불투명도이며 어느 스킨에서나 같다. 이 노트에는 색 행도 `tint` 도 닿지 않는다. play-options.md 10.5절). 색은 `SkinColor`(RGBA 각 8비트)이고 16진 읽기·쓰기(`from_hex`, `to_hex`)와 곱(`tinted`)이 `crates/rbms-skin/src/dst.rs` 에 있다. 저장소는 `SkinCustomisation.colors`(색 id → `SkinColor`, `crates/rbms-config/src/schema.rs`)이고 `OffsetSource::color(id)` 가 프레임마다 읽는다. 앱의 `ScreenHost::color` 가 `DocumentOffsets::color` 에 위임하므로(`skin_host/mod.rs`, `skin_screen.rs`) 저장한 색은 문서를 다시 읽지 않고 다음 프레임에 곱해진다. 이 위임을 빠뜨리면 컴파일 오류 없이 색이 안 먹는다(`OffsetSource::color` 의 기본이 `None`이라서).
 
@@ -243,13 +246,12 @@ SKIN 메뉴와 PLAY 메뉴
 
 | 항목 | SKIN 메뉴(F12) | PLAY 메뉴(F8, `docs/play-options.md` 7절) |
 | --- | --- | --- |
-| 왼쪽 행 | 팩 폴더, 화면별 문서, 그 문서의 옵션·파일·오프셋·불투명도 | 플레이 옵션(속도, 가림막, 판정 오프셋, 차트)과 미리보는 플레이 문서의 옵션·오프셋·불투명도 |
+| 왼쪽 행 | 팩 폴더, 화면별 문서, 그 문서의 생김새(테마, 색, 불투명도, 엔진 오프셋, 파일)와 `play` 키가 없는 옵션 | 플레이 옵션(속도, 가림막, 판정, 표시 정보, 차트)과 미리보는 플레이 문서가 `play` 키로 그 묶음에 둔 옵션·오프셋 |
 | 오른쪽 미리보기 | SCREEN 행이 가리키는 화면(플레이, 선곡, 결정, 결과 등). 예시 차트는 150 → 180 BPM 이고 끝나면 장면을 다시 시작한다 | 모드 띠가 고른 플레이 화면. 예시 차트는 PREVIEW BPM 의 한 템포이고 끝나지 않고 되풀이된다 |
-| 플레이 문서의 옵션(기본 스킨: Lane Width, Field Side, Scratch Side, Judge Detail, Score Difference, Judge Display, Score Graph) | 옵션 행 | LANE 묶음의 끝에 같은 행. 두 메뉴가 같은 값을 읽고 쓴다(그 문서의 `skin.custom`). 어느 쪽에서 바꿔도 다른 쪽에 그대로 보인다 |
-| 스킨이 선언한 위치·크기 오프셋(기본 스킨: JUDGE POSITION Y) | 오프셋 행 | LANE 묶음에서 옵션 바로 뒤에 같은 행. 접지 않고 항상 보인다 |
-| 불투명도 행(기본 스킨: 7키 18개) | 목록 끝에 모인 행 | 목록 끝 SKIN 묶음의 접이 `OPACITY`. 닫힌 채로 열리고 Enter·← →·클릭으로 편다 |
-| 색 행(기본 스킨 7키 17개)과 그 채널 행 | 옵션·파일 행 바로 뒤에 평평하게, 채널은 `COLOR CHANNELS` 접이 | SKIN 묶음의 접이 `COLOR`, `COLOR CHANNELS`(닫힌 채 열린다. `docs/play-options.md` 7.2절) |
-| 엔진 오프셋(All offset(%), Notes offset, Judge offset, Judge Detail offset. 15행) | 오프셋 행 | SKIN 묶음의 접이 `POSITION AND SIZE` |
+| `play` 키가 있는 옵션과 오프셋(기본 스킨: Lane Width, Field Side, Scratch Side, Fast-Slow Display, Judge Detail, Judge Display, Judge Position, Indicator Position, Indicator Opacity, Score Difference, NPS Display, Score Graph) | 없다(2026-12-24 부터) | LANE·JUDGE·INFO 묶음의 끝 |
+| 불투명도 행(기본 스킨: 7키 18개) | 목록 끝에 모인 행 | 없다 |
+| 색 행(기본 스킨 7키 17개)과 그 채널 행 | 옵션·파일 행 바로 뒤에 평평하게, 채널은 `COLOR CHANNELS` 접이 | 없다 |
+| 엔진 오프셋(All offset(%), Notes offset, Judge offset, Judge Detail offset. 15행) | 오프셋 행 | 없다 |
 | 파일 행, 문서 고르기 | 있다 | 없다 |
 | 고른 화면·모드 | `skin.screen` 에 저장된다 | 저장되지 않는다. `skin.screen` 을 읽지도 바꾸지도 않는다 |
 | 화면 부품 | `apps/rbms-player/src/stage/preview_menu.rs` 의 같은 코드(배치, 탭 띠, 행 목록과 스크롤, 정보 패널, 미리보기 자리의 상태 문구, 클릭·휠 규칙) | 같다 |
@@ -445,15 +447,15 @@ SKIN 메뉴에서 조절한 팩을 폴더 하나로 내보내 다른 컴퓨터�
 
 ### 3.4 사용자 옵션
 
-SKIN 메뉴의 옵션 행으로 고른다. 플레이 문서의 옵션은 PLAY 메뉴(선곡에서 F8)의 LANE 묶음에도 같은 행으로 나오고, 어느 쪽에서 바꿔도 같은 곳(그 문서의 `skin.custom`)에 저장된다(`docs/play-options.md` 7절). 기본값은 먼저 적힌 쪽이다. 파일 행(filepath)은 없다(자산 변종을 두지 않았다). 플레이 문서의 오프셋과 부위별 불투명도는 §3.4.1, §3.4.2 에 있다.
+SKIN 메뉴의 옵션 행으로 고른다. 플레이 문서의 옵션 가운데 치는 방법과 치면서 읽는 정보(Lane Width, Field Side, Scratch Side, Fast-Slow Display, Judge Detail, Judge Display, Score Difference, NPS Display, Score Graph)는 SKIN 메뉴가 아니라 PLAY 메뉴(선곡에서 F8)에 있다(1.4절의 `play`, `docs/play-options.md` 7절). 저장되는 곳은 같다(그 문서의 `skin.custom`). 기본값은 먼저 적힌 쪽이다. 파일 행(filepath)은 없다(자산 변종을 두지 않았다). 플레이 문서의 오프셋과 부위별 불투명도는 §3.4.1, §3.4.2 에 있다.
 
 | 문서 | 옵션 |
 | --- | --- |
 | decide | Stage Image: Show / Hide. Note Graph: Show / Hide. Theme. Accent |
 | select | Stage Image: Show / Hide. Theme. Accent |
-| play5, play7 | Lane Width: Normal / Wide. Field Side: Left / Right. Scratch Side: Left / Right. Judge Detail: Fast-Slow / Milliseconds / Off. Score Difference: Target / Best / Off. Judge Display: Show / Hide. NPS Display: On / Off(2026-11-19, 옵션 id 916·917). Score Graph: On / Off. Note Colors. Bomb Color. Theme. Accent |
-| play9 | Lane Width. Judge Detail. Score Difference. Judge Display. NPS Display. Score Graph. Bomb Color. Theme. Accent |
-| play10, play14 | Lane Width. Judge Detail. Score Difference. Judge Display. NPS Display. Note Colors. Bomb Color. Theme. Accent |
+| play5, play7 | Lane Width: Normal / Wide. Field Side: Left / Right. Scratch Side: Left / Right. Fast-Slow Display: Text / Indicator / Text + Indicator(2026-12-24, 옵션 id 937~939). Judge Detail: Fast-Slow / Milliseconds / Off. Score Difference: Target / Best / Off. Judge Display: Show / Hide. NPS Display: On / Off(2026-11-19, 옵션 id 916·917). Score Graph: On / Off. Note Colors. Bomb Color. Theme. Accent |
+| play9 | Lane Width. Fast-Slow Display. Judge Detail. Score Difference. Judge Display. NPS Display. Score Graph. Bomb Color. Theme. Accent |
+| play10, play14 | Lane Width. Fast-Slow Display. Judge Detail. Score Difference. Judge Display. NPS Display. Note Colors. Bomb Color. Theme. Accent |
 | result, courseresult | Theme. Accent |
 
 색 옵션 넷(Theme, Accent, Note Colors, Bomb Color)은 §3.4.3 에 있다. 이 넷은 그것을 가진 모든 문서에서 이름과 항목 이름이 같다.
@@ -479,9 +481,10 @@ Normal 은 이 행이 생기기 전의 화면과 같다. 내장 화면의 DISPLA
 | 판정 글자 | PGREAT 와 GREAT 는 둘 다 `GREAT` 로 쓰고 색으로 가른다(PGREAT 하늘색 `84CEFF`, GREAT 노랑 `FFD633`). GOOD·BAD·POOR 는 주황에서 붉은 주황으로 가는 각자의 색이다. 글자의 왼쪽 끝은 판정 종류와 콤보 자릿수에 상관없이 같은 자리다. 그 자리는 `GREAT` 와 세 자리 콤보의 묶음이 필드 가운데에 오는 곳이다 |
 | 콤보 | PGREAT·GREAT·GOOD 의 글자 바로 뒤에 붙는다: `GREAT 7`, `GREAT 67`, `GREAT 648`, `GREAT 1234`. 첫 자리는 제자리에 있고 자릿수가 늘면 오른쪽으로만 자란다. 앞자리 0 은 없다. 다섯 자리까지 필드 안에 들도록 좁은 필드에서는 글자가 조금 작다(크기 64 기준으로 7·14키 기본 폭은 60, 5·10키 기본 폭은 46, 넓은 레인과 9키는 64). 콤보가 끊기는 BAD·POOR 는 숫자 없이 글자만 같은 왼쪽 끝에서 뜬다 |
 | 위 줄 왼쪽: 점수 차 | Score Difference 가 Target 이면 목표(TARGET 설정, 스코어 그래프의 TARGET 과 같은 값) 대비 EX 점수 차, Best 이면 자기 최고 기록 대비 차를 부호와 네 자리로 쓴다(`+0003`, `-0125`. ±9999 에서 멈춘다). PGREAT 에도 뜬다. Off 면 없다 |
-| 위 줄 오른쪽: 타이밍 | Judge Detail 이 Fast-Slow 이면 PGREAT 가 아닌 판정에서 FAST(파랑) 또는 SLOW(빨강), Milliseconds 이면 어긋난 시간을 ms 로 쓴다(빠르면 `+`, PGREAT 는 회색). Off 면 없다. 위 줄의 왼쪽 끝은 판정 글자의 왼쪽 끝과 같고, 둘 중 하나만 켜면 켠 쪽이 그 왼쪽 끝에서 시작한다 |
+| 위 줄 오른쪽: 타이밍 | Judge Detail 이 Fast-Slow 이면 PGREAT 가 아닌 판정에서 `‹ FAST`(파랑) 또는 `SLOW ›`(빨강). 글자 크기 19, 자리가 따로이고 저마다 0.7초 동안 흐려진다(좁은 필드에서는 한 자리). Milliseconds 이면 어긋난 시간을 ms 로 쓴다(빠르면 `+`, PGREAT 는 회색). Off 면 없다. 위 줄의 왼쪽 끝은 판정 글자의 왼쪽 끝과 같고, 둘 중 하나만 켜면 켠 쪽이 그 왼쪽 끝에서 시작한다 |
 | 위치 | 오프셋 Judge Position(메뉴의 `JUDGE POSITION Y`). +면 판정 글자·콤보·위 줄(과 NPS)이 함께 그 만큼 위로, -면 아래로 간다. 한 칸 1, Shift 로 10, 범위 ±2000, 0 키로 제자리. 단위는 스킨 문서 좌표(이 문서는 1920x1080)이고 환산이 없다: 같은 값이 창 크기·RESOLUTION·표시 배율(Retina)과 무관하게 화면의 같은 자리다(2026-11-19부터. 전에는 화면 물리 화소로 저장되어 1280x720 에서 1.5배, 2560x1440 에서 0.75배 움직였다. 1920x1080 이 아닌 문서를 쓰는 외부 스킨은 그 문서의 단위로 읽는다. [오프셋 단위 ADR](./acknowledge/2026-11-19-adr-user-offsets-in-document-units.md)). 저장값의 뜻이 바뀌어 다른 크기에서 맞춘 값은 다시 맞춰야 한다 |
 | 숨김 | 옵션 Judge Display 를 Hide 로 두면 판정 글자·콤보·위 줄이 모두 그려지지 않는다(NPS 는 `NPS Display` 가 따로 정한다) |
+| 인디케이터 | 옵션 Fast-Slow Display 가 Indicator 나 Text + Indicator 이면 `judgeindicator` 를 필드 가운데, 문서 y 746 을 중심으로 412x76 에 둔다(좁은 필드에서는 필드 폭). 오프셋 Indicator Position(120, 메뉴의 `INDICATOR POSITION Y`)으로 옮기고 Indicator Opacity(121)로 흐리게 한다. LIFT 를 따라 올라간다. 읽는 법은 `docs/play-options.md` 8.1절 |
 | NPS | 위 줄의 FAST/SLOW(또는 ms) 칸 오른쪽에 숫자와 작은 `NPS` 라벨(숫자 21085). 스킨 옵션 `NPS Display` On(기본)·Off(916·917). DP 는 첫 사이드에만 그린다(3.4.9절) |
 
 DP 는 친 쪽 필드에만 뜬다. 엔진 오프셋 Judge offset(판정 글자와 콤보)과 Judge Detail offset(위 줄)은 따로 남아 있고 Judge Position 과 더해진다. Judge Position 을 약 -210 아래로 내리면 판정선·리프트 수치 자리에 닿는다.
@@ -490,7 +493,7 @@ DP 는 친 쪽 필드에만 뜬다. 엔진 오프셋 Judge offset(판정 글자�
 
 #### 3.4.2 부위별 불투명도
 
-플레이 문서는 화면의 부위마다 불투명도 오프셋을 하나씩 선언한다(알파 축만 가진 오프셋. §2.2 의 불투명도 행). SKIN 메뉴에서는 목록 끝에, PLAY 메뉴에서는 SKIN 묶음의 접이 `OPACITY` 안에 `100%` 로 나온다. 0% 면 그 부위가 완전히 사라진다.
+플레이 문서는 화면의 부위마다 불투명도 오프셋을 하나씩 선언한다(알파 축만 가진 오프셋. §2.2 의 불투명도 행). SKIN 메뉴의 목록 끝에 `100%` 로 나온다(Indicator Opacity 만 PLAY 메뉴의 JUDGE 묶음). 0% 면 그 부위가 완전히 사라진다.
 
 | 오프셋 이름(id) | 덮는 것 |
 | --- | --- |
@@ -545,7 +548,7 @@ DP 는 친 쪽 필드에만 뜬다. 엔진 오프셋 Judge offset(판정 글자�
 
 #### 3.4.4 플레이 색 행
 
-플레이 문서 다섯(play5, play7, play9, play10, play14)은 헤더에 `color` 행을 선언한다(`lua/play/colors.lua`, 1.4절). SKIN 메뉴(F12)에서는 옵션·파일 행 뒤에, PLAY 메뉴(F8)에서는 SKIN 묶음의 접이 `COLOR` 와 `COLOR CHANNELS` 에 나온다(`docs/play-options.md` 7.2절). 5·7·10·14키는 17행, 9키는 22행이다. 메뉴의 행 이름은 `<분류> > <이름>` 이다(예: `LANE > WHITE KEY`, `NOTE > BLACK KEY LN`). 헤더 `def` 는 기본 테마(Mono, Accent White, Note Colors White-Blue)의 색이다.
+플레이 문서 다섯(play5, play7, play9, play10, play14)은 헤더에 `color` 행을 선언한다(`lua/play/colors.lua`, 1.4절). SKIN 메뉴(F12)의 옵션·파일 행 뒤에 나온다. 5·7·10·14키는 17행, 9키는 22행이다. 메뉴의 행 이름은 `<분류> > <이름>` 이다(예: `LANE > WHITE KEY`, `NOTE > BLACK KEY LN`). 헤더 `def` 는 기본 테마(Mono, Accent White, Note Colors White-Blue)의 색이다.
 
 | 분류 | 행(이름, id) | 가진 문서 | `def` |
 | --- | --- | --- | --- |
