@@ -32,21 +32,20 @@ jobs:
           cp LICENSE README.md THIRD-PARTY-NOTICES.md "$STAGE/"
           df -h "$RUNNER_TEMP"
           du -sm "$STAGE"
-      - name: Before
+      - name: Sweep
         run: |
-          hdiutil create -volname "R-BMS" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO dist/before.dmg && echo "BEFORE ok" || echo "BEFORE failed"
-      - name: After
-        run: |
-          set -euo pipefail
+          set -uo pipefail
           STAGE="$RUNNER_TEMP/dmg"
-          SIZE_MB=$(( $(du -sm "$STAGE" | cut -f1) + 64 ))
-          hdiutil create -volname "R-BMS" -srcfolder "$STAGE" -size "${SIZE_MB}m" -ov -format UDZO dist/after.dmg
-          ls -l dist/*.dmg
-          hdiutil verify dist/after.dmg
-          mkdir -p mnt
-          hdiutil attach dist/after.dmg -nobrowse -mountpoint "$PWD/mnt"
-          ls -la mnt
-          df -m mnt
-          diff -r "$STAGE/R-BMS.app" mnt/R-BMS.app && echo "AFTER same files"
-          codesign --verify --deep --strict mnt/R-BMS.app && echo "AFTER signature ok"
-          hdiutil detach mnt
+          PAD="$STAGE/R-BMS.app/Contents/Resources/pad.bin"
+          for KB in 0 8 16 32 64 128 256 512 1024 2048 4096; do
+            rm -f "$PAD"
+            [ "$KB" = 0 ] || dd if=/dev/urandom of="$PAD" bs=1024 count="$KB" 2>/dev/null
+            for N in 1 2 3; do
+              O=$(hdiutil create -volname "R-BMS" -srcfolder "$STAGE" -ov -format UDZO dist/before.dmg 2>&1) && B=ok || B="FAIL $(echo "$O" | grep -o 'No space left on device\|Resource busy' | head -1)"
+              SIZE_MB=$(( $(du -sm "$STAGE" | cut -f1) + 64 ))
+              O=$(hdiutil create -volname "R-BMS" -srcfolder "$STAGE" -size "${SIZE_MB}m" -ov -format UDZO dist/after.dmg 2>&1) && A=ok || A="FAIL $(echo "$O" | tail -1)"
+              echo "SWEEP pad=${KB}KB du=$(du -sk "$STAGE" | cut -f1)KB run=$N before=$B after=$A"
+            done
+          done
+          stat -f "SWEEP exe %z bytes %b blocks" "$STAGE/R-BMS.app/Contents/MacOS/rbms-player"
+          hdiutil verify dist/after.dmg 2>&1 | tail -1
