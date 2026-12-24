@@ -343,6 +343,16 @@ rbms_model::translations! {
             "단위 게이지로 칠 때 앞 곡에서 남은 게이지로 다음 곡을 시작합니다. 실패하면 다음 곡은 가득 찬 게이지로 시작합니다.",
             "段位ゲージのとき、前の曲で残ったゲージで次の曲を始めます。失敗すると、次の曲は満タンのゲージで始まります。"
         ),
+        SpeedPerChart => (
+            "Plays each chart at the scroll speed and lane cover you last left it on, and keeps what you move during a run for that chart alone.",
+            "차트마다 마지막으로 치던 배속과 레인 커버로 시작합니다. 플레이 중에 바꾼 값은 그 차트에만 남습니다. 설정과 같은 값으로 되돌리면 잊습니다.",
+            "譜面ごとに、最後にプレーしていた速度とレーンカバーで始めます。プレー中に変えた値はその譜面だけに残り、設定と同じ値に戻すと忘れます。"
+        ),
+        OffsetPerChart => (
+            "Plays each chart at the judge offset you last left it on, kept as how far it is from JUDGE OFFSET.",
+            "차트마다 마지막으로 치던 판정 오프셋으로 시작합니다. 판정 오프셋 설정과의 차이로 기억하므로, 설정을 바꾸면 함께 움직입니다.",
+            "譜面ごとに、最後にプレーしていた判定オフセットで始めます。設定の判定オフセットとの差で記憶するため、設定を変えると一緒に動きます。"
+        ),
         FastSlowKeyFrom => (
             "Says FAST or SLOW of a PGREAT on a key too, from this many ms off. OFF says it of none. Scores and FAST-SLOW counts do not change.",
             "건반의 PGREAT도 이 값(ms) 이상 어긋나면 FAST 또는 SLOW로 표시합니다. OFF는 표시하지 않습니다. 스코어와 FAST-SLOW 개수는 그대로입니다.",

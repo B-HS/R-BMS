@@ -29,6 +29,7 @@ use crate::app_play::OwnPlayOptions;
 use crate::ir_session::AccountSession;
 
 mod bokutachi;
+mod chart_memory;
 mod contract_requests;
 mod course_gauge;
 mod grade_gauge;

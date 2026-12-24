@@ -86,6 +86,10 @@ const STEP_UP: f32 = 1.0;
 /// One step in the decreasing direction.
 const STEP_DOWN: f32 = -1.0;
 
+/// What the two keys that halve and double the scroll speed multiply it by.
+pub(crate) const HALF_SPEED: f64 = 0.5;
+pub(crate) const DOUBLE_SPEED: f64 = 2.0;
+
 /// How far one press of a judge offset key moves the offset, in milliseconds: the finest step the
 /// offset has, so a run can be nudged without leaving it.
 const OFFSET_KEY_STEP_MS: i32 = 1;
@@ -529,6 +533,8 @@ impl AppShared {
         match action {
             ControlAction::HiSpeedUp => self.step_hispeed(ctx, STEP_UP),
             ControlAction::HiSpeedDown => self.step_hispeed(ctx, STEP_DOWN),
+            ControlAction::HiSpeedHalf => self.scale_hispeed(HALF_SPEED),
+            ControlAction::HiSpeedDouble => self.scale_hispeed(DOUBLE_SPEED),
             ControlAction::CoverUp => {
                 self.config.play.cover = shaded(self.config.play.cover, step * STEP_UP);
                 ControlEffect::Shade
@@ -614,6 +620,18 @@ impl AppShared {
         let Some(next) = rbms_config::stepped_hispeed(self.config.play.hispeed, step * f64::from(direction)) else {
             return ControlEffect::None;
         };
+        self.config.play.hispeed = next;
+        ControlEffect::Speed
+    }
+
+    /// Move the scroll speed to `by` times what it is. A speed that would leave its range is not taken at
+    /// all, as a step past the end is not: half of it there would be no half, and doubling it again
+    /// would not come back.
+    fn scale_hispeed(&mut self, by: f64) -> ControlEffect {
+        let next = self.config.play.hispeed * by;
+        if !(HISPEED_MIN..=HISPEED_MAX).contains(&next) {
+            return ControlEffect::None;
+        }
         self.config.play.hispeed = next;
         ControlEffect::Speed
     }
@@ -803,6 +821,23 @@ mod tests {
         assert!((app.shared.config.play.hispeed - 2.25).abs() < 1e-9);
         app.shared.apply_control(ControlAction::HiSpeedDown, &free(2.0));
         assert!((app.shared.config.play.hispeed - 2.0).abs() < 1e-9);
+    }
+
+    /// The two keys that halve and double the speed undo each other, and leave a speed whose half or double
+    /// is out of the range where it is.
+    #[test]
+    fn halving_and_doubling_the_speed_undo_each_other_inside_the_range() {
+        let mut app = app();
+        app.shared.config.play.hispeed = 2.5;
+        assert_eq!(app.shared.apply_control(ControlAction::HiSpeedHalf, &free(2.5)), ControlEffect::Speed);
+        assert_eq!(app.shared.config.play.hispeed, 1.25);
+        app.shared.apply_control(ControlAction::HiSpeedDouble, &free(2.5));
+        assert_eq!(app.shared.config.play.hispeed, 2.5);
+        for (at, action) in [(rbms_config::HISPEED_MAX, ControlAction::HiSpeedDouble), (rbms_config::HISPEED_MIN, ControlAction::HiSpeedHalf)] {
+            app.shared.config.play.hispeed = at;
+            assert_eq!(app.shared.apply_control(action, &free(2.5)), ControlEffect::None);
+            assert_eq!(app.shared.config.play.hispeed, at);
+        }
     }
 
     /// A pinned run steps in multiples of the speed it started at, so one press is the same

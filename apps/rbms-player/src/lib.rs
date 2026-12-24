@@ -61,6 +61,7 @@ mod assets;
 mod bokutachi;
 mod borrowed_layout;
 mod captured_layouts;
+mod chart_memory;
 mod chart_options;
 mod command_line;
 mod course_ir;
@@ -301,6 +302,7 @@ fn start_course(shared: &mut AppShared, entry: &CourseEntry) -> Transition {
     if shared.course_run.is_some() || shared.course_settings_backup.is_some() {
         crate::app_result::abandon_course(shared, crate::app_result::Sending::Now);
     }
+    shared.settle_chart_values();
     let overrides = CourseOverrides::of(&entry.course);
     shared.course_settings_backup = Some(shared.config.play.clone());
     overrides.apply_to(&mut shared.config.play);
@@ -1050,6 +1052,8 @@ struct AppShared {
     replay_dir: PathBuf,
     /// The per-chart practice ranges the panel remembers between visits.
     practice_book: crate::practice::PracticeBook,
+    /// What single charts are played with in place of the settings ([`chart_memory`]).
+    chart_memory: chart_memory::ChartMemory,
     /// The next chart load is for the practice panel rather than for a run, set by the browser's
     /// practice key and cleared when the loaded chart opens the panel.
     practice_requested: bool,
@@ -1142,6 +1146,7 @@ impl App {
             scoredb_store::run_replay_gc(db, &replay_dir, &rbms_store::scoredb::ReplayPolicy::default(), hold.as_ref());
         }
         let practice_book = practice::PracticeBook::load(&practice::practice_path(&settings_path));
+        let chart_memory = chart_memory::ChartMemory::beside(&settings_path);
         let favorites_path = favorites_path(&settings_path);
         let favorites = Favorites::load(&favorites_path);
         let captured_layouts = captured_layouts::CapturedLayouts::beside(&settings_path);
@@ -1335,6 +1340,7 @@ impl App {
                 bokutachi: bokutachi::Bokutachi::default(),
                 replay_dir,
                 practice_book,
+                chart_memory,
                 practice_requested: false,
                 autoplay_once: false,
                 practice_chart: None,
@@ -1440,6 +1446,9 @@ impl App {
             app_options::close(&mut self.shared);
         }
         self.stage.on_exit(&mut FrameCtx { shared: &mut self.shared, now, dt: 0.0 });
+        if !next.id().keeps_the_chart() {
+            self.shared.settle_chart_values();
+        }
         let previous = std::mem::replace(&mut self.stage, next);
         if suspend {
             let scene = self.shared.suspend_skin_scene();
@@ -1798,6 +1807,7 @@ impl App {
     /// writes, and take what is being played off the Discord profile.
     fn wind_down(&mut self) {
         self.keep_what_quitting_cuts_short();
+        self.shared.settle_chart_values();
         self.shared.finish_saves();
         self.shared.discord.stop();
         if let Err(e) = self.shared.frame_log.write() {

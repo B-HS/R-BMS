@@ -530,6 +530,8 @@ mod tests {
         (SettingId::OutputLatency, "OUTPUT LATENCY", "AUTO"),
         (SettingId::FastSlowKeyFrom, "FAST-SLOW KEYS FROM", "OFF"),
         (SettingId::FastSlowScratchFrom, "FAST-SLOW SCR FROM", "OFF"),
+        (SettingId::SpeedPerChart, "SPEED PER CHART", "OFF"),
+        (SettingId::OffsetPerChart, "OFFSET PER CHART", "OFF"),
         (SettingId::GradeGauge, "GRADE GAUGE", "OFF"),
         (SettingId::CarryGauge, "CARRY GAUGE", "OFF"),
     ];

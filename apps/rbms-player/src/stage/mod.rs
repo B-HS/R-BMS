@@ -238,6 +238,12 @@ pub(crate) trait StageHandler {
 }
 
 impl StageId {
+    /// Whether the screen is one a chart is loaded, played or looked back on in, so the values that chart
+    /// remembers stay in the settings under it ([`crate::chart_memory`]).
+    pub(crate) fn keeps_the_chart(self) -> bool {
+        matches!(self, StageId::Decide | StageId::Loading | StageId::Play | StageId::Practice | StageId::Result)
+    }
+
     /// Stage label used by the soak log and the debug overlay, kept stable so the CSV stays
     /// machine-readable.
     pub(crate) fn label(self) -> &'static str {
