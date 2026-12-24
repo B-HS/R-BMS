@@ -25,7 +25,7 @@ user 1─* user_folder 1─* user_folder_item   (내 폴더, 마이그레이션 
 | email | varchar(255) uniq | better-auth 이메일 |
 | password_hash | 없음 | better-auth `account` 테이블이 소유 |
 | rank | varchar(32) default '' | 단위/등급(IRPlayerData.rank) |
-| rank_points | double default 0 | 쓰지 않는 열. 항상 0 이다. 종합 실력 수치는 저장하지 않고 `chart_best` 에서 계산한다([ADR](../acknowledge/2026-12-24-adr-player-rating.md)) |
+| rank_points | double default 0 | 쓰지 않는 열. 항상 0 이다. 종합 실력 수치는 저장하지 않고 `chart_best` 와 `score` 에서 계산한다([ADR](../acknowledge/2026-12-24-adr-player-rating.md)) |
 | total_plays | bigint default 0 | **쓰는 코드가 없어 항상 0**. 응답의 `total_plays` 는 `score` 행 수를 세서 채운다 |
 | role | varchar(16) default 'user' | user/admin |
 | allow_guest_merge | boolean default false | — |

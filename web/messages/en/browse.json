@@ -98,7 +98,7 @@
             "stepLamp": "With a {lamp} clear",
             "stepFullCombo": "With a FULL COMBO",
             "stepRank": "At grade {rank}",
-            "note": "A chart is worth its level (★) plus score points plus lamp points. Score points: A -1, AA 0, AAA +2, MAX +4, in a straight line between them. Lamp points: EASY 0, CLEAR +0.5, HARD +1, EX HARD +2, FULL COMBO +3, ASSIST -1, and SCRATCH AUTO takes off 1 more. Satellite and Stella levels are converted to ★, and a chart in several tables counts once at its highest value. Charts in no table do not count."
+            "note": "A chart is worth its level (★) plus score points plus lamp points, from your best score and your best lamp on it. Score points: A -1, AA 0, AAA +2, MAX +4, in a straight line between them. Lamp points: EASY 0, CLEAR +0.5, HARD +1, EX HARD +2, FULL COMBO +3, ASSIST -1, and SCRATCH AUTO takes off 1 more. Satellite and Stella levels are converted to ★, and a chart in several tables counts once at its highest value. Charts in no table do not count."
         },
         "stats": {
             "lampTitle": "Lamp distribution",

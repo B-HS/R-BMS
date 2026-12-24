@@ -98,7 +98,7 @@
             "stepLamp": "{lamp} 클리어하면",
             "stepFullCombo": "FULL COMBO 하면",
             "stepRank": "{rank} 등급이면",
-            "note": "곡 점수 = 레벨(★) + 점수 보정 + 램프 보정입니다. 점수 보정은 A -1, AA 0, AAA +2, MAX +4 이고 그 사이는 비례합니다. 램프 보정은 EASY 0, CLEAR +0.5, HARD +1, EX HARD +2, FULL COMBO +3, ASSIST -1 이며 SCRATCH AUTO 는 1 을 더 뺍니다. Satellite 와 Stella 는 ★ 로 바꿔 계산하고, 여러 표에 있는 곡은 가장 높은 값 하나만 씁니다. 표에 없는 곡은 세지 않습니다."
+            "note": "곡 점수 = 레벨(★) + 점수 보정 + 램프 보정이고, 곡마다 가장 높은 점수와 가장 높은 램프를 씁니다. 점수 보정은 A -1, AA 0, AAA +2, MAX +4 이고 그 사이는 비례합니다. 램프 보정은 EASY 0, CLEAR +0.5, HARD +1, EX HARD +2, FULL COMBO +3, ASSIST -1 이며 SCRATCH AUTO 는 1 을 더 뺍니다. Satellite 와 Stella 는 ★ 로 바꿔 계산하고, 여러 표에 있는 곡은 가장 높은 값 하나만 씁니다. 표에 없는 곡은 세지 않습니다."
         },
         "stats": {
             "lampTitle": "램프 분포",

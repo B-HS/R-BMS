@@ -98,7 +98,7 @@
             "stepLamp": "{lamp} クリアで",
             "stepFullCombo": "FULL COMBO で",
             "stepRank": "{rank} 評価で",
-            "note": "曲の点数 = レベル(★) + スコア補正 + ランプ補正です。スコア補正は A -1、AA 0、AAA +2、MAX +4 で、その間は比例します。ランプ補正は EASY 0、CLEAR +0.5、HARD +1、EX HARD +2、FULL COMBO +3、ASSIST -1 で、SCRATCH AUTO はさらに 1 を引きます。Satellite と Stella は ★ に換算し、複数の表にある曲は最も高い値を一度だけ数えます。表にない曲は数えません。"
+            "note": "曲の点数 = レベル(★) + スコア補正 + ランプ補正で、曲ごとに最高スコアと最高ランプを使います。スコア補正は A -1、AA 0、AAA +2、MAX +4 で、その間は比例します。ランプ補正は EASY 0、CLEAR +0.5、HARD +1、EX HARD +2、FULL COMBO +3、ASSIST -1 で、SCRATCH AUTO はさらに 1 を引きます。Satellite と Stella は ★ に換算し、複数の表にある曲は最も高い値を一度だけ数えます。表にない曲は数えません。"
         },
         "stats": {
             "lampTitle": "ランプ分布",
