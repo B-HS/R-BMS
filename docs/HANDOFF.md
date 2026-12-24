@@ -6,6 +6,8 @@
 
 > 2026-12-02 덧붙임(이 문서의 나머지는 2026-11-19 의 것이다): `v0.1.13` 은 게시됐고, 2026-12-02 에 수직동기 제거·프레임 간격 조절·내장 글자 최적화를 하고 **v1.0.0** 을 냈다(draft 를 만든 뒤 게시됨, Latest. Cargo 버전 1.0.0, 릴리스는 이제 `bump=patch` 면 1.0.1). 상태와 체크리스트는 [PROCESS.md](PROCESS.md) 의 "상태 (2026-12-02)", 측정은 [reference/frame-pacing.md](reference/frame-pacing.md), 결정은 [acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md](acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md). 성능·화면 측정은 사용자의 조건(4K 120Hz 주 모니터, 기본 스킨 `Lane Width = Wide`, 평균 밀도 30 곡)으로 한다.
 
+> 2026-12-24 덧붙임: 빌드 시간, 창 모드 끊김, 수직동기화·FPS 표시, 설정 재배치, 리플레이 호환, 판정 인디케이터, 키 설정 그림을 PR 셋으로 올렸다. 상태와 체크리스트는 [PROCESS.md](PROCESS.md) 의 "상태 (2026-12-24)".
+
 ## 1. 프로젝트 한 줄 정의
 
 R-BMS 는 Rust 로 만든 BMS 리듬게임 플레이어(beatoraja 형식 Lua 스킨 호환 + 자작 기본 스킨)와, 같은 저장소의 점수 서버 겸 웹사이트(`web/`, Next.js, https://bms.hyuns.uk)다.

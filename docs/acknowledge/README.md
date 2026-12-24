@@ -157,6 +157,12 @@
 | --- | --- | --- | --- |
 | [2026-11-24-adr-replay-user-quota-raised.md](2026-11-24-adr-replay-user-quota-raised.md) | 리플레이 사용자별 저장 한도를 2,000개·512MiB 에서 20,000개·4GiB 로 올림(개수 한도 도달로 업로드가 전부 413 이던 것의 수리, 서버 순환 삭제와 개수 한도만 제거는 기각) | 2026-11-24 | 유효(사용자 결정) |
 
+## 2026-12-24 세션의 ADR
+
+| 문서 | 결정 |
+| --- | --- |
+| [2026-12-24-adr-vsync-setting-and-display-clock.md](2026-12-24-adr-vsync-setting-and-display-clock.md) | 창 모드 끊김: 노트 필드를 프레임이 속한 주사 시각에 그리고, macOS 에 정밀 타이머를 요청한다. 수직동기는 설정 VSYNC(기본 OFF)로 되돌리고 FPS DISPLAY 를 더했다. 판정·소리는 그대로 |
+
 ## 2026-12-02 세션의 ADR
 
 | 문서 | 결정 |
