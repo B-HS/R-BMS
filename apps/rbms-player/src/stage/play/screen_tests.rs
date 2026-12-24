@@ -23,7 +23,7 @@ use super::scene::{PlayTimes, elapsed_ms};
 use super::*;
 use crate::app_play::{LoadedChart, loaded_chart_for_tests};
 use crate::ghost::RunGhosts;
-use crate::stage::capture::{app_in, at_a_stopped_instant, settings_of};
+use crate::stage::capture::{PACK_LOAD_TIMEOUT, app_in, at_a_stopped_instant, settings_of};
 use crate::stage::render_tests::FRAME_DT;
 use crate::stage::select::tests::{entry, press, release};
 use crate::stage::{DecideState, HeadlessCanvas, KeysoundLoad, LoadingState, Stage, StageId};
@@ -272,9 +272,11 @@ fn stay(app: &mut App, pixels: &mut HeadlessCanvas) {
     assert!(matches!(frame(app, pixels), Transition::Stay), "the play screen left in the {:?} state", phase(app));
 }
 
-/// Run frames until the fixture skin has been read and has drawn.
+/// Run frames until the fixture skin has been read and has drawn. A worker reads it, so the wait is
+/// held to a time and not to a count of frames, which a loaded machine runs through first.
 fn run_until_drawn(app: &mut App, pixels: &mut HeadlessCanvas) {
-    for _ in 0..SKIN_FRAMES {
+    let deadline = Instant::now() + PACK_LOAD_TIMEOUT;
+    while Instant::now() < deadline {
         stay(app, pixels);
         if app.shared.has_compiled_skin(SKIN_TYPE_PLAY_7KEYS) {
             stay(app, pixels);

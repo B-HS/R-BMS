@@ -289,9 +289,11 @@ fn decide(app: &App) -> &DecideState {
     state
 }
 
-/// Run frames until the skin has drawn and the scene has begun.
+/// Run frames until the skin has drawn and the scene has begun. A worker reads the skin, so the wait
+/// is held to a time and not to a count of frames, which a loaded machine runs through first.
 fn run_until_begun(app: &mut App, pixels: &mut HeadlessCanvas) {
-    for _ in 0..SKIN_FRAMES {
+    let deadline = Instant::now() + crate::stage::capture::PACK_LOAD_TIMEOUT;
+    while Instant::now() < deadline {
         assert!(matches!(frame(app, pixels), Transition::Stay), "the screen left before its scene began");
         if decide(app).scene.begun {
             return;
