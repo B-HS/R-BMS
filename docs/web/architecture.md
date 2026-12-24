@@ -94,6 +94,7 @@
 | GET | `/api/replays/[replayId]` | `app/api/replays/[replayId]/route.ts` | 없음 | `replay:{id}` |
 | GET | `/api/players/[playerId]` | `app/api/players/[playerId]/route.ts` | 없음 | `player:{id}` |
 | GET/PUT | `/api/players/[playerId]/rivals` | `.../rivals/route.ts` | GET 없음 / PUT 세션·본인 | `player-rivals:{id}` |
+| GET | `/api/players/[playerId]/rival-overtakes` | `.../rival-overtakes/route.ts` | Bearer 또는 세션·본인 | 없음(개인·비캐시) |
 | GET | `/api/players/[playerId]/scores` | `.../scores/route.ts` | 없음 | `player-scores:{id}` |
 | GET/PUT | `/api/players/[playerId]/settings/[name]` | `.../settings/[name]/route.ts` | Bearer·본인 | 없음(개인·비캐시) |
 | POST | `/api/courses` | `app/api/courses/route.ts` | Bearer | — |
@@ -152,7 +153,7 @@
 | GET | `/api/fe/me/dashboard/calendar?days=` | 활동 달력 `days`(1~371, 기본 182)일: 일별 판 수·추정 플레이 시간, 연속 일 | 세션 | `player-dashboard:{loginId}` |
 | GET | `/api/fe/me/dashboard/tables/[tableId]/progress` | 표 진행도: 전체·레벨별 램프 개수(`NoPlay` 포함)·플레이/전체 곡. 표 id 형식이 아니거나 없는 표는 404 `IR_TABLE_NOT_FOUND` | 세션 | `player-dashboard:{loginId}` |
 | GET | `/api/fe/me/dashboard/courses` | 코스 묶음별 전체·플레이·클리어 수와 최근 코스 기록 5 | 세션 | `player-dashboard:{loginId}` + `course-catalog` |
-| GET | `/api/fe/me/dashboard/rivals?limit=` | 라이벌의 최근 판(1~20, 기본 10)과 라이벌별 공통 곡 승·패·무 | 세션 | 없음(캐시하지 않음) |
+| GET | `/api/fe/me/dashboard/rivals?limit=` | 라이벌의 최근 판(1~20, 기본 10)과 라이벌별 공통 곡 승·패·무, 라이벌이 내 점수를 넘긴 곡(2026-12-24) | 세션 | 없음(캐시하지 않음) |
 | GET | `/api/fe/me/dashboard/replays?limit=` | 내 최근 리플레이(1~20, 기본 5) | 세션 | `player-dashboard:{loginId}` |
 | GET | `/api/fe/me/ai/profile` | 약점 프로필(`WeaknessProfileView`, §17-4). 공급자를 부르지 않는 결정론 GET | 세션 | 없음(`private, no-store`). 저장은 `play_profile` 지문 캐시 |
 | GET/POST | `/api/fe/me/ai/training-charts` | 내 훈련곡 목록(`used`·`limit` 20·`can_create`·`needs_key`) / 만들기(본문 `{ focus_key, intensity }`, 201, `maxDuration` 300. §17-2) | 세션 | 없음(`private, no-store`) |

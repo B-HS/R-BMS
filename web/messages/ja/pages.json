@@ -955,7 +955,11 @@
             "versusNote": "譜面ごとの最高記録のEX SCOREを比べます。勝-分-敗の順です。",
             "recentTitle": "ライバルの最近のプレー",
             "recentEmpty": "ライバルの最近のプレーはありません。",
-            "recentLabel": "ライバルの最近のプレー一覧"
+            "recentLabel": "ライバルの最近のプレー一覧",
+            "overtakeTitle": "スコアを抜かれた曲",
+            "overtakeNote": "この30日間にライバルが自己ベストを超えた曲です。抜き返すと一覧から消えます。",
+            "overtakeLabel": "ライバルにスコアを抜かれた曲の一覧",
+            "overtakeScore": "{rival, number} 対 {own, number}"
         },
         "folderReplay": {
             "title": "フォルダ・リプレイ",

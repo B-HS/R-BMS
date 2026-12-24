@@ -104,6 +104,11 @@ impl FolderAccount {
         (!server.is_empty()).then(|| FolderAccount { server: server.to_string(), player_id: player_id.to_string() })
     }
 
+    /// The server and the login id, as they are kept in a file.
+    pub(crate) fn named(&self) -> (&str, &str) {
+        (&self.server, &self.player_id)
+    }
+
     /// Where the copy of this account's folders is kept, for the settings file at `settings_path`.
     fn copy_path(&self, settings_path: &Path) -> PathBuf {
         let folder = settings_path.parent().map_or_else(|| PathBuf::from(COPY_FOLDER), |parent| parent.join(COPY_FOLDER));

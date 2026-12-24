@@ -173,6 +173,9 @@
 ```jsonc
 { "rivals": ["bob","carol"] }   // → 200 PlayerProfile[]
 ```
+### `GET /api/players/{id}/rival-overtakes` (Bearer 또는 세션, 본인) — 라이벌이 내 최고 점수를 넘긴 곡(2026-12-24)
+`{ "overtakes": [ { player:{ id, name }, chart:{ md5, sha256, title, artist }, ex_score, your_ex_score, scratch_auto, overtaken_at } ] }`. 최근 30일, 늦은 것부터 최대 50개. `overtaken_at` 은 라이벌이 내 최고 EX 를 처음 넘긴 판의 시각(unix ms)이다. 내가 그 점수를 내기 전부터 라이벌이 앞서 있었으면 들어가지 않고, 내가 다시 넘기거나 라이벌에서 빼면 사라진다. SCRATCH AUTO 판은 SCRATCH AUTO 판끼리 견준다. 저장하지 않고 순위에 드는 판에서 계산하며 `Cache-Control: private, no-store` 다. 남의 id 는 403. 이 경로가 없는 옛 서버에서 클라이언트는 아무 말도 하지 않는다. [ADR](../acknowledge/2026-12-24-adr-rival-overtake-notice.md)
+
 > `getPlayerURL` 대응: `PlayerProfile.extra.url`에 웹 프로필 URL을 담아 반환 가능.
 
 ---
@@ -531,7 +534,7 @@ DB 의 IR 표(위)와 별개로, 저장소의 스냅샷(`web/data/tables/<id>/`)
   - `GET /api/fe/me/dashboard/calendar?days=` (1~371, 기본 182) → `{ days:[{ date, plays, play_ms }], total_plays, active_days, streak_days, best_streak_days }`. 일별 플레이 시간 추정 규칙은 위 `play-days` 와 같다.
   - `GET /api/fe/me/dashboard/tables/{tableId}/progress` → `{ table_id, name, symbol, total, played, lamps:[{ clear, assist_grade, count }], levels:[{ level, total, played, cleared, hard_or_better, lamps }] }`. `total`·`played` 는 표 항목 단위(같은 md5 가 두 레벨에 있으면 각각)이고 `lamps` 는 개수 0 인 램프를 빼고 `NoPlay`(`total - played`)를 포함해 합이 `total` 이다. 표 id 형식이 아니거나 없는 표는 404 `IR_TABLE_NOT_FOUND`.
   - `GET /api/fe/me/dashboard/courses` → `{ groups:[{ id, group, total, played, cleared }], recent:[{ course_hash, name, clear, ex_score, played_at }] }`(묶음은 코스 카탈로그의 것, `recent` 는 5건).
-  - `GET /api/fe/me/dashboard/rivals?limit=` (1~20, 기본 10) → `{ rivals:[{ login_id, name }], recent:[활동 행], versus:[{ login_id, common, wins, losses, draws }] }`. 최근 판은 공개 활동 피드와 같은 규칙(`ranked` 인 판)이고 공통 곡이 없는 라이벌도 `versus` 에 0 으로 담긴다. 캐시하지 않는다.
+  - `GET /api/fe/me/dashboard/rivals?limit=` (1~20, 기본 10) → `{ rivals:[{ login_id, name }], recent:[활동 행], versus:[{ login_id, common, wins, losses, draws }], overtakes:[위 `rival-overtakes` 와 같은 원소] }`. 최근 판은 공개 활동 피드와 같은 규칙(`ranked` 인 판)이고 공통 곡이 없는 라이벌도 `versus` 에 0 으로 담긴다. 캐시하지 않는다.
   - `GET /api/fe/me/dashboard/replays?limit=` (1~20, 기본 5) → `{ replays:[{ id, created_at, chart:{ md5, sha256, title, level }, clear|null, ex_score|null }] }`(점수 id 가 없는 리플레이를 위해 null 허용, `data` 열은 읽지 않는다).
 - 약점 프로필(2026-11-04): `GET /api/fe/me/ai/profile`(세션, `private, no-store`, 30/min, 공급자를 부르지 않는 결정론) → `WeaknessProfileView` = `{ profile_version, window:{ from, to, days, plays, charts, notes, stale, auto_plays, training_plays }, density:{ curve:[{ from_nps, to_nps|null, notes, charts, ex_ratio, ex_fit, bp_rate, bp_fit }], baseline_ex, comfort_nps, limit_nps_ex, limit_nps_bp, max_seen_nps, peak_seen_2s, ceiling_reached_ex, evidence, sustained_minus_burst:{ value, evidence, sample_level } }, cells:[…], weaknesses:[WeaknessItem], strengths:[WeaknessItem], bp_runs:{ longest_mean, histogram, recovery_median }, gauge:{ drops_per_play, drop_mean_nps, overall_mean_nps }, soflan:{ events, adjusted_share }, notice }`. `WeaknessItem` = `{ key, kind, value, unit(ex_residual|ms|ratio|nps), evidence, sample_level(high|medium|low|insufficient), notes, charts, trend_delta, selectable_for_folder, training_kinds, … }`. `key` 는 약점 키 문법([../web/architecture.md](../web/architecture.md) §17-4, 최대 64자)이고 연습 폴더·목표·훈련곡이 같은 키를 받는다. 프로필은 `play_profile` 지문 캐시에서 오며 낡은 판 요약이 남아 있으면(`window.stale` > 0) 매번 다시 계산한다. 정본은 `web/src/server/dto/ai-play.ts` 의 `weaknessProfileViewSchema`.
 - 훈련곡 소유자 API 다섯(2026-11-04, 세션 필수·`private, no-store`·30/min/사용자 scope `ai-training`, 남의 id 와 형식이 아닌 id 는 같은 404 `TRAINING_CHART_NOT_FOUND`). 정본은 `web/src/server/dto/training.ts`, 흐름은 [../web/architecture.md](../web/architecture.md) §17-2.

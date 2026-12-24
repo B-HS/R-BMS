@@ -163,6 +163,7 @@
 | --- | --- |
 | [2026-12-24-adr-player-rating.md](2026-12-24-adr-player-rating.md) | 종합 실력 수치: 난이도표 상위 30곡의 합. 곡 점수는 레벨 + 점수 보정 + 램프 보정이고 저장하지 않고 계산한다. 올리기 좋은 곡을 게임의 폴더로도 준다 |
 | [2026-12-24-adr-rival-note-by-note.md](2026-12-24-adr-rival-note-by-note.md) | RIVAL 목표의 진행 중 값은 라이벌의 리플레이를 받아 다시 판정한 노트별 판정을 따른다. 순위표의 판정 수와 다르면 비례로 물러난다 |
+| [2026-12-24-adr-rival-overtake-notice.md](2026-12-24-adr-rival-overtake-notice.md) | 라이벌이 내 최고 점수를 넘기면 웹 홈에 목록으로, 게임 선곡 화면에 한 줄로 알린다. 서버는 저장하지 않고 판에서 계산한다 |
 | [2026-12-24-adr-vsync-setting-and-display-clock.md](2026-12-24-adr-vsync-setting-and-display-clock.md) | 창 모드 끊김: 노트 필드를 프레임이 속한 주사 시각에 그리고, macOS 에 정밀 타이머를 요청한다. 수직동기는 설정 VSYNC(기본 OFF)로 되돌리고 FPS DISPLAY 를 더했다. 판정·소리는 그대로 |
 | [2026-12-24-adr-judge-indicator.md](2026-12-24-adr-judge-indicator.md) | 판정 인디케이터: 판정 창을 같은 폭으로 편 눈금, 세 단계 확대, FAST-SLOW DISPLAY 옵션과 위치·투명도. FAST·SLOW 글자는 20% 줄이고 따로 뜬다. 판정은 그대로 |
 | [2026-12-24-adr-play-and-skin-menu-rows.md](2026-12-24-adr-play-and-skin-menu-rows.md) | 치는 방법과 읽는 정보는 PLAY, 생김새는 SKIN. 한 행은 한 메뉴에만. 문서의 `play` 키가 묶음을 말한다 |

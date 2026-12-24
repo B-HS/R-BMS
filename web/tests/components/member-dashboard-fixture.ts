@@ -142,6 +142,16 @@ export const rivals = (): DashboardRivals => ({
         { login_id: 'bob', common: 10, wins: 6, losses: 3, draws: 1 },
         { login_id: 'carol', common: 0, wins: 0, losses: 0, draws: 0 },
     ],
+    overtakes: [
+        {
+            player: { id: 'bob', name: 'Bob' },
+            chart: { md5: MD5, sha256: SHA, title: 'Taken chart', artist: 'artist' },
+            ex_score: 1512,
+            your_ex_score: 1500,
+            scratch_auto: false,
+            overtaken_at: LAST_PLAYED_AT,
+        },
+    ],
 })
 
 export const replays = (): DashboardReplays => ({

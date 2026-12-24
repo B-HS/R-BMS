@@ -1237,6 +1237,7 @@ impl StageHandler for SelectState {
         crate::tablesrc::start_first_fetches(ctx.shared);
         crate::tablesrc::apply_finished_fetches(ctx.shared);
         crate::user_folders::apply_finished_fetch(ctx.shared);
+        crate::rival_overtakes::follow(ctx.shared, ctx.now);
         if crate::download::apply_finished(ctx.shared).is_some() {
             self.library_replaced(ctx.shared);
         }

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { assistGradeSchema, clearLampSchema } from '@server/dto/common'
+import { rivalOvertakeOutputSchema } from '@server/dto/rival-overtake'
 
 export const DASHBOARD_CALENDAR_DAYS_DEFAULT = 182
 export const DASHBOARD_CALENDAR_DAYS_MAX = 371
@@ -112,6 +113,7 @@ export const dashboardRivalsOutputSchema = z.object({
     rivals: z.array(z.object({ login_id: z.string(), name: z.string() })),
     recent: z.array(dashboardActivityOutputSchema),
     versus: z.array(z.object({ login_id: z.string(), common: countSchema, wins: countSchema, losses: countSchema, draws: countSchema })),
+    overtakes: z.array(rivalOvertakeOutputSchema),
 })
 
 export const dashboardReplaysOutputSchema = z.object({

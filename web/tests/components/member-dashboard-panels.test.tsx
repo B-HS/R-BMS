@@ -626,9 +626,25 @@ describe('라이벌 패널', () => {
         expect(recent.querySelectorAll('li')).toHaveLength(1)
     })
 
+    test('라이벌이 넘긴 곡을 점수 차와 함께 보이고, 넘긴 곡이 없으면 그 칸을 두지 않는다', () => {
+        const view = renderPanel(<MemberRivalPanel />, (queryClient) => {
+            queryClient.setQueryData(dashboardRivalsQueryOptions(10).queryKey, fixture.rivals())
+        })
+        const taken = view.getByRole('list', { name: '라이벌이 내 점수를 넘긴 곡 목록' })
+        expect(taken.textContent).toContain('+12')
+        expect(taken.textContent).toContain('1,512 대 1,500')
+        expect(view.getByRole('link', { name: 'Taken chart' })).toBeTruthy()
+        cleanup()
+
+        const without = renderPanel(<MemberRivalPanel />, (queryClient) => {
+            queryClient.setQueryData(dashboardRivalsQueryOptions(10).queryKey, { ...fixture.rivals(), overtakes: [] })
+        })
+        expect(without.queryByRole('list', { name: '라이벌이 내 점수를 넘긴 곡 목록' })).toBeNull()
+    })
+
     test('라이벌이 없으면 등록 링크를 보인다', () => {
         const view = renderPanel(<MemberRivalPanel />, (queryClient) => {
-            queryClient.setQueryData(dashboardRivalsQueryOptions(10).queryKey, { rivals: [], recent: [], versus: [] })
+            queryClient.setQueryData(dashboardRivalsQueryOptions(10).queryKey, { rivals: [], recent: [], versus: [], overtakes: [] })
         })
         expect(view.getByText('등록한 라이벌이 없습니다.')).toBeTruthy()
         expect(view.getByRole('link', { name: '라이벌 등록' }).getAttribute('href')).toBe('/settings?tab=rivals')
