@@ -131,6 +131,7 @@ pub(super) fn row_keys(id: SettingId, control: RowControl) -> Vec<KeyHint> {
         (SettingId::SoundFolder | SettingId::DownloadFolder, _) => {
             vec![("ENTER RIGHT", KeyActionText::ChooseFolder.get(language)), ("0", KeyActionText::Unset.get(language))]
         }
+        (SettingId::ImportScores, _) => vec![("ENTER", KeyActionText::ChooseFile.get(language))],
         (SettingId::Account, _) => vec![("ENTER", KeyActionText::ShowState.get(language))],
         (SettingId::Rivals | SettingId::IrProfiles, _) => vec![("ENTER", KeyActionText::OpenList.get(language))],
         (_, RowControl::Field { .. }) => vec![("ENTER", KeyActionText::Edit.get(language))],

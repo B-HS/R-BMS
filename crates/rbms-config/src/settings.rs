@@ -281,13 +281,17 @@ pub enum SettingId {
     ShowMissingCharts,
     RankingKeys,
     DownloadFolder,
+    /// Brings the lamps and scores of LR2 or beatoraja over.
+    ImportScores,
+    /// Takes what was brought over out again.
+    ForgetImportedScores,
     DiscordStatus,
     PlaybackRate,
     OutputLatency,
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 107;
+pub const SETTING_COUNT: usize = 109;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -396,6 +400,8 @@ impl SettingId {
         SettingId::ShowMissingCharts,
         SettingId::RankingKeys,
         SettingId::DownloadFolder,
+        SettingId::ImportScores,
+        SettingId::ForgetImportedScores,
         SettingId::DiscordStatus,
         SettingId::PlaybackRate,
         SettingId::OutputLatency,
@@ -996,6 +1002,8 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         SettingKind::Action,
         "Folder the charts downloaded from the song list are unpacked into; scanned with the song folders",
     ),
+    row(SettingId::ImportScores, SettingTab::Select, "IMPORT SCORES", SettingKind::Action, "Bring over the lamps and scores of LR2 or beatoraja"),
+    row(SettingId::ForgetImportedScores, SettingTab::Select, "REMOVE IMPORTED SCORES", SettingKind::Action, "Take the scores brought over out again"),
 ];
 
 /// One of the six JUDGE WIDTH rows: same range, same help, one judge tier of one lane kind.
@@ -1152,6 +1160,8 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         | SettingId::UploadSettings
         | SettingId::DownloadSettings
         | SettingId::SyncRecords
+        | SettingId::ImportScores
+        | SettingId::ForgetImportedScores
         | SettingId::SkinReload
         | SettingId::SkinReset => ACTION_VALUE.to_string(),
         SettingId::SkinPack => optional_text(config.skin.pack.as_deref()),
@@ -1534,6 +1544,8 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
         | SettingId::IrProfiles
         | SettingId::SoundFolder
         | SettingId::DownloadFolder
+        | SettingId::ImportScores
+        | SettingId::ForgetImportedScores
         | SettingId::AudioDevice
         | SettingId::PadDebounce => AdjustOutcome::Action(id),
     }
@@ -2103,6 +2115,8 @@ mod tests {
                 SettingId::AudioDevice,
                 SettingId::SoundFolder,
                 SettingId::DownloadFolder,
+                SettingId::ImportScores,
+                SettingId::ForgetImportedScores,
             ]
         );
     }
@@ -2470,7 +2484,9 @@ mod tests {
                 SettingId::RankingKeys,
                 SettingId::PreviewVolume,
                 SettingId::PreviewFade,
-                SettingId::DownloadFolder
+                SettingId::DownloadFolder,
+                SettingId::ImportScores,
+                SettingId::ForgetImportedScores,
             ]
         );
         assert_eq!(tab_rows(SettingTab::Input, &config), vec![SettingId::ScratchSide, SettingId::KeyConfig, SettingId::KeyDebounce, SettingId::PadDebounce]);

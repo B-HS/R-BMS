@@ -297,13 +297,20 @@ fn gauge_token_of(id: i32) -> String {
     if token.is_empty() { gauge_token(GaugeKind::Normal).to_string() } else { token.to_string() }
 }
 
-/// Every stored play as the book the screens query.
+/// Every stored play as the book the screens query, with the bests brought over from another program.
 ///
 /// The whole history is read, which is what loading `scores.ron` did; the difference is that it is
 /// now read from an indexed store that also answers the questions the book cannot.
 pub(crate) fn book_from_db(db: &ScoreDb) -> ScoreBook {
     match db.all_plays() {
-        Ok(plays) => ScoreBook::from_records(plays.iter().map(record_of).collect()),
+        Ok(plays) => {
+            let mut book = ScoreBook::from_records(plays.iter().map(record_of).collect());
+            match db.imported_bests() {
+                Ok(bests) => book.set_imported(bests),
+                Err(e) => notify_text(Level::Error, NoticeText::ScoreRecordsNotRead, &[&e]),
+            }
+            book
+        }
         Err(e) => {
             notify_text(Level::Error, NoticeText::ScoreRecordsNotRead, &[&e]);
             ScoreBook::default()

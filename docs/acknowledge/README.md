@@ -169,6 +169,7 @@
 | [2026-12-24-adr-lr2-judge-rule.md](2026-12-24-adr-lr2-judge-rule.md) | JUDGE RULE 에 LR2. 기록은 따로 비교하고 서버 순위에는 넣지 않는다 |
 | [2026-12-24-adr-quick-restart-and-screenshot.md](2026-12-24-adr-quick-restart-and-screenshot.md) | START+SELECT 1초 뒤 다시 시작, 스크린샷 F7. 중단한 판은 Escape 와 같은 규칙으로 남긴다 |
 | [2026-12-24-adr-video-bga.md](2026-12-24-adr-video-bga.md) | 곡 배경 동영상. mp4(H.264)와 mpg(MPEG-1)는 앱이, wmv·avi 등은 설치된 `ffmpeg` 가 푼다 |
+| [2026-12-24-adr-score-import.md](2026-12-24-adr-score-import.md) | LR2·beatoraja 의 최고 기록을 따로 보관하고 읽을 때만 합친다. LR2 점수는 LR2 판정하고만 비교하고, 이력과 서버에는 넣지 않는다 |
 
 ## 2026-12-02 세션의 ADR
 

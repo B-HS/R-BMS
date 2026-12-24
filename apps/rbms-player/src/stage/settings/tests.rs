@@ -117,6 +117,43 @@ fn the_download_folder_row_opens_a_picker_and_zero_clears_it() {
     assert!(!state.reset_row(&mut ctx(&mut app), SettingId::DownloadFolder), "a row that ships as it is was said to have moved");
 }
 
+/// The row that brings scores over hands the file it was given to the import, and the one that takes
+/// them out again waits for a second press, which another row takes back.
+#[test]
+fn imported_scores_are_asked_for_and_removed_on_a_second_press() {
+    let mut app = app();
+    let mut state = SettingsState::on_tab(SettingTab::Select);
+    let (tx, handle) = crate::dialog::handle_for_tests();
+    state.folder_pickers.scores = Some(handle);
+    tx.send(None).expect("the handle is still held");
+    state.update(&mut ctx(&mut app));
+    assert!(state.folder_pickers.scores.is_none() && app.shared.score_import.is_none(), "a dismissed picker started an import");
+
+    let best = rbms_store::scoredb::ImportedBest {
+        source: rbms_store::scoredb::ImportSource::Lr2,
+        chart_key: "ab".repeat(16),
+        mode: 0,
+        ln_mode: "LN".to_string(),
+        clear: 5,
+        judge: rbms_store::scoredb::JudgeCounts::default(),
+        notes: 10,
+        combo: 10,
+        minbp: 0,
+        playcount: 1,
+        clearcount: 1,
+        date: 0,
+    };
+    app.shared.scores.set_imported(vec![best]);
+    let charts = |app: &crate::App| app.shared.scores.imported_charts();
+    state.run_action(&mut ctx(&mut app), SettingId::ForgetImportedScores, 1);
+    assert_eq!(charts(&app), 1, "one press removed them");
+    state.run_action(&mut ctx(&mut app), SettingId::DownloadFolder, -1);
+    state.run_action(&mut ctx(&mut app), SettingId::ForgetImportedScores, 1);
+    assert_eq!(charts(&app), 1, "a press on another row did not take the first back");
+    state.run_action(&mut ctx(&mut app), SettingId::ForgetImportedScores, 1);
+    assert_eq!(charts(&app), 0);
+}
+
 /// The row that lists the charts a table names and the library lacks is a switch: it ships on, a
 /// step turns it off, and the zero key turns it back on.
 #[test]

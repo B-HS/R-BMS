@@ -26,6 +26,7 @@ use rbms_render::ReferenceImages;
 use rbms_render::skin_render::frame::{LAMP_KINDS, RANK_KINDS};
 use rbms_render::text::language;
 use rbms_store::RecordLamp;
+use rbms_store::scoredb::ImportedBest;
 use rbms_table::TableEntry;
 
 use crate::course_ui::CourseRow;
@@ -37,6 +38,9 @@ use crate::*;
 /// Level a chart whose `#PLAYLEVEL` is not a number sorts under: after every chart that has one,
 /// rather than at the top where an unparsed zero would have put it.
 const UNKNOWN_LEVEL: i64 = i64::MAX;
+
+/// Milliseconds in the second the date of a best brought over is counted in.
+const MILLIS_PER_SECOND: i64 = 1_000;
 
 /// What one chart's records say about it, folded once per list rebuild.
 ///
@@ -61,11 +65,18 @@ impl ChartRecords {
     /// Fold what the orderings and the clear filter need out of one chart's records.
     fn of(scores: &ScoreBook, md5: &str) -> ChartRecords {
         let records = scores.for_md5(md5);
+        let imported = scores.imported_for_md5(md5);
         ChartRecords {
             lamp: scores.best_lamp_for_md5(md5),
-            rate: records.iter().filter(|r| r.max_ex > 0).map(|r| r.ex_score as f32 / r.max_ex as f32).max_by(|a, b| a.total_cmp(b)),
-            min_breaks: records.iter().map(|r| r.counts[3] + r.counts[4] + r.counts[5]).min(),
-            last_played: records.first().map(|r| r.played_at),
+            rate: records
+                .iter()
+                .map(|r| (r.ex_score, r.max_ex))
+                .chain(imported.iter().map(|best| (best.ex_score(), best.max_ex())))
+                .filter(|(_, max_ex)| *max_ex > 0)
+                .map(|(ex, max_ex)| ex as f32 / max_ex as f32)
+                .max_by(|a, b| a.total_cmp(b)),
+            min_breaks: records.iter().map(|r| r.counts[3] + r.counts[4] + r.counts[5]).chain(imported.iter().filter_map(ImportedBest::bad_poors)).min(),
+            last_played: records.first().map(|r| r.played_at).max(imported.iter().map(|best| best.date * MILLIS_PER_SECOND).max()),
         }
     }
 
@@ -704,12 +715,9 @@ pub(crate) fn chart_images(entry: &SongEntry, fact: Option<&ChartFact>) -> BarIm
 /// the oldest. A bar's rank badge and the built-in row's rank are read from it, so both agree with
 /// the rank the browser's record panel shows.
 fn best_score(scores: &ScoreBook, md5: &str) -> Option<BarScore> {
-    scores
-        .for_md5(md5)
-        .into_iter()
-        .filter(|record| !record.assisted)
-        .max_by_key(|record| record.ex_score)
-        .map(|record| BarScore { ex: record.ex_score, max_ex: record.max_ex })
+    let own = scores.for_md5(md5).into_iter().filter(|record| !record.assisted).map(|record| BarScore { ex: record.ex_score, max_ex: record.max_ex });
+    let imported = scores.imported_for_md5(md5).iter().map(|best| BarScore { ex: best.ex_score(), max_ex: best.max_ex() });
+    imported.chain(own).max_by_key(|score| score.ex)
 }
 
 /// The lowest lamp any chart of a folder sits on, or `None` for a folder with no charts counted

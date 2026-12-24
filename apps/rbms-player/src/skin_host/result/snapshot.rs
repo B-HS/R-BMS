@@ -16,6 +16,7 @@ use rbms_judge::{ClearType, assist_grade};
 use rbms_model::Mode;
 use rbms_play::{GaugeLog, PlayRecord, TIMING_DISTRIBUTION_RANGE_MS};
 use rbms_render::result::TargetView;
+use rbms_store::scoredb::ImportedBest;
 use rbms_store::{ScoreBook, ScoreRecord};
 
 use crate::skin_host::ResultScene;
@@ -62,7 +63,8 @@ pub struct PreviousScore {
 }
 
 impl PreviousScore {
-    /// The best of the runs `book` holds of one chart, played under one LN MODE.
+    /// The best of the runs `book` holds of one chart, played under one LN MODE, and of what was brought
+    /// over from another program and is compared with them.
     ///
     /// An assisted run is history only: it can raise the lamp and nothing else
     /// (`ScoreData.update(newscore, updateScore)`). The bad-poor count is the judgements alone, as
@@ -71,11 +73,16 @@ impl PreviousScore {
     /// This is read before the run that has just ended is added to the book.
     pub fn of_book(book: &ScoreBook, md5: &str, ln_mode: &str) -> PreviousScore {
         let scoring: Vec<&ScoreRecord> = book.for_md5(md5).into_iter().filter(|record| !record.assisted && record.ln_mode == ln_mode).collect();
+        let imported = || book.imported_for_md5(md5).iter().filter(|best| best.is_comparable(ln_mode));
         let lamp = book.best_lamp_for_md5_in_ln_mode(md5, ln_mode);
         PreviousScore {
             ex_score: book.best_ex_for_md5_in_ln_mode(md5, ln_mode).unwrap_or_default(),
-            max_combo: scoring.iter().map(|record| record.max_combo).max().unwrap_or_default(),
-            min_bp: scoring.iter().map(|record| record.counts[FIRST_BAD_POOR_JUDGEMENT..].iter().sum()).min(),
+            max_combo: scoring.iter().map(|record| record.max_combo).chain(imported().map(|best| best.combo)).max().unwrap_or_default(),
+            min_bp: scoring
+                .iter()
+                .map(|record| record.counts[FIRST_BAD_POOR_JUDGEMENT..].iter().sum())
+                .chain(imported().filter_map(ImportedBest::bad_poors))
+                .min(),
             clear: lamp.map(|lamp| lamp.clear).unwrap_or_default(),
             assist_grade: lamp.map(|lamp| lamp.assist_grade),
         }

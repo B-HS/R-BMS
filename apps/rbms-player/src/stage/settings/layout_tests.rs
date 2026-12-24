@@ -528,7 +528,7 @@ fn the_line_of_keys_says_what_the_row_under_the_cursor_hears() {
             assert!(widest <= CW as f32 - MARGIN * 2.0, "{id:?}: the line of keys is {widest} wide with long keys");
 
             let enter = keys.iter().find(|(key, _)| *key == "ENTER").map(|(_, action)| *action);
-            if id == SettingId::Font {
+            if matches!(id, SettingId::Font | SettingId::ImportScores) {
                 assert_eq!(enter, Some("CHOOSE A FILE"));
                 continue;
             }

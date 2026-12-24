@@ -119,6 +119,8 @@ rbms_model::translations! {
         ShowMissingCharts => ("MISSING CHARTS", "없는 차트", "未所持の譜面"),
         RankingKeys => ("RANKING KEYS", "랭킹 키", "ランキングキー"),
         DownloadFolder => ("DOWNLOAD FOLDER", "다운로드 폴더", "ダウンロードフォルダ"),
+        ImportScores => ("IMPORT SCORES", "스코어 가져오기", "スコアを取り込む"),
+        ForgetImportedScores => ("REMOVE IMPORTED SCORES", "가져온 스코어 지우기", "取り込んだスコアを消す"),
         DiscordStatus => ("DISCORD STATUS", "DISCORD 상태", "DISCORDステータス"),
         PlaybackRate => ("PLAYBACK RATE", "재생 속도", "再生速度"),
         OutputLatency => ("OUTPUT LATENCY", "출력 지연", "出力遅延"),
@@ -234,6 +236,8 @@ impl RowLabelText {
             SettingId::ShowMissingCharts => RowLabelText::ShowMissingCharts,
             SettingId::RankingKeys => RowLabelText::RankingKeys,
             SettingId::DownloadFolder => RowLabelText::DownloadFolder,
+            SettingId::ImportScores => RowLabelText::ImportScores,
+            SettingId::ForgetImportedScores => RowLabelText::ForgetImportedScores,
             SettingId::DiscordStatus => RowLabelText::DiscordStatus,
             SettingId::PlaybackRate => RowLabelText::PlaybackRate,
             SettingId::OutputLatency => RowLabelText::OutputLatency,
@@ -303,6 +307,7 @@ rbms_model::translations! {
         SongList => ("SONG LIST", "곡 목록", "曲リスト"),
         Preview => ("PREVIEW", "미리듣기", "プレビュー"),
         Downloads => ("DOWNLOADS", "다운로드", "ダウンロード"),
+        OtherPlayers => ("LR2 AND BEATORAJA", "LR2와 beatoraja", "LR2とbeatoraja"),
         Other => ("OTHER", "기타", "その他"),
     }
 }

@@ -121,7 +121,7 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
 
     let scoring_history: Vec<_> = shared.scores.for_md5(&md5).into_iter().filter(|record| !record.assisted).collect();
     let prev_ex = scoring_history.first().map(|r| r.ex_score);
-    let prev_best_ex = scoring_history.iter().map(|r| r.ex_score).max();
+    let prev_best_ex = shared.scores.best_ex_for_md5(&md5);
     let previous = PreviousScore::of_book(&shared.scores, &md5, &state.ln_mode_key);
     let standing_best_ex = shared.scores.best_ex_for_md5_in_ln_mode(&md5, &state.ln_mode_key);
 

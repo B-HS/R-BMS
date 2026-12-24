@@ -4,7 +4,7 @@ use super::*;
 use crate::{SCORE_LN_MODE_FROM_CHART, SCORE_RULE_VERSION, ScoreBook, ScoreRecord};
 
 /// A play good enough to be a best: perfect on every note, no breaks.
-fn play(chart_key: &str, date: i64, pgreat: u32) -> PlayLog {
+pub(super) fn play(chart_key: &str, date: i64, pgreat: u32) -> PlayLog {
     PlayLog {
         id: 0,
         chart_key: chart_key.into(),

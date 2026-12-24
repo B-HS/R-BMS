@@ -103,6 +103,7 @@ mod precise_timing;
 mod record_sync;
 mod save_worker;
 mod scene_clock;
+mod score_import;
 mod scoredb_store;
 mod screenshot;
 mod select_tree;
@@ -1023,6 +1024,10 @@ struct AppShared {
     /// not be opened, in which case a run is kept on the side and read in the next time it opens
     /// ([`scoredb_store::PENDING_RUNS_DIR`]).
     scoredb: Option<rbms_store::scoredb::ScoreDb>,
+    /// The scores of another program being brought over, while they are ([`score_import`]).
+    score_import: Option<score_import::ScoreImport>,
+    /// Whether what was brought over has changed since the settings screen last wrote its rows.
+    imported_changed: bool,
     /// Where saved replays live, and what the retention policy prunes.
     replay_dir: PathBuf,
     /// The per-chart practice ranges the panel remembers between visits.
@@ -1303,6 +1308,8 @@ impl App {
                 scores,
                 scores_path,
                 scoredb,
+                score_import: None,
+                imported_changed: false,
                 replay_dir,
                 practice_book,
                 practice_requested: false,

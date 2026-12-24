@@ -15,6 +15,8 @@
 //!   its score; where it stands with each server is in `ir_sync` beside the replay's state. A play
 //!   stored before its client kept one may gain one later, made from its replay
 //!   ([`ScoreDb::keep_backfilled_traces`]).
+//! * `imported_score` — the bests brought over from LR2 or beatoraja ([`ImportedBest`]), folded into
+//!   the chart's own where they are read.
 //! * `course_submission` and `course_sync` — the same for a finished course: the body it was sent
 //!   as, and what each server answered ([`KeptCourse`]).
 //!
@@ -43,6 +45,10 @@ mod backfill;
 #[cfg(test)]
 mod backfill_tests;
 mod courses;
+mod foreign;
+mod imported;
+#[cfg(test)]
+mod imported_tests;
 mod migrate;
 mod pending;
 mod replay_gc;
@@ -64,6 +70,8 @@ use rows::{BEST_COLUMNS, JUDGE_COLUMNS, LOG_COLUMNS, accumulate_day, insert_log,
 
 pub use backfill::{BackfillBatch, BackfillWritten, TRACE_BACKFILL_NOT_STARTED, UntracedPlay};
 pub use courses::{CourseSyncRow, KeptCourse};
+pub use foreign::{ForeignScoreError, ForeignScores, KnownChart, read_foreign_scores};
+pub use imported::{ImportReport, ImportSource, ImportedBest};
 pub use migrate::{ASSIST_UNRECORDED, MigrationReport, SEED_UNRECORDED, migrate_score_book, open_with_import};
 pub use pending::{PENDING_RUN_SUFFIX, PendingImport, PendingRun};
 pub use replay_gc::{DEFAULT_KEEP_RECENT_PER_CHART, DEFAULT_REPLAY_MAX_TOTAL_BYTES, ReplayGcPlan, ReplayPolicy, UploadHold};
@@ -476,7 +484,7 @@ impl ScoreDb {
         sync::insert_trace(&self.conn, log_id, body)
     }
 
-    /// The stored bests of one chart in one long-note flavour.
+    /// The stored bests of one chart in one long-note flavour, of the plays made here alone.
     pub fn best_in_ln_mode(&self, chart_key: &str, mode: i32, ln_mode: &str) -> Result<Option<BestScore>, ScoreDbError> {
         read_best(&self.conn, chart_key, mode, ln_mode)
     }
@@ -487,20 +495,21 @@ impl ScoreDb {
     /// inside a lamp. Its [`BestScore::best_assist_grade`] is the highest of every row of the chart in
     /// the play mode, since a grade reached in one long-note flavour is the chart's as much as the
     /// lamp the row brings from its own.
+    ///
+    /// What was brought over from another program ([`ImportedBest`]) is folded into the row it is
+    /// compared within first.
     pub fn best(&self, chart_key: &str, mode: i32) -> Result<Option<BestScore>, ScoreDbError> {
-        let sql = format!(
-            "SELECT {BEST_COLUMNS} FROM score WHERE chart_key = ?1 AND mode = ?2 \
-             ORDER BY clear DESC, assist_grade DESC, (epg + lpg) * 2 + egr + lgr DESC, minbp ASC LIMIT 1"
-        );
-        let Some(mut best) = self.conn.query_row(&sql, params![chart_key, mode], BestScore::from_row).optional()? else {
-            return Ok(None);
-        };
-        best.best_assist_grade =
-            self.conn.query_row("SELECT MAX(best_assist_grade) FROM score WHERE chart_key = ?1 AND mode = ?2", params![chart_key, mode], |row| row.get(0))?;
-        Ok(Some(best))
+        let sql = format!("SELECT {BEST_COLUMNS} FROM score WHERE chart_key = ?1 AND mode = ?2");
+        let mut stmt = self.conn.prepare_cached(&sql)?;
+        let own = stmt.query_map(params![chart_key, mode], BestScore::from_row)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        let rows = imported::fold_imported(&self.conn, chart_key, mode, own)?;
+        let best_assist_grade = rows.iter().map(|row| row.best_assist_grade).max().unwrap_or(ASSIST_GRADE_NONE);
+        let strongest = rows.into_iter().min_by_key(|row| std::cmp::Reverse((row.lamp(), row.ex_score(), std::cmp::Reverse(row.minbp))));
+        Ok(strongest.map(|best| BestScore { best_assist_grade, ..best }))
     }
 
-    /// A chart's bests folded across every mode and flavour it was played in.
+    /// A chart's bests folded across every mode and flavour it was played in, of the plays made here
+    /// alone.
     pub fn chart_best(&self, chart_key: &str) -> Result<Option<ChartBest>, ScoreDbError> {
         Ok(self.chart_best_many(std::slice::from_ref(&chart_key.to_string()))?.remove(chart_key))
     }
