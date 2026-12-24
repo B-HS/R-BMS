@@ -107,7 +107,8 @@ impl WhileTyping {
             | Shortcut::KeyConfig
             | Shortcut::RefKeyConfig
             | Shortcut::Folders
-            | Shortcut::Tables => WhileTyping::Opens,
+            | Shortcut::Tables
+            | Shortcut::Today => WhileTyping::Opens,
             Shortcut::OptionsPin => WhileTyping::PinsTheOverlay,
             Shortcut::Search
             | Shortcut::RefSearch

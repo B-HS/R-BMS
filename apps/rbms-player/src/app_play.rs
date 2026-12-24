@@ -6,7 +6,9 @@ use rbms_render::skin_render::frame::AUTO_LANE_NOTE;
 use crate::assets::{BgaMovieFile, bga_jobs, bga_movies, spawn_bga_decode};
 use crate::chart_options::ChartOptions;
 use crate::ghost::{GhostJob, GhostLoad, GhostSources};
+use crate::grade_gauge::GradedRun;
 use crate::notify::notify_text;
+use crate::practice::looping::{LoopRun, carried_sounds, written_out};
 use crate::skin_host::overview::ChartOverview;
 use crate::stage::loading::{BgaLoad, ChartAssets};
 use crate::stage::{KeysoundLoad, LoadingState, PlayState, Stage, StageId, Transition};
@@ -182,6 +184,8 @@ pub(crate) struct PendingChart {
     ln_mode_key: String,
     /// The rate the run is played at, in percent of the chart's own speed ([`AppShared::run_playback_percent`]).
     playback_percent: i32,
+    /// What the run's grade gauge starts on, when it is played on one ([`crate::grade_gauge`]).
+    graded: Option<GradedRun>,
     /// The movies its background names.
     movies: Vec<BgaMovieFile>,
 }
@@ -196,6 +200,7 @@ impl PendingChart {
     pub(crate) fn into_play(self, bga: std::collections::HashMap<i32, crate::DecodedImage>) -> PlayState {
         let mut play = PlayState::new(self.session, bga, self.lntype, self.ln_mode_key);
         play.set_playback_rate(self.playback_percent);
+        play.graded = self.graded;
         play.set_movies(self.movies);
         play
     }
@@ -670,7 +675,12 @@ impl AppShared {
             notify_text(Level::Warn, NoticeText::ChartMd5Mismatch, &[&rp.md5, &decoded.md5]);
         }
         let (random, seed) = self.layout_to_load(&decoded.md5, carried_seed);
-        let (judge_setup, course_stage) = self.stage_judge_setup(&mode);
+        let (mut judge_setup, course_stage) = self.stage_judge_setup(&mode);
+        let grade = self.grade_gauge_of(&mode, &decoded.md5);
+        if let Some(grade) = &grade {
+            judge_setup.gauge_set = Some(grade.set);
+        }
+        let started_on = course_stage.or(grade);
         let course_combo = course_stage.and(self.course_run.as_ref()).map(|run| run.totals.combo_carry);
         let mut model = decoded.model;
         let ln_mode_decides_flavour = rbms_chart::contains_undefined_long_note(&model);
@@ -797,15 +807,16 @@ impl AppShared {
             analysis: self.replay.is_some() && self.config.display.replay_analysis,
             auto_calibration: self.config.judge.auto_offset,
             replay: self.replay.clone(),
-            initial_gauge: course_stage.map(|stage| (stage.start, stage.value)),
+            initial_gauge: started_on.map(|stage| (stage.start, stage.value)),
             initial_combo: course_combo.unwrap_or(0),
-            carried_gauges: course_stage.and_then(|stage| stage.carried),
+            carried_gauges: started_on.and_then(|stage| stage.carried),
             ..SessionOptions::default()
         };
         let mut session = PlaySession::new(model, options);
         session.set_judge_setup(judge_setup);
         let playback_percent = self.run_playback_percent();
-        Some(LoadedChart { chart: PendingChart { session, lntype, ln_mode_key, playback_percent, movies }, bga, keysounds, ghost, overview })
+        let graded = grade.map(|grade| GradedRun { started: grade.carried });
+        Some(LoadedChart { chart: PendingChart { session, lntype, ln_mode_key, playback_percent, graded, movies }, bga, keysounds, ghost, overview })
     }
 
     /// The rate the run about to be played is played at, in percent of the chart's own speed: the
@@ -817,6 +828,16 @@ impl AppShared {
             return rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT;
         }
         self.config.play.playback_percent
+    }
+
+    /// How the gauge of the chart about to be loaded starts when it is played on the grade gauge
+    /// ([`crate::grade_gauge`]): never in a course, which has its own, nor for a replay being watched or
+    /// a chart about to be practised, which are played on the gauge they name.
+    fn grade_gauge_of(&self, mode: &rbms_model::Mode, md5: &str) -> Option<crate::course_ui::CourseStageGauge> {
+        if self.replay.is_some() || self.course_run.is_some() || self.practice_requested {
+            return None;
+        }
+        crate::grade_gauge::grade_gauge(&self.config, mode, md5, self.grade_carry.as_ref())
     }
 
     /// How the chart of `mode` about to be loaded is judged, and, when it is a course stage played
@@ -944,7 +965,8 @@ impl AppShared {
             false => default_total_for_mode(&chart.mode, rbms_chart::count_playable_notes(&chart.model)),
         };
         let saved = self.practice_book.get(&chart.model.md5);
-        let panel = crate::practice::PracticePanel::new(chart.model.md5.clone(), chart.mode, last_ms, saved, total);
+        let bars = crate::practice::looping::bar_lines(&chart.model);
+        let panel = crate::practice::PracticePanel::new(chart.model.md5.clone(), chart.mode, last_ms, saved, total).with_bars(bars);
         let title = chart.title.clone();
         Some(Stage::Practice(Box::new(crate::stage::PracticeState::new(panel, title))))
     }
@@ -955,8 +977,12 @@ impl AppShared {
     /// seeking is a replay-only path there, and merely moving the clock would have the first update
     /// sweep every note before the start time into MISS. The cost is that the gauge's TOTAL is
     /// spread over the slice's notes rather than the chart's, which is recorded as a divergence.
+    ///
+    /// A loop is the same slice written out as many times as it is played
+    /// ([`crate::practice::looping`]), once its lanes are laid out, so every time through has the same
+    /// arrangement.
     pub(crate) fn start_practice_slice(&mut self, panel: &mut crate::practice::PracticePanel) -> Option<PlayState> {
-        let practice = panel.start();
+        let mut practice = panel.start();
         let chart = self.practice_chart.as_mut()?;
         let mode = chart.mode;
         let seed = chart.seed;
@@ -965,7 +991,8 @@ impl AppShared {
         let images = std::mem::take(&mut chart.images);
         let movies = chart.movies.clone();
         let mut judge_setup = chart.judge_setup;
-        let mut model = slice_practice_model(&chart.model, practice.start_us, practice.end_us);
+        let once_through_us = practice.looped.map_or(practice.end_us, |looped| looped.start_us + looped.length_us - 1);
+        let mut model = slice_practice_model(&chart.model, practice.start_us, once_through_us);
         rbms_chart::shuffle::apply(&mut model, practice.option, seed);
         match practice.total {
             Some(total) => model.meta.total = total,
@@ -974,6 +1001,14 @@ impl AppShared {
                     model.meta.total = default_total_for_mode(&mode, rbms_chart::count_playable_notes(&model));
                 }
             }
+        }
+        let loop_run = practice.looped.map(|looped| {
+            let looped = looped.held_to_rows(model.timelines.len());
+            LoopRun::new(looped, carried_sounds(&chart.model, looped.start_us))
+        });
+        if let Some(run) = &loop_run {
+            model = written_out(model, &chart.model, &run.looped);
+            (practice.looped, practice.end_us) = (Some(run.looped), run.looped.end_us());
         }
         self.mode = mode;
         self.run_options = ChartOptions::default();
@@ -997,6 +1032,7 @@ impl AppShared {
         session.set_judge_setup(judge_setup);
         let mut play = PlayState::new(session, images, lntype, ln_mode_key);
         play.set_practice(practice);
+        play.loop_run = loop_run;
         play.set_movies(movies);
         self.start_play();
         Some(play)
@@ -1490,6 +1526,7 @@ pub(crate) fn pending_chart_for_tests() -> PendingChart {
         lntype: 0,
         ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
         playback_percent: rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT,
+        graded: None,
         movies: Vec::new(),
     }
 }
@@ -1508,6 +1545,7 @@ pub(crate) fn loaded_chart_for_tests(bytes: &[u8], name: &str) -> LoadedChart {
             lntype: 0,
             ln_mode_key: SCORE_LN_MODE_FROM_CHART.to_string(),
             playback_percent: rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT,
+            graded: None,
             movies: Vec::new(),
         },
         bga: None,
@@ -1782,6 +1820,30 @@ mod tests {
 
         second.on_exit(&mut crate::stage::FrameCtx { shared: &mut app.shared, now: std::time::Instant::now(), dt: 0.0 });
         assert_eq!(app.shared.practice_chart.as_ref().expect("practice chart").images.len(), 2);
+    }
+
+    #[test]
+    fn a_looped_slice_is_written_out_to_the_end_of_the_loop() {
+        let settings = std::env::temp_dir().join(format!("rbms-practice-loop-{}.ron", std::process::id()));
+        let mut app = App::new(String::new(), Config::default(), LaunchOptions::default(), settings);
+        let chart = practice_chart();
+        let bars = crate::practice::looping::bar_lines(&chart.model);
+        let once = rbms_chart::count_playable_notes(&chart.model);
+        app.shared.practice_chart = Some(Box::new(chart));
+        let mut panel = crate::practice::PracticePanel::new("practice".to_string(), rbms_model::Mode::BEAT_7K, 60_000, None, 300.0).with_bars(bars);
+        panel.property.looped = true;
+
+        let play = app.shared.start_practice_slice(&mut panel).expect("a looped slice");
+
+        let run = play.loop_run.as_ref().expect("the slice is a loop");
+        let practice = play.practice.as_ref().expect("the slice is a practice");
+        assert_eq!((practice.start_us, practice.end_us), (run.looped.start_us, run.looped.end_us()));
+        assert!(run.looped.passes > 1);
+        assert_eq!(rbms_chart::count_playable_notes(play.session.model()), once * usize::try_from(run.looped.passes).expect("a handful of times"));
+        assert!(
+            app.shared.practice_chart.as_ref().is_some_and(|chart| rbms_chart::count_playable_notes(&chart.model) == once),
+            "the chart itself is left as it is"
+        );
     }
 
     #[test]

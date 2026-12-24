@@ -43,7 +43,7 @@
 | --- | --- |
 | LN MODE, JUDGE RULE, 'RANDOM 을 모두 같은 배치로', SCRATCH AUTO | 방(랜덤 매칭은 LN, BEATORAJA, 각자) |
 | PLAYBACK RATE, JUDGE WIDTH, LN MARGIN, TOTAL | 모두 기본값 |
-| LANE OPTION 의 BATTLE, NO MINE, BPM GUIDE | 이 판에서는 끔 |
+| LANE OPTION 의 BATTLE, NO MINE, BPM GUIDE, GRADE GAUGE | 이 판에서는 끔 |
 | 게이지, HI-SPEED, 레인 커버, 스킨, FLIP, 판정 오프셋, JUDGE ALGORITHM, RANDOM | 각자 |
 
 - 순위는 EX SCORE 만으로 정한다. 같으면 같은 순위고 다음 순위는 건너뛴다. 램프는 순위와 상관없다.

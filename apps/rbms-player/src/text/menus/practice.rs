@@ -4,7 +4,7 @@
 //! the names the reference's practice panel gives its rows, and stay as they are.
 
 rbms_model::translations! {
-    /// Words of the PRACTICE panel: its heading, the row that starts the slice, the keys under the title and the labels of its rows.
+    /// Words of the PRACTICE panel: its heading, the row that starts the slice, the keys under the title and the labels of its rows, and those of the figures over a loop being played.
     pub(crate) enum PracticeText {
         Heading => ("PRACTICE", "연습", "練習"),
         Start => ("START", "시작", "開始"),
@@ -20,6 +20,9 @@ rbms_model::translations! {
         ),
         StartTime => ("START TIME", "시작 시간", "開始時間"),
         EndTime => ("END TIME", "종료 시간", "終了時間"),
+        Loop => ("LOOP", "반복", "ループ"),
+        LoopBars => ("BARS {0} - {1}", "마디 {0} - {1}", "小節 {0} - {1}"),
+        Off => ("OFF"),
         GaugeType => ("GAUGE TYPE", "게이지 종류", "ゲージの種類"),
         GaugeCategory => ("GAUGE CATEGORY", "게이지 분류", "ゲージの分類"),
         GaugeValue => ("GAUGE VALUE", "게이지 값", "ゲージの値"),
@@ -32,6 +35,12 @@ rbms_model::translations! {
             "연습할 차트가 더 이상 불러온 상태가 아닙니다",
             "練習する譜面はもう読み込まれていません",
         ),
+        Pass => ("PASS {0}", "{0}번째", "{0}周目"),
+        Average => ("AVERAGE", "평균", "平均"),
+        Fast => ("{0} MS FAST", "{0} ms 빠름", "{0} ms 早い"),
+        Slow => ("{0} MS SLOW", "{0} ms 느림", "{0} ms 遅い"),
+        Spread => ("SPREAD", "흔들림", "ばらつき"),
+        ScoreAndBreaks => ("EX / BP"),
     }
 }
 

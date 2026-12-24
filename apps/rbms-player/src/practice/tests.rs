@@ -283,6 +283,7 @@ fn a_property_read_from_a_file_is_pulled_back_inside_the_charts_own_bounds() {
         freq: 9_999,
         total: 99_999.0,
         random: "NOT A SHUFFLE".to_string(),
+        looped: false,
     };
     p.sanitise(Mode::BEAT_7K, LONG_CHART_MS);
     assert_eq!(p.start_ms, round_down_to(LONG_CHART_MS - 2_000, 100));
@@ -328,11 +329,12 @@ const NUMBER_ROWS: [PracticeElement; 6] = [
 ];
 
 /// The rows that hold a choice out of a ring.
-const CHOICE_ROWS: [PracticeElement; 3] = [PracticeElement::GaugeType, PracticeElement::GaugeCategory, PracticeElement::Random];
+const CHOICE_ROWS: [PracticeElement; 4] = [PracticeElement::Loop, PracticeElement::GaugeType, PracticeElement::GaugeCategory, PracticeElement::Random];
 
-/// A panel on a long seven-key chart with every number clear of both its ends.
+/// A panel on a long seven-key chart of two-second bars with every number clear of both its ends.
 fn long_panel() -> PracticePanel {
-    let mut panel = PracticePanel::new("md5".to_string(), Mode::BEAT_7K, LONG_CHART_MS, None, 260.0);
+    let bars = (0..=90).map(|bar| bar * 2_000_000).collect();
+    let mut panel = PracticePanel::new("md5".to_string(), Mode::BEAT_7K, LONG_CHART_MS, None, 260.0).with_bars(bars);
     panel.property.start_ms = 20_000;
     panel.property.end_ms = 40_000;
     panel.property.start_gauge = 50;
@@ -350,6 +352,7 @@ fn stored(panel: &PracticePanel, element: PracticeElement) -> f64 {
         PracticeElement::Total => p.total,
         PracticeElement::Freq => f64::from(p.freq),
         PracticeElement::GaugeType => f64::from(p.gauge_type),
+        PracticeElement::Loop => f64::from(u8::from(p.looped)),
         PracticeElement::GaugeCategory | PracticeElement::Random => f64::NAN,
     }
 }
@@ -802,4 +805,35 @@ fn a_book_written_by_an_older_build_keeps_the_fields_it_has() {
     assert_eq!(property.end_ms, 9_000);
     assert_eq!(property.judge_rate, JUDGE_RATE_UNMODIFIED, "a field the older build did not write takes its default");
     assert_eq!(property.gauge_type, DEFAULT_GAUGE_TYPE);
+}
+
+/// LOOP is one of the panel's rows and not one of the chart's: it is off until it is turned on, says
+/// which bars it repeats, and hands the run the bars and every time through them. A chart without
+/// bars to hold it to has no loop to turn on.
+#[test]
+fn the_loop_row_repeats_the_bars_the_two_times_are_nearest_to() {
+    let mut panel = long_panel();
+    panel.property.start_ms = 20_300;
+    panel.property.end_ms = 27_800;
+    assert_eq!(panel.value_text(PracticeElement::Loop), "OFF");
+    assert_eq!(panel.start().looped, None);
+
+    assert!(panel.cycle(PracticeElement::Loop, true));
+    assert_eq!(panel.value_text(PracticeElement::Loop), "BARS 10 - 13");
+    let session = panel.start();
+    let looped = session.looped.expect("the slice is a loop");
+    assert_eq!((session.start_us, looped.length_us), (20_000_000, 8_000_000));
+    assert_eq!(session.end_us, looped.end_us());
+    assert_eq!((panel.property.start_ms, panel.property.end_ms), (20_300, 27_800), "the two times stay as they were set");
+
+    let mut without = long_panel().with_bars(Vec::new());
+    without.property.looped = true;
+    assert_eq!(without.value_text(PracticeElement::Loop), "OFF");
+    assert_eq!(without.start().looped, None);
+}
+
+#[test]
+fn a_settings_file_from_before_the_loop_row_has_it_off() {
+    let read: PracticeProperty = ron::from_str("(start_ms: 1000, end_ms: 9000)").expect("the fields left out take their defaults");
+    assert_eq!((read.start_ms, read.end_ms, read.looped), (1_000, 9_000, false));
 }

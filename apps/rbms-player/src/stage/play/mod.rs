@@ -50,6 +50,7 @@ mod hold_tests;
 #[cfg(test)]
 mod input_time_tests;
 mod key_gate;
+mod loop_panel;
 mod movies;
 mod press_windows;
 mod restart;
@@ -76,6 +77,7 @@ use crate::app_result::{enter_result, run_target};
 use crate::assets::BgaMovieFile;
 use crate::ghost::{GhostPace, RunGhosts};
 use crate::keyconfig::{Shortcut, ShortcutScreen, mode_config_key};
+use crate::practice::looping::LoopRun;
 use crate::skin_host::options::{PlayedOptions, SettingsView};
 use crate::skin_host::play::{LaneSettings, PlayClock, PlayKind, PlayLive, PlayPhase, PlayShown, RunSetup, Scroll, travel_region_ms};
 use crate::skin_host::play_timers::{CHART_PREVIEW, FieldOffsets, PlayingFrame, SceneEvent};
@@ -87,6 +89,7 @@ use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition};
 use crate::target::ResolvedTarget;
 use crate::text::menus::analysis::AnalysisText;
 use crate::timing_calls::TimingCalls;
+use crate::unsaved::UnsavedRun;
 use crate::*;
 use controls::HeldControls;
 use field::FieldChart;
@@ -288,6 +291,11 @@ pub(crate) struct PlayState {
     /// The practice slice this run is, when it is one. The run ends at the slice's end time rather
     /// than at the last note, and an emptied gauge does not stop it ([`PlayState::set_practice`]).
     pub(crate) practice: Option<crate::practice::PracticeSession>,
+    /// The loop the slice is played as, when it is one: what is booked at the head of each time
+    /// through and how each has gone.
+    pub(crate) loop_run: Option<LoopRun>,
+    /// The grade gauge a chart of its own is played on, when it is ([`crate::grade_gauge`]).
+    pub(crate) graded: Option<crate::grade_gauge::GradedRun>,
     /// The clock of a run that is not a practice slice: the chart from its beginning, at the PLAYBACK
     /// RATE the run was started at ([`PlayState::set_playback_rate`]).
     whole_run_clock: crate::practice::PracticeClock,
@@ -389,6 +397,8 @@ impl PlayState {
             target_ghost: None,
             rival_ex: None,
             practice: None,
+            loop_run: None,
+            graded: None,
             whole_run_clock: crate::practice::PracticeClock::normal(),
             scene: None,
             loads: None,
@@ -477,11 +487,17 @@ impl PlayState {
         crate::practice::playback_rate_block_reason(percent).filter(|_| self.practice.is_none()).map(|_| percent)
     }
 
+    /// Why nothing of this run is kept though it is no practice slice: it is played at another rate than
+    /// the chart's own, or on a course's gauge.
+    pub(crate) fn unsaved(&self) -> Option<UnsavedRun> {
+        self.changed_playback_percent().map(UnsavedRun::PlaybackRate).or_else(|| self.graded.map(|_| UnsavedRun::GradeGauge))
+    }
+
     /// Whether nothing of this run is kept: no history row, replay, trace or submission. A practice
-    /// slice keeps nothing, and neither does a run played at another rate than the chart's own (the
-    /// player's decision of 2026-10-29). Only the practice slice also goes without a result screen.
+    /// slice keeps nothing, and neither does a run there is a reason not to keep ([`PlayState::unsaved`]).
+    /// Only the practice slice also goes without a result screen.
     pub(crate) fn keeps_no_record(&self) -> bool {
-        self.practice.is_some() || self.changed_playback_percent().is_some()
+        self.practice.is_some() || self.unsaved().is_some()
     }
 
     fn practice_clock(&self) -> crate::practice::PracticeClock {
@@ -1474,11 +1490,31 @@ impl PlayState {
         let clock = SessionClock { audible_us: song, scheduled_us };
         let anchor = ctx.shared.anchor_us;
         match (manual, ctx.shared.audio.as_mut()) {
-            (false, Some(audio)) => self.session.tick(clock, &mut PlayAudioSink::new(audio, anchor, practice_clock)),
+            (false, Some(audio)) => {
+                let sink = &mut PlayAudioSink::new(audio, anchor, practice_clock);
+                self.book_loop_heads(clock, sink);
+                self.session.tick(clock, sink);
+            }
             _ => self.session.tick(clock, &mut NullSink),
+        }
+        if let Some(run) = self.loop_run.as_mut() {
+            run.follow(self.session.judge().judged(), song);
         }
         self.speed_log.observe(crate::play_trace::speed_now(ctx.shared, self.session.model().init_bpm), whole_ms(song));
         song
+    }
+
+    /// Book the head of every time through a loop that `clock` books as far as. The chart is booked up
+    /// to a head before the head is, so that the head ends all that began before it, and nothing that
+    /// begins with it.
+    fn book_loop_heads(&mut self, clock: SessionClock, sink: &mut PlayAudioSink<'_>) {
+        let Some(run) = self.loop_run.as_mut() else {
+            return;
+        };
+        while let Some(head_us) = run.next_head(clock.scheduled_us) {
+            self.session.tick(SessionClock { scheduled_us: head_us - 1, ..clock }, sink);
+            sink.begin_loop(head_us, run.carried());
+        }
     }
 
     /// Take in whatever the chart's decodes have finished since the last frame.
@@ -1829,6 +1865,7 @@ impl StageHandler for PlayState {
             if self.draw_document(ctx, canvas, document_frame) {
                 self.draw_match(ctx.shared, canvas);
                 self.draw_analysis_over(ctx, canvas, song);
+                self.draw_loop(ctx.shared, canvas, skin_type.and_then(|skin_type| ctx.shared.skins.document(skin_type)));
                 return;
             }
             if self.scene.is_some() && skin_type.is_some_and(|skin_type| ctx.shared.skin_is_loading(skin_type)) {
@@ -1897,6 +1934,7 @@ impl StageHandler for PlayState {
         if self.session.analysis_enabled() {
             self.draw_analysis(canvas, song);
         }
+        self.draw_loop(ctx.shared, canvas, None);
     }
 
     fn debug_lines(&self, ctx: &FrameCtx<'_>) -> Vec<String> {

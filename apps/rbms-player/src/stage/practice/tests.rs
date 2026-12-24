@@ -28,6 +28,9 @@ const CAPTURED_SIZES: [(u32, u32); 2] = [(CW, CH), (1920, 1080)];
 const CHART_MS: i32 = 180_000;
 const CHART_TOTAL: f64 = 260.0;
 
+/// How long a bar of it lasts.
+const BAR_US: i64 = 2_000_000;
+
 /// The rows that hold a number and the rows that hold a choice.
 const NUMBER_ROWS: [PracticeElement; 6] = [
     PracticeElement::StartTime,
@@ -64,7 +67,7 @@ impl Screen {
     }
 
     fn sized(size: (u32, u32)) -> Screen {
-        let mut panel = PracticePanel::new("md5".to_string(), MODE, CHART_MS, None, CHART_TOTAL);
+        let mut panel = PracticePanel::new("md5".to_string(), MODE, CHART_MS, None, CHART_TOTAL).with_bars((0..=90).map(|bar| bar * BAR_US).collect());
         panel.property.start_ms = 20_000;
         panel.property.end_ms = 40_000;
         panel.property.start_gauge = 50;
@@ -864,6 +867,12 @@ fn the_panel_is_drawn_with_its_sliders_and_captured() {
             ))),
             theme().focus
         );
+
+        screen.focus(PracticeElement::Loop);
+        screen.key(KeyCode::ArrowRight);
+        screen.save("practice-looped");
+        assert!(screen.state.panel().property.looped);
+        screen.key(KeyCode::ArrowRight);
 
         let slider = screen.slider_of(PracticeElement::Freq);
         screen.press(along(slider, 0.2), MouseButton::Left);

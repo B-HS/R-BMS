@@ -5,7 +5,7 @@
 //! stays the player's, and what they change of it during the song is kept, as in a course
 //! ([`crate::course_ui::CourseOverrides`]). The settings file never sees the room's values.
 
-use rbms_config::{Config, JudgeOptions, LaneOption, PLAYBACK_RATE_UNCHANGED_PERCENT, PlayOptions};
+use rbms_config::{Config, GradeGauge, JudgeOptions, LaneOption, PLAYBACK_RATE_UNCHANGED_PERCENT, PlayOptions};
 use rbms_judge::gauge::GaugeAutoShift;
 use rbms_match::{JudgeRule, LongNoteRule, RoomRules};
 
@@ -52,6 +52,7 @@ impl OwnSettings {
         play.bpm_guide = false;
         play.total_override = PlayOptions::default().total_override;
         play.playback_percent = PLAYBACK_RATE_UNCHANGED_PERCENT;
+        play.grade_gauge = GradeGauge::Off;
         let judge = &mut config.judge;
         judge.ln_mode = ln_mode(rules.long_notes);
         judge.judge_rule = judge_rule(rules.judge);
@@ -74,6 +75,7 @@ impl OwnSettings {
         play.bpm_guide = own.bpm_guide;
         play.total_override = own.total_override;
         play.playback_percent = own.playback_percent;
+        play.grade_gauge = own.grade_gauge;
         let (own, judge) = (&self.judge, &mut config.judge);
         judge.ln_mode = own.ln_mode;
         judge.judge_rule = own.judge_rule;
@@ -93,6 +95,7 @@ mod tests {
         config.play.autoplay = true;
         config.play.scratch_auto = true;
         config.play.lane_option = LaneOption::Battle;
+        config.play.grade_gauge = GradeGauge::Grade;
         config.play.no_mine = true;
         config.play.bpm_guide = true;
         config.play.total_override = 500.0;
@@ -114,6 +117,7 @@ mod tests {
         let shipped = Config::default();
         assert!(!(config.play.autoplay || config.play.scratch_auto || config.play.no_mine || config.play.bpm_guide));
         assert_eq!((config.play.lane_option, config.play.playback_percent), (LaneOption::Off, PLAYBACK_RATE_UNCHANGED_PERCENT));
+        assert_eq!(config.play.grade_gauge, GradeGauge::Off, "a run on a course gauge is not kept");
         assert_eq!(config.play.total_override, shipped.play.total_override);
         assert_eq!((config.judge.ln_mode, config.judge.judge_rule), (rbms_judge::ln::LnMode::LongNote, rbms_judge::JudgeRule::Beatoraja));
         assert_eq!((config.judge.judge_rate_key, config.judge.judge_rate_scratch), (shipped.judge.judge_rate_key, shipped.judge.judge_rate_scratch));

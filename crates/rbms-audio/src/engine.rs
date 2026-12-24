@@ -563,10 +563,28 @@ impl AudioEngine {
     /// "as soon as the next callback runs", which is what an immediate keysound wants.
     pub fn play_on(&mut self, bus: Bus, id: u32, gain: f32, pan: f32, pitch: f32, at_us: i64) {
         if let Some(sample) = self.bank.get(&id).cloned() {
-            let at_frame = (at_us.max(0) as i128 * self.out_rate as i128 / 1_000_000) as u64;
+            let at_frame = frames_in(at_us, self.out_rate);
             let key = channel_key(id, pitch);
             self.push(Command::Play { sample, gain, pan, pitch, key, at_frame, bus });
         }
+    }
+
+    /// Schedule a sample on `bus` at `at_us`, beginning `from_us` into it: what is heard of a sound
+    /// that was under way when a chart jumped into its middle. Answers nothing for one that is over
+    /// by then, or is not in the bank.
+    pub fn play_from(&mut self, bus: Bus, id: u32, gain: f32, pitch: f32, at_us: i64, from_us: i64) {
+        if let Some(sample) = self.bank.get(&id).cloned() {
+            let from_frame = frames_in(from_us, sample.rate);
+            if from_frame < sample.frames() as u64 {
+                let at_frame = frames_in(at_us, self.out_rate);
+                self.push(Command::PlayFrom { sample, gain, pitch, key: channel_key(id, pitch), at_frame, bus, from_frame });
+            }
+        }
+    }
+
+    /// End every sound of `bus` that has begun by `at_us` there, booked like a play.
+    pub fn end_bus_at(&mut self, bus: Bus, at_us: i64) {
+        self.push(Command::EndBusAt { bus, at_frame: frames_in(at_us, self.out_rate) });
     }
 
     /// Play a sound effect from the bank on `bus`: it starts at the next buffer, centred and
@@ -635,6 +653,11 @@ impl AudioEngine {
     pub fn collect_retired(&mut self) {
         while self.retired.pop().is_ok() {}
     }
+}
+
+/// How many frames of a stream at `rate` go by in `time_us`; none for a time before its start.
+fn frames_in(time_us: i64, rate: u32) -> u64 {
+    (i128::from(time_us.max(0)) * i128::from(rate) / 1_000_000) as u64
 }
 
 /// Queue a command for the audio callback, counting it as dropped instead of blocking when the

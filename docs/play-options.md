@@ -130,6 +130,7 @@ JUDGE OFFSET 은 노트 필드를 그리는 시각에만 더해진다. 원본이
 | 판정 오프셋 | `9` = -1 ms, `0` = +1 ms(5.3절) |
 | 스크래치 역방향 | 스크래치 레인마다 반대 방향 키가 하나 더 있다. 출하 키는 왼쪽 턴테이블 `LCTRL`, 10·14키의 오른쪽 턴테이블 `RCTRL`(5.4절). 선곡에서는 PREVIOUS BAR, 플레이에서는 스크래치의 반대 방향이고 START 와 함께 누르면 가림막을 올린다(5.2절) |
 | 지금 설정된 키 보기 | 선곡에서 `H`. 플레이 조작은 IN PLAY, START·SELECT 조합은 IN PLAY, HELD TOGETHER 묶음에 지금 지정된 키로 나온다. 그 묶음의 첫 줄(`LSHIFT LCTRL  THE TURNTABLE: DOWN / UP`)이 아래 줄들의 TURNTABLE 이 키보드의 어느 두 키이고 각각 가림막을 어느 쪽으로 움직이는지 알려 준다 |
+| 오늘 친 기록 | 선곡에서 `U`(TODAY'S RECORDS, 설정 파일 키 `today`, 키 설정 화면에서 바꿀 수 있고 패드에도 줄 수 있다). [35절](#35-오늘-친-기록today-2026-12-24) |
 | 난이도표 다시 받기 | 선곡에서 `F6`(RELOAD DIFFICULTY TABLES, 설정 파일 키 `reload_tables`, 키 설정 화면에서 바꿀 수 있고 패드에도 줄 수 있다). 등록한 표를 전부 다시 받는다. 검색어를 치는 중에는 듣지 않는다. 표 하나만 받으려면 Tables 화면(`T`)에서 `R`, 전부는 `A`. 저장과 다시 받기의 규칙은 `README.md` 의 Difficulty tables 절 |
 | 배치 지정 | 선곡에서 `Y`(LAYOUT PICK, 설정 파일 키 `layout_pick`, 키 설정 화면의 Browser 그룹에서 바꿀 수 있고 패드에도 줄 수 있다). 커서가 차트 막대일 때만 열린다. 검색어를 치는 중에 누르면 검색을 끝내고 연다. `Y` 는 출하 레인 키·플레이 조작 키·다른 선곡 단축키 어디에도 쓰이지 않는다. 이미 `Y` 를 다른 선곡 단축키에 둔 키 설정 파일에서는 LAYOUT PICK 이 키 없이 남는다. 화면은 10.16절 |
 | 온라인 대전 | 선곡에서 `F10`(ONLINE MATCH, 설정 파일 키 `online_match`, 키 설정 화면의 Browser 그룹에서 바꿀 수 있고 패드에도 줄 수 있다). 방, 공개 방 목록, 랜덤 매칭, 방이 정하는 규칙과 각자 쓰는 옵션은 [온라인 대전 설계](plan/2026-12-24-online-match.md) 2, 3, 7절 |
@@ -282,6 +283,7 @@ START + 턴테이블의 세부
 | CHART | NO MINE, BPM GUIDE, JUDGE AREA | `ON` / `OFF`. LEGACY NOTE 다음이다 | 뒤집기. 뜻은 26절 |
 | CHART | RANDOM, GAUGE, TARGET, TARGET FALLBACK, ESCAPE | 항목 이름. TARGET 은 점수를 이름으로 삼는 목표(LOCAL BEST·IR BEST·RIVAL)일 때 `LOCAL BEST > AAA` 처럼 점수가 없을 때 쓰는 것을 뒤에 붙인다(11절) | 한 항목 |
 | CHART | TARGET RATE | `85%` | 1% / 10%. 범위 1~100%. RATE CUSTOM 목표가 요구하는 몫(11절) |
+| CHART | GRADE GAUGE, CARRY GAUGE | `OFF`·`GRADE`·`EX GRADE`·`EXHARD GRADE`, `ON` / `OFF`. GAUGE 다음이다 | 한 항목, 뒤집기. 뜻은 36절 |
 | CHART | LEGACY NOTE, AUTOPLAY, SCRATCH AUTO, AUTO REPLAY | `ON` / `OFF` | 뒤집기 |
 | CHART | PLAYBACK RATE | `100%`. 목록에서 JUDGE AREA 다음이다 | 1% / 10%. 범위 50~200%. 0 키로 100%. 정보 패널의 설명은 "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다."(`RowDescriptionText::PlaybackRate`, 세 언어). 뜻은 18절 |
 | CHART | SCRATCH AUTO COLOR | 색 견본 사각형과 값. 저장한 색이 있으면 `#RRGGBBAA`, 없으면 `DEFAULT`(출하 `#30E050FF`). SCRATCH AUTO 가 꺼져 있어도 늘 보인다 | SKIN 메뉴의 색 행과 같다: ← → 로 프리셋 16색(알파 유지), Enter 로 16진 `RRGGBB`·`RRGGBBAA`, 0 키로 저장값 지움 |
@@ -446,6 +448,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 | START | 동작 | — | — | — | 없던 행 | — |
 | START TIME | 숫자(시각) | 0:00.0 ~ 마지막 타임라인 2초 전(0.1초로 내림. **차트마다 다름**) | 0.1초 | 1초 | 0.1초 / 2.5초 | 0:00.0 |
 | END TIME | 숫자(시각) | START TIME + 1초(0.1초로 내림. **START TIME 에 따라 다름**) ~ 마지막 타임라인 1초 뒤(**차트마다 다름**) | 0.1초 | 1초 | 0.1초 / 2.5초 | 차트 끝(상한) |
+| LOOP | 고르기(OFF·켬) | 켜면 되풀이할 마디(`BARS 32 - 39`). [34절](#34-구간-반복loop-2026-12-24) | 한 칸 | 한 칸 | 없던 행 | 움직이지 않음 |
 | GAUGE TYPE | 고르기(9종, 돌아감) | ASSIST EASY ~ EXHARD GRADE | 한 칸 | 한 칸 | 그대로 | 움직이지 않음 |
 | GAUGE CATEGORY | 고르기(6종, 돌아감) | 5KEYS 7KEYS PMS KEYBOARD LR2 IIDX | 한 칸 | 한 칸 | 그대로 | 움직이지 않음 |
 | GAUGE VALUE | 숫자 | 1 ~ 고른 게이지의 상한(**GAUGE TYPE 과 GAUGE CATEGORY 에 따라 다름**. 예: 7KEYS NORMAL 100, PMS NORMAL 120) | 1 | 10 | 1 / 10 | 20 |
@@ -454,7 +457,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 | FREQUENCY | 숫자 | 50 ~ 200(재생 속도 %) | 1 | 10 | 5 / 25 | 100 |
 | OPTION-1P | 고르기(돌아감) | OFF ~ ALL-SCRATCH(스크래치 없는 모드는 ALL-SCRATCH 제외) | 한 칸 | 한 칸 | 그대로 | 움직이지 않음 |
 
-- 켬·끔 행은 없다. 원본의 OPTION-2P, OPTION-DP, GRAPHTYPE 행은 이 플레이어에 읽는 곳이 없어 두지 않았다(전과 같다).
+- 켬·끔 행은 LOOP 하나다. 원본의 OPTION-2P, OPTION-DP, GRAPHTYPE 행은 이 플레이어에 읽는 곳이 없어 두지 않았다(전과 같다).
 - 시각은 `분:초.십분의 일초` 로 보인다(`1:05.5`). 원본과 같이 0.1초 격자다(`TIME_ROUND_MS` 100).
 - 값 사이의 제약은 키·끌기·직접 입력 어느 길로 움직여도 같다. END TIME 은 START TIME + 1초 아래로 내려가지 않고 거기서 멈춘다(슬라이더를 더 끌어도, 더 작은 수를 쳐도 그 값). START TIME 을 올려 END TIME 에 닿으면 END TIME 을 1초 간격으로 밀고 올라간다. 범위 밖의 수를 치면 가까운 끝값이 된다.
 - START TIME 이 민 END TIME 이 돌아오는지는 조작에 따라 다르다. **키와 직접 입력**은 원본대로다: 한 번 밀린 END TIME 은 START TIME 을 다시 내려도 밀린 자리에 남는다(원본의 비대칭). **슬라이더를 끄는 동안**에는 남지 않는다: END TIME 은 슬라이더를 잡았을 때의 값과 START TIME + 1초 가운데 큰 쪽이고, START TIME 이 그 아래로 돌아오면 잡았을 때의 값으로 돌아온다. 끌기는 지나가는 자리를 전부 값으로 쓰므로, 포인터가 한 번 지나친 것만으로 맞춰 둔 구간 끝이 사라지지 않게 한 것이다. 버튼을 뗀 자리의 값은 그대로 남고, 다음 끌기는 그 값에서 시작한다(트랙의 END TIME 오른쪽을 눌렀다 떼면 END TIME 은 밀린 채다).
@@ -485,7 +488,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 
 | 항목 | 내용 |
 | --- | --- |
-| 저장 위치 | 설정 파일이 아니라 그 옆의 `practice.ron`(차트 md5 별). 형식은 그대로다(밀리초·정수·`total` 실수). 이전 파일이 그대로 읽힌다 |
+| 저장 위치 | 설정 파일이 아니라 그 옆의 `practice.ron`(차트 md5 별). 형식은 그대로다(밀리초·정수·`total` 실수). 이전 파일이 그대로 읽힌다. LOOP 가 `looped` 로 더해졌고, 없는 파일은 꺼진 것으로 읽는다 |
 | 언제 쓰나 | 패널을 떠날 때 한 번(구간을 시작할 때와 Esc 로 나갈 때). 끌기나 입력 한 번마다 쓰지 않는다. 패널에 떠 있는 값은 그 방문의 상태다 |
 | 플레이에 반영 | 구간을 시작하는 순간의 값으로 구간을 자른다(`PracticePanel::start` → `PracticeSession`: 구간 시작·끝, 게이지와 시작량, 판정 폭, 재생 속도, TOTAL, 배치). 돌고 있는 구간에는 반영되지 않고 다음 시작부터다. 반영 경로는 전과 같다 |
 | 기록 | 연습은 기록·IR 전송을 하지 않는다(전과 같다) |
@@ -1532,3 +1535,69 @@ PLAY 메뉴의 JUDGE 묶음. PGREAT 안에서도 정한 ms 이상 어긋나면 F
 - 코스 결과와 스킨 없는 내장 결과 화면에는 두 번째 장이 없다.
 
 구현 위치: `apps/rbms-player/src/stage/result/charts.rs`(셈), `crates/rbms-render/src/skin_render/graphs/pace.rs`·`timing_dots.rs`(그림), 기본 스킨 `lua/result/run_graphs.lua`.
+
+## 34. 구간 반복(LOOP, 2026-12-24)
+
+연습 패널의 LOOP 를 켜면 START TIME 과 END TIME 사이를 멈추지 않고 되풀이한다. 두 시각은 가장 가까운 마디의 처음으로 맞춰지고, 행에 그 마디가 적힌다. 화면으로 돌아오지 않고 끝에서 처음으로 이어진다. 그만두려면 Esc 를 누른다. 결정은 [ADR](./acknowledge/2026-12-24-adr-practice-loop.md).
+
+![구간을 되풀이하는 화면](./assets/2026-12-24-practice-loop/loop.png)
+
+| 표시 | 읽는 법 |
+| --- | --- |
+| 마디와 번째, 막대 | 되풀이하는 마디, 몇 번째인지, 이번 번의 어디쯤인지 |
+| 평균 | 이번 번에 친 노트가 평균 몇 ms 빨랐거나 느렸는지 |
+| 흔들림 | 평균에서 흩어진 정도(표준편차). 작을수록 고르게 쳤다 |
+| EX / BP | 이번 번의 EX 비율과 놓치거나 BAD 가 난 수 |
+| 아래 칸 여섯 | 끝난 번들. 가운데 선이 노트의 시각, 세로 막대가 평균, 띠가 흔들림이다. 왼쪽이 빠른 쪽이다 |
+
+- 키음은 누른 대로 끝까지 울린다. 배경음은 끝에서 끊기고, 처음에 이미 울리던 배경음은 차트에서 와 있던 자리부터 이어 울린다. 돌아가는 순간은 소리 장치의 시각에 미리 예약하므로 화면의 프레임과 상관없다.
+- 배치는 시작할 때 한 번 정해지고 되풀이하는 동안 같다.
+- 30분이 지나거나 줄 60,000개가 되면 끝난다. 어느 쪽이든 하던 번의 끝까지 친다.
+- 노트마다의 게이지 변화가 한 번만 칠 때와 같도록 TOTAL 을 번 수만큼 곱한다.
+- 연습이므로 기록, 리플레이, 순위 전송이 없다. 평균과 흔들림도 저장하지 않는다.
+- 표시는 스킨이 아니라 앱이 그린다. 어느 스킨에서나 레인이 비워 둔 가장 넓은 자리의 위에 선다.
+- 배경 동영상은 번마다 첫 장면부터 다시 시작한다. 그림으로 된 배경은 그 자리의 그림이 나온다.
+
+구현 위치: `apps/rbms-player/src/practice/looping.rs`(마디, 이어 쓴 차트, 셈), `apps/rbms-player/src/stage/play/loop_panel.rs`(표시), `apps/rbms-player/src/play_sink.rs`(`begin_loop`), `crates/rbms-audio/src/mixer.rs`(`PlayFrom`, `EndBusAt`).
+
+## 35. 오늘 친 기록(TODAY, 2026-12-24)
+
+선곡에서 `U` 를 누르면 오늘 친 것을 한 화면에 모아 보인다. 친 판, 친 노트, 플레이 시간, 클리어한 판, 오른 램프, 오른 점수다. 아래 두 목록에 램프와 점수가 오른 차트가 마지막에 친 것부터 나온다. 결정은 [ADR](./acknowledge/2026-12-24-adr-today.md).
+
+![오늘 친 기록](./assets/2026-12-24-today/today.png)
+
+| 키 | 동작 |
+| --- | --- |
+| ← → | 기록이 있는 앞뒤의 날로 간다. 오늘 다음은 없다 |
+| ↑ ↓ | 두 목록을 함께 넘긴다 |
+| Esc, Enter | 선곡으로 돌아간다 |
+
+- 하루는 이 컴퓨터의 시간대로 자정부터 다음 자정까지다.
+- 오른 것은 그날이 시작될 때의 자기 최고와 견준다. 다른 프로그램에서 가져온 기록이 그 전의 것이면 그것도 자기 최고로 친다. 낮에 여러 번 올렸어도 한 줄이다.
+- 처음 친 차트는 클리어했으면 오른 램프에, 점수가 있으면 오른 점수에 `첫 기록` 으로 나온다. 처음 쳐서 실패한 것은 램프에 넣지 않는다.
+- 친 노트는 BAD 까지다. 놓친 노트는 세지 않는다.
+- 연습, 오토플레이, 리플레이 보기, PLAYBACK RATE 를 바꾼 판은 기록이 없으므로 여기에도 없다.
+- 다른 컴퓨터에서 친 기록도 기록 동기화로 받아 왔으면 친 날에 들어간다.
+
+구현 위치: `crates/rbms-store/src/scoredb/day.rs`(셈), `apps/rbms-player/src/local_day.rs`(하루의 끝), `apps/rbms-player/src/stage/today.rs`(화면).
+
+## 36. 단위 게이지로 한 곡(GRADE GAUGE, CARRY GAUGE, 2026-12-24)
+
+PLAY 메뉴 > CHART 의 GRADE GAUGE 를 켜면 한 곡을 GAUGE 대신 코스가 쓰는 게이지로 친다. CARRY GAUGE 까지 켜면 다음 곡이 앞 곡에서 남은 게이지로 시작한다. 결정은 [ADR](./acknowledge/2026-12-24-adr-grade-gauge.md).
+
+![PLAY 메뉴의 두 행](./assets/2026-12-24-grade-gauge/rows.png)
+
+![단위 게이지로 친 결과](./assets/2026-12-24-grade-gauge/result.png)
+
+| 행 | 값 | 뜻 |
+| --- | --- | --- |
+| GRADE GAUGE | OFF, GRADE, EX GRADE, EXHARD GRADE | 어느 코스 게이지로 칠지. 표는 설정의 COURSE GAUGE 가 고른 것(LR2, BEATORAJA, IIDX)이다. IIDX 표에는 EXHARD 가 없어 EX GRADE 로 친다 |
+| CARRY GAUGE | OFF, ON | 다음 곡을 남은 게이지로 시작할지 |
+
+- **기록하지 않는다.** 판 기록, 리플레이, 램프, 최고 점수, 순위 전송이 모두 없다. PLAYBACK RATE 를 바꾼 판과 같다. 결과 화면은 보이고, 저장하지 않았다고 적는다.
+- 코스 게이지는 100% 에서 시작해 조금씩 차고 0% 가 되면 끝난다. 클리어하면 결과 화면에 램프 이름이 나오지만 그 램프는 저장되지 않는다.
+- 이어받기는 앱을 켜 둔 동안만이다. 실패하면 다음 곡은 100% 에서 시작한다. 같은 곡을 다시 치면 그 곡을 처음 시작했던 값에서 다시 시작한다.
+- 코스, 연습, 리플레이 보기는 이 행을 읽지 않는다.
+- GAUGE AUTO SHIFT 는 코스에서와 같이 코스 게이지 안에서만 옮긴다.
+
+구현 위치: `apps/rbms-player/src/grade_gauge.rs`(시작값과 이어받기), `apps/rbms-player/src/unsaved.rs`(남기지 않는 까닭), `apps/rbms-player/src/app_play.rs`(`grade_gauge_of`), `crates/rbms-config/src/options.rs`(`GradeGauge`).

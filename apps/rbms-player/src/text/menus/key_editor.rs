@@ -196,6 +196,7 @@ rbms_model::translations! {
         PlayMenu => ("PLAY MENU", "플레이 메뉴", "プレーメニュー"),
         KeyConfig => ("KEY CONFIG", "키 설정", "キー設定"),
         Folders => ("MUSIC FOLDERS", "곡 폴더", "曲フォルダ"),
+        Today => ("TODAY'S RECORDS", "오늘 친 기록", "今日の記録"),
         Tables => ("DIFFICULTY TABLES", "난이도표", "難易度表"),
         ModeFilter => ("MODE FILTER", "모드 필터", "モードフィルター"),
         SortOrder => ("SORT ORDER", "정렬 순서", "並び順"),

@@ -794,6 +794,8 @@ pub enum Shortcut {
     KeyConfig,
     Folders,
     Tables,
+    /// What today's play came to.
+    Today,
     RefMode,
     RefSort,
     RefLnMode,
@@ -819,7 +821,7 @@ pub enum Shortcut {
 
 impl Shortcut {
     /// Every shortcut, group by group, in the order the key editor and the key guide list them.
-    pub const ALL: [Shortcut; 36] = [
+    pub const ALL: [Shortcut; 37] = [
         Shortcut::Search,
         Shortcut::Filter,
         Shortcut::Sort,
@@ -838,6 +840,7 @@ impl Shortcut {
         Shortcut::KeyConfig,
         Shortcut::Folders,
         Shortcut::Tables,
+        Shortcut::Today,
         Shortcut::RefMode,
         Shortcut::RefSort,
         Shortcut::RefLnMode,
@@ -872,7 +875,9 @@ impl Shortcut {
             | Shortcut::OnlineMatch
             | Shortcut::OptionsPin
             | Shortcut::OptionsHold => ShortcutGroup::Browser,
-            Shortcut::Settings | Shortcut::SkinMenu | Shortcut::PlayMenu | Shortcut::KeyConfig | Shortcut::Folders | Shortcut::Tables => ShortcutGroup::Screens,
+            Shortcut::Settings | Shortcut::SkinMenu | Shortcut::PlayMenu | Shortcut::KeyConfig | Shortcut::Folders | Shortcut::Tables | Shortcut::Today => {
+                ShortcutGroup::Screens
+            }
             Shortcut::RefMode
             | Shortcut::RefSort
             | Shortcut::RefLnMode
@@ -919,6 +924,7 @@ impl Shortcut {
             Shortcut::KeyConfig | Shortcut::RefKeyConfig => ShortcutLabelText::KeyConfig,
             Shortcut::Folders => ShortcutLabelText::Folders,
             Shortcut::Tables => ShortcutLabelText::Tables,
+            Shortcut::Today => ShortcutLabelText::Today,
             Shortcut::RefMode => ShortcutLabelText::ModeFilter,
             Shortcut::RefSort => ShortcutLabelText::SortOrder,
             Shortcut::RefLnMode => ShortcutLabelText::LongNoteMode,
@@ -961,6 +967,7 @@ impl Shortcut {
             Shortcut::KeyConfig => "key_config",
             Shortcut::Folders => "folders",
             Shortcut::Tables => "tables",
+            Shortcut::Today => "today",
             Shortcut::RefMode => "number_mode",
             Shortcut::RefSort => "number_sort",
             Shortcut::RefLnMode => "number_ln_mode",
@@ -987,8 +994,8 @@ impl Shortcut {
     /// any of them could be changed. The reload ships on a function key the browser read nothing
     /// from, next to the one the key editor is on. The key that plays a watched replay's layout
     /// ships on one no shipped layout plays a lane on and no control or other key of a replay under
-    /// analysis is read from. The key to LAYOUT PICK ships on a letter no shipped layout plays a lane
-    /// on and nothing else of the browser is read from. The key that captures a result's layout does
+    /// analysis is read from. The keys to LAYOUT PICK and to the day's records ship on
+    /// letters no shipped layout plays a lane on and nothing else of the browser is read from. The key that captures a result's layout does
     /// too: a result screen reads every lane key as a key of the reference's table, and the fifth
     /// key, which ships on C, runs the chart again on a new arrangement. The key that turns a result's
     /// graphs is on another such letter.
@@ -1012,6 +1019,7 @@ impl Shortcut {
             Shortcut::KeyConfig => KeyCode::F5,
             Shortcut::Folders => KeyCode::KeyO,
             Shortcut::Tables => KeyCode::KeyT,
+            Shortcut::Today => KeyCode::KeyU,
             Shortcut::RefMode => KeyCode::Digit1,
             Shortcut::RefSort => KeyCode::Digit2,
             Shortcut::RefLnMode => KeyCode::Digit3,

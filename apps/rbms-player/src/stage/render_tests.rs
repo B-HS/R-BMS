@@ -21,7 +21,7 @@ use rbms_store::SCORE_LN_MODE_FROM_CHART;
 use crate::settings_view::visible_rows;
 use crate::stage::{
     Canvas, FoldersState, FrameCtx, HeadlessCanvas, KeyConfigState, LoadingState, PlayMenuState, PlayState, ResultState, SelectState, SettingsState,
-    SkinMenuState, Stage, TablesState,
+    SkinMenuState, Stage, TablesState, TodayState,
 };
 use crate::stage::{KeyInput, StageId, Transition};
 use crate::{App, CH, CW, Color, Config, KeyCode, LaunchOptions};
@@ -118,6 +118,9 @@ pub(super) fn render_on(app: &mut App, stage: Stage, canvas: &mut Canvas<'_>) {
     app.stage.draw(&mut ctx, canvas);
 }
 
+/// The moment the screen that sums up a day is opened at, so its date is the same however late it is.
+const TODAY_AT: i64 = 1_798_000_000;
+
 /// Every screen, freshly constructed, in the order they appear in [`Stage`].
 pub(super) fn every_stage() -> Vec<(&'static str, Stage)> {
     vec![
@@ -128,6 +131,7 @@ pub(super) fn every_stage() -> Vec<(&'static str, Stage)> {
         ("KeyConfig", Stage::KeyConfig(KeyConfigState::new())),
         ("Tables", Stage::Tables(TablesState::new())),
         ("Folders", Stage::Folders(FoldersState::new())),
+        ("Today", Stage::Today(TodayState::at(&app().shared, TODAY_AT))),
         ("Loading", Stage::Loading(LoadingState::song(0))),
         ("Play", Stage::Play(Box::new(play_state()))),
         ("Result", Stage::Result(result_state())),
