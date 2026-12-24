@@ -15,6 +15,7 @@ mod contract_tests;
 #[cfg(test)]
 mod mock_http;
 
+pub use dto::MatchTicket;
 pub use dto::{
     AuthRequest, AuthResponse, ChartId, ChartRankingQuery, ChartReplayQuery, ClearLamp, CourseGaugeType, CourseStagePlay, CourseSubmission, DEFAULT_PAGE,
     DEFAULT_PAGE_LIMIT, DUPLICATE_SUBMISSION_MESSAGE, FALLBACK_GAUGE_VALUE, GaugeType, JudgeBreakdown, MAX_PLAYER_SCORES_LIMIT, MAX_RANKING_LIMIT,
@@ -135,6 +136,11 @@ pub trait ScoreServer: Send + Sync {
     /// One folder of the signed-in player's with its charts. `folder_id` goes into the path as it
     /// is, so it has to be one [`is_path_safe_folder_id`] allows.
     fn user_folder(&self, _player: &PlayerId, _folder_id: &str) -> Result<UserFolder, IrError> {
+        Err(IrError::Unsupported)
+    }
+    /// A ticket into the ONLINE MATCH server for the signed-in player. A site with no match server
+    /// answers 503, and one from before there was any 404.
+    fn match_ticket(&self) -> Result<MatchTicket, IrError> {
         Err(IrError::Unsupported)
     }
 }

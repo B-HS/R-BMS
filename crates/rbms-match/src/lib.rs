@@ -25,7 +25,7 @@ pub use clock::ServerClock;
 pub use code::RoomCode;
 pub use message::{
     ChartHold, ChartRef, ClientMessage, EndReason, ErrorCode, FinalScore, LiveScore, LiveState, LoadOrder, NoticeCode, PlayerView, ResultRow, RoomPhase,
-    RoomSummary, RoomView, ServerMessage, StandingRow,
+    RoomSummary, RoomView, ServerMessage, StandingRow, is_md5,
 };
 pub use rules::{JudgeRule, KeyCount, LongNoteRule, RoomKind, RoomRules};
 pub use ticket::{TICKET_LIFETIME_S, TICKET_VERSION, TicketClaims};
@@ -39,7 +39,8 @@ pub const MAX_PLAYERS: u8 = 8;
 /// The fewest players a room can be made for, and the fewest a song starts with.
 pub const MIN_PLAYERS: u8 = 2;
 
-/// The longest message either side takes, in bytes. A client that sends more is disconnected.
+/// The longest message the server takes, in bytes. A client that sends more is disconnected. What the
+/// server says can be longer: a full list of rooms is.
 pub const MAX_MESSAGE_BYTES: usize = 16 * 1024;
 
 /// How often a player sends their score while a song plays, in milliseconds, and how often the

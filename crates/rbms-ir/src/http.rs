@@ -297,6 +297,10 @@ impl ScoreServer for HttpScoreServer {
         }
         self.get_bounded(&format!("/players/{}/folders/{folder_id}", player.id))
     }
+
+    fn match_ticket(&self) -> Result<MatchTicket, IrError> {
+        self.post("/match/ticket", &serde_json::json!({}))
+    }
 }
 
 #[cfg(test)]
@@ -640,6 +644,16 @@ mod tests {
         let req = server.next_request();
         assert!(req.starts_with("DELETE /auth/token/current HTTP/1.1"), "got {req}");
         assert!(req.to_lowercase().contains("authorization: bearer tok-123"), "the token to revoke is the bearer: {req}");
+    }
+
+    #[test]
+    fn a_match_ticket_is_asked_for_with_the_token_and_read() {
+        let server = TestServer::spawn(vec![ok(r#"{"ticket":"claims.signature","url":"wss://match.test/ws"}"#)]);
+        let ticket = server.client_with_token("tok-123").match_ticket().expect("the ticket");
+        let req = server.next_request();
+        assert!(req.starts_with("POST /match/ticket HTTP/1.1"), "got {req}");
+        assert!(req.to_lowercase().contains("authorization: bearer tok-123"), "got {req}");
+        assert_eq!(ticket, MatchTicket { ticket: "claims.signature".into(), url: "wss://match.test/ws".into() });
     }
 
     #[test]
