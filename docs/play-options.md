@@ -1289,6 +1289,10 @@ SETTINGS > DISPLAY 의 창 행 아래 두 행이다(사용자 요청 "추가 세
 | VSYNC | OFF(기본) / ON | `display.vsync` | ON 이면 프레임을 모니터 주사에 맞춰 한 주기씩 보인다. 화면이 찢어지지 않는 대신 키를 누른 결과가 최대 두 주기 늦게 보인다. 판정 시각은 둘이 같다. 바꾸면 다음 이미지부터 적용된다 |
 | FPS DISPLAY | OFF(기본) / TOP LEFT / TOP RIGHT / BOTTOM LEFT / BOTTOM RIGHT | `display.fps_display` | 최근 0.5초 동안 그린 프레임 수를 초당 값으로 고른 모서리에 보인다. 모든 화면에 뜬다. DEBUG MODE 와 따로 켠다 |
 
+![SETTINGS > DISPLAY 의 창 행, 전과 후](./assets/2026-12-24/display-settings.png)
+
+![오른쪽 위에 FPS 를 켠 플레이 화면](./assets/2026-12-24/fps-display.png)
+
 노트 필드가 그려지는 위치는 이 설정과 상관없이 프레임이 속한 주사 시각의 곡 위치다(`apps/rbms-player/src/display_clock.rs`). 한 주사에 한 장씩 보이는 창 모드와 VSYNC ON 에서 노트가 주사마다 같은 거리를 움직인다. 전체 화면에서 한 주사에 여러 장을 그릴 때는 그리는 순간의 위치를 쓴다. 판정은 두 경우 모두 키가 들어온 순간의 곡 시각이다.
 
 macOS 에서는 창이 열려 있는 동안 정밀 타이머를 요청한다(`precise_timing.rs`). Game Mode 가 켜지지 않는 창 모드에서도 프레임 간격을 재는 잠이 제때 깬다.
