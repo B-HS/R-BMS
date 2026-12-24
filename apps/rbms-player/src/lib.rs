@@ -65,6 +65,7 @@ mod course_ir;
 mod course_ui;
 mod dialog;
 mod discord_presence;
+mod display_clock;
 mod download;
 mod favorites;
 mod format;
@@ -95,6 +96,7 @@ mod play_sink;
 mod play_trace;
 mod pointer;
 mod practice;
+mod precise_timing;
 mod record_sync;
 mod save_worker;
 mod scene_clock;
@@ -710,6 +712,9 @@ struct App {
     /// What the GPU backend wakes the event loop with when the image the next frame is drawn into
     /// has come. Set by [`run`] before the loop starts; `None` in a test, which has no loop.
     frame_waker: Option<EventLoopProxy<FrameReady>>,
+    /// Held from the window's opening until the app ends, so the frames of a window are spaced as
+    /// exactly as those of a full screen.
+    precise_timing: Option<precise_timing::PreciseTiming>,
 }
 
 /// The event the event loop is woken with from the presenter's thread: the image the next frame is
@@ -986,6 +991,12 @@ struct AppShared {
     frame_log: frame_log::FrameLog,
     /// The frame rate and the longest frame of the last half second, behind `fps`.
     frame_meter: frame_log::FrameMeter,
+    /// Follows the display's refresh, for where the note field of a frame is drawn
+    /// ([`display_clock`]).
+    display_clock: display_clock::DisplayClock,
+    /// The instant the note field of the frame in progress is drawn at; `None` draws it at the
+    /// instant the drawing gets to it.
+    field_at: Option<Instant>,
     scores: ScoreBook,
     scores_path: PathBuf,
     /// The durable store the book above is a read-through cache of. `None` when the database could
@@ -1153,6 +1164,7 @@ impl App {
             startup_error: None,
             window: None,
             frame_waker: None,
+            precise_timing: None,
             shared: AppShared {
                 chart_path,
                 config,
@@ -1263,6 +1275,8 @@ impl App {
                 soak_failed: false,
                 frame_log: frame_log::FrameLog::from_env(),
                 frame_meter: frame_log::FrameMeter::begun(Instant::now()),
+                display_clock: display_clock::DisplayClock::default(),
+                field_at: None,
                 scores,
                 scores_path,
                 scoredb,
@@ -1417,6 +1431,8 @@ impl App {
         self.shared.last_frame = now;
         self.shared.frame_meter.count(now, interval);
         self.shared.fps = self.shared.frame_meter.rate();
+        let waited = self.shared.gpu.as_ref().and_then(Gpu::arrival).map_or(Duration::ZERO, |arrival| arrival.waited);
+        self.shared.field_at = Some(self.shared.display_clock.drawn_at(now, waited));
         self.shared.frame_count = self.shared.frame_count.wrapping_add(1);
         self.shared.soak.record_frame(dt);
         self.shared.language.follow(self.shared.config.display.language);
@@ -1562,6 +1578,14 @@ impl App {
         }
     }
 
+    /// Have the note field follow the refresh of the monitor the window is on
+    /// ([`display_clock::DisplayClock`]). Asked again whenever the window may have come to another
+    /// one or that one to another mode: it moved, changed its size or scale, or took the focus.
+    fn follow_monitor(&mut self) {
+        let rate = self.window.as_ref().and_then(AppWindow::refresh_rate_millihertz);
+        self.shared.display_clock.follow_monitor(rate);
+    }
+
     /// Record why the app cannot start and ask the event loop to wind down. [`run`] turns this into
     /// a message and a failing exit code, so a machine that cannot open a window or find a usable
     /// graphics adapter is told so rather than shown a panic.
@@ -1597,6 +1621,8 @@ impl ApplicationHandler<FrameReady> for App {
             Err(e) => return self.fail_startup(event_loop, e.to_string()),
         }
         self.window = Some(AppWindow::new(window.clone(), &self.shared.config.display));
+        self.precise_timing = Some(precise_timing::PreciseTiming::begin());
+        self.follow_monitor();
         self.shared.ensure_audio();
         self.shared.begin_skin_scene();
         if self.launch_chart {
@@ -1646,7 +1672,9 @@ impl ApplicationHandler<FrameReady> for App {
                 if let Some(gpu) = self.shared.gpu.as_mut() {
                     gpu.resize(size.width, size.height);
                 }
+                self.follow_monitor();
             }
+            WindowEvent::Moved(_) | WindowEvent::ScaleFactorChanged { .. } | WindowEvent::Focused(true) => self.follow_monitor(),
             WindowEvent::CursorMoved { position, .. } => {
                 if let Some(gpu) = self.shared.gpu.as_ref() {
                     self.shared.cursor = gpu.position_in_space(position.x as f32, position.y as f32, stage::canvas::UI_SIZE);
