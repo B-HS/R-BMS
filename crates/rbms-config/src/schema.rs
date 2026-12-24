@@ -4,6 +4,7 @@ use rbms_judge::algorithm::JudgeAlgorithm;
 use rbms_judge::gauge::{GaugeAutoShift, clamp_bottom_shiftable};
 use rbms_judge::gauge_tables::{CourseGaugeMode, GaugeSetId};
 use rbms_judge::ln::LnMode;
+use rbms_judge::rule::JudgeRule;
 use rbms_skin::dst::{OffsetSource, SkinColor, SkinOffset};
 use rbms_skin::loader::SkinUserConfig;
 use serde::{Deserialize, Serialize};
@@ -685,6 +686,9 @@ pub struct JudgeOptions {
     pub judge_rate_scratch: [i32; JUDGE_WIDTH_TIER_COUNT],
     /// LN MARGIN as a percentage of the mode's own long-note release window.
     pub longnote_margin_rate: i32,
+    /// Whose windows and habits a run is judged by: the reference's own or LR2's.
+    #[serde(with = "judge_rule_token")]
+    pub judge_rule: JudgeRule,
     #[serde(with = "judge_algorithm_token")]
     pub judge_algorithm: JudgeAlgorithm,
     #[serde(with = "ln_mode_token")]
@@ -720,6 +724,7 @@ impl Default for JudgeOptions {
             judge_rate_key: UNMODIFIED_JUDGE_RATES,
             judge_rate_scratch: UNMODIFIED_JUDGE_RATES,
             longnote_margin_rate: LN_MARGIN_DEFAULT_PERCENT,
+            judge_rule: JudgeRule::default(),
             judge_algorithm: JudgeAlgorithm::default(),
             ln_mode: LnMode::default(),
             gauge_set: None,
@@ -1023,6 +1028,21 @@ mod note_option_token {
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<NoteOption, D::Error> {
         let label = String::deserialize(deserializer)?;
         Ok(NoteOption::from_str(&label))
+    }
+}
+
+/// Stores the judge rule as the token the JUDGE RULE row shows.
+mod judge_rule_token {
+    use rbms_judge::rule::JudgeRule;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &JudgeRule, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(crate::judge::judge_rule_token(*value))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<JudgeRule, D::Error> {
+        let token = String::deserialize(deserializer)?;
+        Ok(crate::judge::judge_rule_from_token(&token))
     }
 }
 

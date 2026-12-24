@@ -103,6 +103,7 @@ export const SUBMISSION_FLAGS = [
     'ASSIST',
     'JUDGE_WIDTH',
     'TOTAL_OVERRIDE',
+    'JUDGE_RULE',
     'UNKNOWN_BUILD',
     'GUEST',
     'REPLAY_MISMATCH',

@@ -417,7 +417,7 @@ struct Rejudge<'a> {
     replay: &'a Replay,
     log: &'a PlayLog,
     sub: &'a ScoreSubmission,
-    ln_mode_key: &'static str,
+    ln_mode_key: String,
     custom_judge: bool,
 }
 
@@ -435,7 +435,7 @@ impl Rejudge<'_> {
             sha256: &self.log.sha256,
             title: &self.log.title,
             mode: session.model().mode,
-            ln_mode: self.ln_mode_key,
+            ln_mode: &self.ln_mode_key,
             lamp: assisted_lamp(summary.clear_lamp, assist),
             summary,
             gauge: record.finished_gauge,
@@ -541,10 +541,7 @@ fn judged_again(
     cancelled: &dyn Fn() -> bool,
 ) -> Result<(PlaySession, PlayRecord), Refusal> {
     let setup = crate::judge_setup::replay_judge_setup(&replay.judge);
-    let ln_mode_key = match rbms_chart::contains_undefined_long_note(&chart.model) {
-        true => rbms_config::ln_mode_token(setup.ln_mode),
-        false => rbms_store::SCORE_LN_MODE_FROM_CHART,
-    };
+    let ln_mode_key = crate::judge_setup::run_record_key(&setup, rbms_chart::contains_undefined_long_note(&chart.model));
     let lntype = run_lntype(chart.lnmode, setup.ln_mode);
     if lntype != sub.options.lntype {
         return Err(Refusal::Never(format!("it was judged again as long-note type {lntype}, and its submission says {}", sub.options.lntype)));

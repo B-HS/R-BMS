@@ -73,6 +73,7 @@ fn course_submission_round_trips_preserving_chart_order_and_count() {
     let charts =
         vec![ChartId { md5: "a".into(), sha256: "1".into() }, ChartId { md5: "b".into(), sha256: "2".into() }, ChartId { md5: "c".into(), sha256: "3".into() }];
     let cs = CourseSubmission {
+        rule: String::new(),
         api_version: crate::API_VERSION,
         course_hash: "course-xyz".into(),
         player: PlayerId { id: "p".into() },
@@ -107,6 +108,7 @@ fn course_submission_round_trips_preserving_chart_order_and_count() {
 #[test]
 fn course_submission_empty_charts_round_trips() {
     let cs = CourseSubmission {
+        rule: String::new(),
         api_version: crate::API_VERSION,
         course_hash: "h".into(),
         player: PlayerId { id: "p".into() },
@@ -288,7 +290,7 @@ fn score_record_judge_decodes_from_partial_object() {
 
 #[test]
 fn score_flag_wire_names_mirror_the_server() {
-    let expected = ["AUTOPLAY", "SCRATCH_AUTO", "ASSIST", "JUDGE_WIDTH", "TOTAL_OVERRIDE", "UNKNOWN_BUILD", "GUEST"];
+    let expected = ["AUTOPLAY", "SCRATCH_AUTO", "ASSIST", "JUDGE_WIDTH", "TOTAL_OVERRIDE", "JUDGE_RULE", "UNKNOWN_BUILD", "GUEST"];
     let actual: Vec<&str> = ScoreFlag::ALL.iter().map(|flag| flag.as_wire()).collect();
     assert_eq!(actual, expected, "the wire strings are the server's SCORE_FLAG values");
 }
@@ -384,6 +386,7 @@ fn submit_response_round_trips_the_superset_fields() {
 #[test]
 fn course_submission_carries_the_full_server_shape() {
     let cs = CourseSubmission {
+        rule: String::new(),
         api_version: crate::API_VERSION,
         course_hash: "course-1".into(),
         player: PlayerId { id: "p".into() },
@@ -431,6 +434,7 @@ fn course_submission_without_the_superset_fields_defaults_them() {
 
 fn course_for_assist(scratch_auto: bool, assist: Vec<String>) -> CourseSubmission {
     CourseSubmission {
+        rule: String::new(),
         api_version: crate::API_VERSION,
         course_hash: "h".into(),
         player: PlayerId { id: "p".into() },
@@ -569,6 +573,7 @@ fn clamping_leaves_an_in_range_submission_untouched() {
 #[test]
 fn clamping_a_course_submission_applies_the_same_two_bounds() {
     let mut cs = CourseSubmission {
+        rule: String::new(),
         api_version: crate::API_VERSION,
         course_hash: "h".into(),
         player: PlayerId { id: "p".into() },

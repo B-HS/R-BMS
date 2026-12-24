@@ -104,6 +104,7 @@ mod tests {
 
     fn course_submission() -> CourseSubmission {
         CourseSubmission {
+            rule: String::new(),
             api_version: crate::API_VERSION,
             course_hash: "h".into(),
             player: player(),

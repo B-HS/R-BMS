@@ -817,7 +817,7 @@ pub(crate) fn run_windows(session: &PlaySession) -> JudgeWindowSet {
     let model = session.model();
     let setup = session.judge_setup();
     let judgerank = session.judge_window_rule().judgerank_for(model.meta.rank, model.meta.defexrank);
-    JudgeWindowSet::for_mode(&model.mode, judgerank, setup.judge_rate_key, setup.judge_rate_scratch)
+    setup.rule.window_set(&model.mode, judgerank, setup.judge_rate_key, setup.judge_rate_scratch)
 }
 
 /// The windows the run's key notes were judged in, in whole milliseconds, late bound then early

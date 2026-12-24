@@ -11,8 +11,12 @@ use rbms_judge::algorithm::JudgeAlgorithm;
 use rbms_judge::gauge::GaugeAutoShift;
 use rbms_judge::gauge_tables::{CourseGaugeMode, GaugeSetId};
 use rbms_judge::ln::LnMode;
+use rbms_judge::rule::JudgeRule;
 
 use crate::settings::AUTO_VALUE;
+
+/// Names the JUDGE RULE row shows, one per entry of [`JudgeRule::ALL`].
+pub const JUDGE_RULE_LABELS: &[&str] = &["BEATORAJA", "LR2"];
 
 /// Names the JUDGE ALGORITHM row shows, one per entry of [`JudgeAlgorithm::ALL`].
 pub const JUDGE_ALGORITHM_LABELS: &[&str] = &["COMBO", "DURATION", "LOWEST", "SCORE"];
@@ -315,6 +319,20 @@ pub fn target_from_token(token: &str) -> ScoreTarget {
 pub fn target_fallback_from_token(token: &str) -> ScoreTarget {
     let target = target_from_token(token);
     if target.is_always_known() { target } else { ScoreTarget::default() }
+}
+
+/// Settings-file token for a judge rule, which is also the name its row shows and the one a score is
+/// submitted under.
+pub fn judge_rule_token(rule: JudgeRule) -> &'static str {
+    match rule {
+        JudgeRule::Beatoraja => JUDGE_RULE_LABELS[0],
+        JudgeRule::Lr2 => JUDGE_RULE_LABELS[1],
+    }
+}
+
+/// The judge rule a stored token names, or the reference's own for one it does not know.
+pub fn judge_rule_from_token(token: &str) -> JudgeRule {
+    JudgeRule::ALL.into_iter().find(|rule| judge_rule_token(*rule).eq_ignore_ascii_case(token)).unwrap_or_default()
 }
 
 /// Settings-file token for a judge algorithm. The reference implementation's own constant name, so

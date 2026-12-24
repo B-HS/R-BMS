@@ -29,6 +29,10 @@ pub const REPLAY_JUDGE_WIDTH_TIER_COUNT: usize = 3;
 /// before the widths were written down was played at.
 pub const REPLAY_UNMODIFIED_RATE_PERCENT: i32 = 100;
 
+/// Judge rule a replay recorded before there was a choice of one was played under: the reference's,
+/// which was the only one.
+pub const REPLAY_LEGACY_RULE: &str = "BEATORAJA";
+
 /// Judge algorithm a replay recorded before the algorithm was written down was played under: the
 /// only one this engine had.
 pub const REPLAY_LEGACY_ALGORITHM: &str = "Duration";
@@ -91,6 +95,9 @@ impl ReplayOffsetStep {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ReplayJudge {
+    /// Whose judgement the run was judged by, as the settings name it. A replay written before there
+    /// was a choice reads as the reference's own, which was the only one.
+    pub rule: String,
     /// The reference implementation's `JudgeAlgorithm` constant name.
     pub algorithm: String,
     /// `[PGREAT, GREAT, GOOD]` JUDGE WIDTH percentages for key lanes.
@@ -134,6 +141,7 @@ pub const REPLAY_CHART_TOTAL: f64 = 0.0;
 impl Default for ReplayJudge {
     fn default() -> Self {
         ReplayJudge {
+            rule: REPLAY_LEGACY_RULE.to_string(),
             algorithm: REPLAY_LEGACY_ALGORITHM.to_string(),
             judge_rate_key: [REPLAY_UNMODIFIED_RATE_PERCENT; REPLAY_JUDGE_WIDTH_TIER_COUNT],
             judge_rate_scratch: [REPLAY_UNMODIFIED_RATE_PERCENT; REPLAY_JUDGE_WIDTH_TIER_COUNT],

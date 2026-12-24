@@ -64,6 +64,7 @@ pub(super) fn submission() -> ScoreSubmission {
 
 pub(super) fn course_submission() -> CourseSubmission {
     CourseSubmission {
+        rule: String::new(),
         api_version: API_VERSION,
         course_hash: "course-1".into(),
         player: player(),

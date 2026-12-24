@@ -15,6 +15,7 @@ import {
     playerIdSchema,
     randomOptionSchema,
 } from '@server/dto/common'
+import { RULE_LENGTH } from '@server/dto/score'
 
 export const COURSE_HASH_MAX_LENGTH = 128
 export const COURSE_NAME_MAX_LENGTH = 255
@@ -73,6 +74,7 @@ export const courseSubmissionSchema = z.object({
     played_at: z.number().int().min(0),
     scratch_auto: z.boolean().default(false),
     assist: z.array(jsonTextSchema.max(COURSE_ASSIST_TAG_MAX_LENGTH)).max(COURSE_ASSIST_TAGS_MAX).default([]),
+    rule: columnTextSchema(RULE_LENGTH).default(''),
     client_build_sha256: buildHashSchema,
     client_platform: columnTextSchema(CLIENT_PLATFORM_LENGTH).nullish().default(null),
     gauge: gaugeTypeSchema.nullish().default(null),

@@ -3,11 +3,12 @@
 
 use rbms_config::{
     Config, JUDGE_RATE_DEFAULT_PERCENT, LN_MARGIN_DEFAULT_PERCENT, algorithm_from_token, gauge_auto_shift_from_token, gauge_from_name, gauge_set_from_token,
-    ln_mode_from_token,
+    judge_rule_from_token, judge_rule_token, ln_mode_from_token, ln_mode_token,
 };
 use rbms_judge::ln::LnMode;
+use rbms_judge::rule::JudgeRule;
 use rbms_play::JudgeSetup;
-use rbms_store::{Replay, ReplayJudge};
+use rbms_store::{Replay, ReplayJudge, SCORE_LN_MODE_FROM_CHART};
 
 /// Whether a run judged by `setup` was judged more leniently than the chart asks, which the
 /// reference implementation treats as a custom judge: the run neither scores nor submits
@@ -24,6 +25,7 @@ pub(crate) fn is_custom_judge(setup: &JudgeSetup) -> bool {
 /// The JUDGE settings the configured rows describe, ready to hand to a session.
 pub(crate) fn judge_setup_of(config: &Config) -> JudgeSetup {
     JudgeSetup {
+        rule: config.judge.judge_rule,
         judge_rate_key: config.judge.judge_rate_key,
         judge_rate_scratch: config.judge.judge_rate_scratch,
         longnote_margin_rate: config.judge.longnote_margin_rate,
@@ -44,6 +46,7 @@ pub(crate) fn judge_setup_of(config: &Config) -> JudgeSetup {
 /// the damage every judgement costs.
 pub(crate) fn replay_judge_setup(judge: &ReplayJudge) -> JudgeSetup {
     JudgeSetup {
+        rule: judge_rule_from_token(&judge.rule),
         judge_rate_key: judge.judge_rate_key,
         judge_rate_scratch: judge.judge_rate_scratch,
         longnote_margin_rate: judge.longnote_margin_rate,
@@ -64,6 +67,27 @@ pub(crate) fn run_judge_setup(config: &Config, replay: Option<&Replay>) -> Judge
     }
 }
 
+/// The key a run judged by `setup` is stored and compared under ([`rbms_store::record_key`]).
+/// `ln_mode_decides` says whether the chart leaves its long notes to the LN MODE.
+pub(crate) fn run_record_key(setup: &JudgeSetup, ln_mode_decides: bool) -> String {
+    let ln_mode = if ln_mode_decides { ln_mode_token(setup.ln_mode) } else { SCORE_LN_MODE_FROM_CHART };
+    rbms_store::record_key(setup.rule == JudgeRule::Lr2, ln_mode)
+}
+
+/// The rule a score judged by `rule` is submitted under. The reference's own is left unsaid, as it
+/// was before there was a choice.
+pub(crate) fn submitted_rule(rule: JudgeRule) -> String {
+    match rule {
+        JudgeRule::Beatoraja => String::new(),
+        JudgeRule::Lr2 => judge_rule_token(rule).to_string(),
+    }
+}
+
+/// The rule the runs kept under `key` were judged by.
+pub(crate) fn rule_of_record_key(key: &str) -> JudgeRule {
+    if rbms_store::is_lr2_record_key(key) { JudgeRule::Lr2 } else { JudgeRule::Beatoraja }
+}
+
 /// The IR `lntype` a run reports: the chart's own `#LNMODE` when it states one (1 LN, 2 CN, 3 HCN
 /// on the header scale), and the LN MODE the run was actually judged under when it does not. The
 /// reference records the setting for the same reason (`BMSPlayer.java:893`).
@@ -79,7 +103,7 @@ pub(crate) fn run_lntype(chart_lnmode: i32, ln_mode: LnMode) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rbms_config::{UNMODIFIED_JUDGE_RATES, algorithm_token, gauge_auto_shift_token, gauge_set_token, gauge_token, ln_mode_token};
+    use rbms_config::{UNMODIFIED_JUDGE_RATES, algorithm_token, gauge_auto_shift_token, gauge_set_token, gauge_token};
     use rbms_judge::GaugeKind;
     use rbms_judge::algorithm::JudgeAlgorithm;
     use rbms_judge::gauge::GaugeAutoShift;
@@ -87,6 +111,7 @@ mod tests {
 
     fn custom_setup() -> JudgeSetup {
         JudgeSetup {
+            rule: JudgeRule::Lr2,
             judge_rate_key: [140, 120, 90],
             judge_rate_scratch: [80, 150, 100],
             longnote_margin_rate: 150,
@@ -100,6 +125,7 @@ mod tests {
 
     fn recorded(setup: &JudgeSetup) -> ReplayJudge {
         ReplayJudge {
+            rule: judge_rule_token(setup.rule).to_string(),
             algorithm: algorithm_token(setup.algorithm).to_string(),
             judge_rate_key: setup.judge_rate_key,
             judge_rate_scratch: setup.judge_rate_scratch,
@@ -136,6 +162,7 @@ mod tests {
     fn every_judge_row_reaches_the_session_verbatim() {
         let mut config = Config::default();
         let rows = custom_setup();
+        config.judge.judge_rule = rows.rule;
         config.judge.judge_rate_key = rows.judge_rate_key;
         config.judge.judge_rate_scratch = rows.judge_rate_scratch;
         config.judge.longnote_margin_rate = rows.longnote_margin_rate;
@@ -163,6 +190,18 @@ mod tests {
         assert_eq!(old.gauge_set, None, "the table the chart's own mode selects");
         assert_eq!(old.gauge_auto_shift, GaugeAutoShift::None);
         assert_eq!(old.judge_rate_key, UNMODIFIED_JUDGE_RATES);
+    }
+
+    /// A run is kept apart from the runs of the other rule and of other long notes, its key says which
+    /// rule that was, and only LR2's is named to a server.
+    #[test]
+    fn a_runs_key_and_its_submission_name_lr2s_rule_and_leave_the_references_unsaid() {
+        let lr2 = JudgeSetup { rule: JudgeRule::Lr2, ln_mode: LnMode::ChargeNote, ..JudgeSetup::default() };
+        let reference = JudgeSetup { rule: JudgeRule::Beatoraja, ..lr2 };
+        let keys = [(lr2, true), (lr2, false), (reference, true), (reference, false)].map(|(setup, decides)| run_record_key(&setup, decides));
+        assert_eq!(keys, ["LR2/CN", "LR2/CHART", "CN", SCORE_LN_MODE_FROM_CHART]);
+        assert_eq!(keys.each_ref().map(|key| rbms_store::ln_mode_of_record_key(key)), ["CN", "CHART", "CN", "CHART"]);
+        assert_eq!(keys.each_ref().map(|key| submitted_rule(rule_of_record_key(key))), ["LR2", "LR2", "", ""]);
     }
 
     #[test]

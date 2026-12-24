@@ -439,6 +439,7 @@ mod tests {
         (SettingId::KeyConfig, "KEY CONFIG", ">"),
         (SettingId::KeyDebounce, "KEY DEBOUNCE", "16 MS"),
         (SettingId::PadDebounce, "PAD DEBOUNCE", "16 MS"),
+        (SettingId::JudgeRule, "JUDGE RULE", "BEATORAJA"),
         (SettingId::JudgeAlgorithm, "JUDGE ALGORITHM", "COMBO"),
         (SettingId::JudgeWidthKeyPGreat, "JUDGE WIDTH KEY PG", "100%"),
         (SettingId::JudgeWidthKeyGreat, "JUDGE WIDTH KEY GR", "100%"),

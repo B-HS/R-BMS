@@ -668,10 +668,7 @@ impl AppShared {
         let mut model = decoded.model;
         let ln_mode_decides_flavour = rbms_chart::contains_undefined_long_note(&model);
         let lntype = run_lntype(decoded.lnmode, judge_setup.ln_mode);
-        let ln_mode_key = match ln_mode_decides_flavour {
-            true => ln_mode_token(judge_setup.ln_mode).to_string(),
-            false => SCORE_LN_MODE_FROM_CHART.to_string(),
-        };
+        let ln_mode_key = crate::judge_setup::run_record_key(&judge_setup, ln_mode_decides_flavour);
         self.warn_of_a_borrowed_layout_the_ln_mode_decides(ln_mode_decides_flavour, ln_mode_token(judge_setup.ln_mode));
         let ghost_sources = (!self.practice_requested).then(|| crate::ghost::ghost_sources(self, &decoded.md5, &ln_mode_key)).filter(GhostSources::any);
         let ghost_model = ghost_sources.as_ref().map(|_| model.clone());

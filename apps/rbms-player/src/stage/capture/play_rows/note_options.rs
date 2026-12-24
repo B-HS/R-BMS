@@ -7,6 +7,7 @@
 //! scenes for a person to look at, only where [`CAPTURE_DIR_ENV`] names a folder.
 
 use rbms_config::LaneOption;
+use rbms_judge::JudgeRule;
 
 use super::*;
 use crate::chart_options::ChartOptions;
@@ -25,19 +26,22 @@ struct Shown {
     lane_option: LaneOption,
     bpm_guide: bool,
     judge_area: bool,
+    rule: JudgeRule,
 }
 
-const PLAIN: Shown = Shown { lane_option: LaneOption::Off, bpm_guide: false, judge_area: false };
+const PLAIN: Shown = Shown { lane_option: LaneOption::Off, bpm_guide: false, judge_area: false, rule: JudgeRule::Beatoraja };
 const GUIDE: Shown = Shown { bpm_guide: true, ..PLAIN };
 const AREA: Shown = Shown { judge_area: true, ..PLAIN };
+const LR2_AREA: Shown = Shown { rule: JudgeRule::Lr2, ..AREA };
 const FLIP: Shown = Shown { lane_option: LaneOption::Flip, ..PLAIN };
 const BATTLE: Shown = Shown { lane_option: LaneOption::Battle, ..PLAIN };
 
 /// The scenes kept for a person to look at, each by the name it is saved under.
-const SHOTS: [(&str, &RowMode, Shown); 7] = [
+const SHOTS: [(&str, &RowMode, Shown); 8] = [
     ("seven-plain", &SEVEN, PLAIN),
     ("seven-guide", &SEVEN, GUIDE),
     ("seven-area", &SEVEN, AREA),
+    ("seven-area-lr2", &SEVEN, LR2_AREA),
     ("seven-both", &SEVEN, Shown { judge_area: true, ..GUIDE }),
     ("seven-battle", &SEVEN, BATTLE),
     ("fourteen-plain", &FOURTEEN, PLAIN),
@@ -62,7 +66,9 @@ fn played(tag: &str, mode: &RowMode, shown: Shown, size: Option<(u32, u32)>) -> 
     let asked = ChartOptions { lane_option: shown.lane_option, no_mine: false, bpm_guide: shown.bpm_guide };
     let came_out = asked.put_on(&mut model);
     let chart = settings_of(&format!("{tag}-chart")).with_file_name(&name);
-    let mut entered = enter_play_scene(&default_pack(), tag, &chart, model, PlayEnding::StillPlaying)?;
+    let judge = rbms_play::JudgeSetup { rule: shown.rule, ..rbms_play::JudgeSetup::default() };
+    let start = RunStart { judge: Some(judge), ..RunStart::default() };
+    let mut entered = enter_play_scene_started(&default_pack(), tag, &chart, model, PlayEnding::StillPlaying, 0, &start)?;
     let play = &mut entered.app.shared.config.play;
     (play.lane_option, play.bpm_guide, play.judge_area) = (shown.lane_option, shown.bpm_guide, shown.judge_area);
     entered.app.shared.run_options = came_out;
@@ -97,7 +103,9 @@ fn the_default_pack_draws_the_bpm_guide_and_the_judge_area_in_every_key_mode() {
         };
         let plain = frame("plain", PLAIN);
         assert!(frame("guide", GUIDE) != plain, "{}: the BPM guide drew nothing over the lanes", mode.name);
-        assert!(frame("area", AREA) != plain, "{}: the judge area drew nothing over the lanes", mode.name);
+        let area = frame("area", AREA);
+        assert!(area != plain, "{}: the judge area drew nothing over the lanes", mode.name);
+        assert!(frame("lr2", LR2_AREA) != area, "{}: the judge area is not of the rule the run is judged by", mode.name);
     }
 }
 

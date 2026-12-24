@@ -15,6 +15,28 @@ use crate::error::StoreError;
 /// is the only case where the setting changes the note count and therefore the EX denominator.
 pub const SCORE_LN_MODE_FROM_CHART: &str = "CHART";
 
+/// What the key of a record judged by LR2's rule begins with, before its long-note key. The widths
+/// of the two rules are too far apart for one EX score to be measured by the other's, so a run is
+/// compared only with the runs judged by its own rule. A key without it is of the reference's rule,
+/// which every record written before there was a choice is.
+const LR2_RECORD_KEY_PREFIX: &str = "LR2/";
+
+/// The key a run is stored and compared under ([`ScoreRecord::ln_mode`]): its long-note key, and
+/// whether it was judged by LR2's rule.
+pub fn record_key(lr2_judge: bool, ln_mode: &str) -> String {
+    if lr2_judge { format!("{LR2_RECORD_KEY_PREFIX}{ln_mode}") } else { ln_mode.to_string() }
+}
+
+/// Whether the runs kept under `key` were judged by LR2's rule.
+pub fn is_lr2_record_key(key: &str) -> bool {
+    key.starts_with(LR2_RECORD_KEY_PREFIX)
+}
+
+/// The long-note key inside `key`: an LN MODE, or [`SCORE_LN_MODE_FROM_CHART`].
+pub fn ln_mode_of_record_key(key: &str) -> &str {
+    key.strip_prefix(LR2_RECORD_KEY_PREFIX).unwrap_or(key)
+}
+
 /// Version of the judging rules a record was produced under. Bumped whenever a rule change makes
 /// older records not directly comparable; records written before the field existed default to 0.
 ///
@@ -195,7 +217,8 @@ pub struct ScoreRecord {
     #[serde(default)]
     pub rule_version: u32,
     /// The long-note flavour this run has to be compared within: the LN MODE it was played under
-    /// when the chart left its long notes unstated, and [`SCORE_LN_MODE_FROM_CHART`] otherwise.
+    /// when the chart left its long notes unstated, and [`SCORE_LN_MODE_FROM_CHART`] otherwise, with
+    /// the judge rule in front where that is LR2's ([`record_key`]).
     /// Charge notes are judged at both ends, so a run forced to CN has twice the notes and twice the
     /// EX ceiling of the same chart played as plain long notes.
     #[serde(default = "chart_ln_mode_key")]

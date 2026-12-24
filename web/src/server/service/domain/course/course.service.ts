@@ -8,6 +8,7 @@ import {
     buildTrustFlags,
     isBuildBlockingRank,
     isScratchAutoPlay,
+    judgeRuleFlags,
     rankBlockingFlags,
     SCORE_FLAG,
     submissionMessage,
@@ -300,7 +301,7 @@ export const createCourseService = (deps: CourseServiceDeps) => ({
         const exScore = input.ex_score > 0 ? input.ex_score : deriveExScore(input.judge)
         const minbp = input.minbp > 0 ? input.minbp : deriveMinbp(input.judge)
         const clear = clearLampToId(input.clear)
-        const flags = [...assistFlags(input), ...buildTrustFlags(params.buildTrust)]
+        const flags = [...assistFlags(input), ...judgeRuleFlags(input.rule), ...buildTrustFlags(params.buildTrust)]
         const isBuildBlocking = isBuildBlockingRank(params.buildTrust, params.requireTrustedBuild)
         const ranked = rankBlockingFlags(flags).length === 0 && !isBuildBlocking
         const rankedWithoutAssist = rankBlockingFlags(flags.filter((flag) => flag !== SCORE_FLAG.ASSIST)).length === 0 && !isBuildBlocking

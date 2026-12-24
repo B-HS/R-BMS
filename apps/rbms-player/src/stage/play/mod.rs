@@ -1160,7 +1160,7 @@ impl PlayState {
             return;
         }
         let arrangement = self.practice.as_ref().map_or(shared.config.play.random, |practice| practice.option);
-        let ln_mode_decides = self.ln_mode_key != rbms_store::SCORE_LN_MODE_FROM_CHART;
+        let ln_mode_decides = rbms_store::ln_mode_of_record_key(&self.ln_mode_key) != rbms_store::SCORE_LN_MODE_FROM_CHART;
         self.setup = Some(run_setup::run_setup(shared, &self.session, arrangement, ln_mode_decides));
     }
 

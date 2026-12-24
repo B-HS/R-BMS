@@ -135,7 +135,7 @@ fn stage_result(session: &PlaySession) -> StageResult {
         empty_poor: summary.empty_poor,
         fast: summary.fast,
         slow: summary.slow,
-        combo_breaks: crate::combo_breaks(&session.model().mode, summary.counts),
+        combo_breaks: crate::combo_breaks(session.judge().rule(), &session.model().mode, summary.counts),
         max_combo: summary.max_combo,
         combo_at_end: session.standing_combo(),
         gauge_value: summary.gauge_value,

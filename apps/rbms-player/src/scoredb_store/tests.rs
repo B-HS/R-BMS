@@ -163,6 +163,7 @@ fn every_gauge_a_run_finishes_on_is_stored_under_its_own_id() {
 /// The kept course a SCRATCH AUTO stage of `md5` ended at `played_at_ms`, as its submission body.
 fn kept_course_body(md5: &str, played_at_ms: i64) -> String {
     let course = rbms_ir::CourseSubmission {
+        rule: String::new(),
         api_version: rbms_ir::API_VERSION,
         course_hash: "course".into(),
         player: rbms_ir::PlayerId { id: String::new() },
