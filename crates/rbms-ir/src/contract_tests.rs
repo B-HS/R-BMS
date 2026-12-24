@@ -3,7 +3,7 @@ use crate::error::{ERROR_DETAIL_MAX_CHARS, STATUS_CONFLICT};
 use crate::mock_http::{TestServer, created, no_content, ok, response};
 use crate::{API_VERSION, IrError, ScoreServer};
 
-mod fixtures;
+pub(crate) mod fixtures;
 mod folders;
 use fixtures::{assisted_course_submission, chart, course_submission, player, scratch_auto_course_submission, submission};
 

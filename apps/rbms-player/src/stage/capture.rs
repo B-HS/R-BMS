@@ -77,6 +77,7 @@
 //! The browser's search is walked state by state in [`search`]: a word being typed, what it found
 //! left on show, and a word typed into the pack's own search text.
 
+mod bokutachi;
 mod by_hand;
 mod gate;
 mod imported;
@@ -114,7 +115,10 @@ use crate::stage::canvas::UI_SIZE;
 use crate::stage::render_tests::{FRAME_DT, app, play_state, render};
 use crate::stage::scene_life::SceneTimes;
 use crate::stage::select::tests::record;
-use crate::stage::{Canvas, CourseResultState, DecideState, FrameCtx, HeadlessCanvas, KeyConfigState, KeyInput, PlayState, SelectState, Stage, Transition};
+use crate::stage::{
+    Canvas, CourseResultState, DecideState, FrameCtx, HeadlessCanvas, KeyConfigState, KeyInput, PlayState, SelectState, SettingsState, Stage, StageHandler,
+    Transition,
+};
 use crate::{App, Config, LaunchOptions, SortMode};
 
 /// Environment variable naming the folder captures are saved in. Nothing is saved without it.
@@ -2861,4 +2865,20 @@ fn the_movies_of_a_skin_pack_named_by_the_environment_are_captured_as_they_play(
     }
 
     assert_eq!(files_under(&pack), before, "capturing the pack's movies changed its folder");
+}
+
+/// The settings screen with the cursor on the row of `id`, as `name`.
+fn capture_setting(app: &mut App, id: rbms_config::SettingId, name: &str) {
+    let tab = rbms_config::descriptor(id).tab;
+    let above = rbms_config::tab_rows(tab, &app.shared.config).into_iter().take_while(|row| *row != id).count();
+    let mut settings = SettingsState::on_tab(tab);
+    let mut pixels = HeadlessCanvas::new(UI_SIZE.0, UI_SIZE.1);
+    let mut ctx = FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: FRAME_DT };
+    settings.on_enter(&mut ctx);
+    settings.draw(&mut ctx, &mut Canvas::Headless(&mut pixels));
+    for _ in 0..above {
+        settings.handle_key(&mut ctx, key_down(KeyCode::ArrowDown));
+    }
+    settings.draw(&mut ctx, &mut Canvas::Headless(&mut pixels));
+    save(name, CAPTURE_EXTENSION, UI_SIZE, pixels.rgba());
 }

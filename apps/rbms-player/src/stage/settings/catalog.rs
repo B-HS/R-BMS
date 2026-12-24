@@ -91,6 +91,7 @@ const NETWORK_SECTIONS: &[Section] = &[
         heading: "SCORES",
         rows: &[SettingId::SyncRecords, SettingId::AutoUploadReplay, SettingId::AutoUploadTrace, SettingId::Rivals, SettingId::IrProfiles],
     },
+    Section { heading: "BOKUTACHI", rows: &[SettingId::SendToBokutachi, SettingId::BokutachiKey] },
     Section { heading: "DISCORD", rows: &[SettingId::DiscordStatus] },
 ];
 
@@ -206,6 +207,8 @@ pub(crate) fn description(id: SettingId) -> String {
         SettingId::AutoUploadTrace => RowDescriptionText::AutoUploadTrace,
         SettingId::Rivals => RowDescriptionText::Rivals,
         SettingId::IrProfiles => RowDescriptionText::IrProfiles,
+        SettingId::SendToBokutachi => RowDescriptionText::SendToBokutachi,
+        SettingId::BokutachiKey => RowDescriptionText::BokutachiKey,
         SettingId::DiscordStatus => RowDescriptionText::DiscordStatus,
         SettingId::MasterVolume => RowDescriptionText::MasterVolume,
         SettingId::KeyVolume => RowDescriptionText::KeyVolume,
@@ -329,7 +332,11 @@ mod tests {
             for section in sections(tab) {
                 let _korean = InstalledLanguage::new(Language::Korean);
                 let heading = section_heading(section.heading);
-                assert!(!heading.is_empty() && (heading != section.heading || heading == "DISCORD"), "{tab:?}: {} has no Korean heading", section.heading);
+                assert!(
+                    !heading.is_empty() && (heading != section.heading || ["DISCORD", "BOKUTACHI"].contains(&heading)),
+                    "{tab:?}: {} has no Korean heading",
+                    section.heading
+                );
             }
         }
         let _japanese = InstalledLanguage::new(Language::Japanese);

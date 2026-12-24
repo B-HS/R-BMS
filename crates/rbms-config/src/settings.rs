@@ -111,6 +111,8 @@ pub const EMAIL_MAX_LEN: usize = 254;
 
 /// Longest password the row is meant to hold.
 pub const PASSWORD_MAX_LEN: usize = 128;
+/// Longest API key the BOKUTACHI API KEY row takes; the ones Tachi makes are forty characters.
+pub const BOKUTACHI_KEY_MAX_LEN: usize = 128;
 
 /// Said beside a row that only the built-in screens read, while a skin draws one of the screens it
 /// is for.
@@ -266,6 +268,10 @@ pub enum SettingId {
     AutoUploadTrace,
     Rivals,
     IrProfiles,
+    /// Sends the runs Bokutachi ranks there as well.
+    SendToBokutachi,
+    /// The API key the player made there.
+    BokutachiKey,
     MasterVolume,
     KeyVolume,
     BgmVolume,
@@ -291,7 +297,7 @@ pub enum SettingId {
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 109;
+pub const SETTING_COUNT: usize = 111;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -385,6 +391,8 @@ impl SettingId {
         SettingId::AutoUploadTrace,
         SettingId::Rivals,
         SettingId::IrProfiles,
+        SettingId::SendToBokutachi,
+        SettingId::BokutachiKey,
         SettingId::MasterVolume,
         SettingId::KeyVolume,
         SettingId::BgmVolume,
@@ -918,6 +926,14 @@ pub const SETTINGS: &[SettingDescriptor] = &[
     row(SettingId::AutoUploadTrace, SettingTab::Network, "AUTO UPLOAD TRACE", SettingKind::Toggle, "Send each run's note-by-note record after its score"),
     row(SettingId::Rivals, SettingTab::Network, "RIVALS", SettingKind::Action, "Players shown next to you on the ranking"),
     row(SettingId::IrProfiles, SettingTab::Network, "IR PROFILES", SettingKind::Action, "Extra score servers this play is also sent to"),
+    row(SettingId::SendToBokutachi, SettingTab::Network, "SEND TO BOKUTACHI", SettingKind::Toggle, "Also send the runs Bokutachi ranks there"),
+    host_row(
+        SettingId::BokutachiKey,
+        SettingTab::Network,
+        "BOKUTACHI API KEY",
+        SettingKind::Text { max_len: BOKUTACHI_KEY_MAX_LEN, secret: true },
+        "Key made on Bokutachi that may submit scores",
+    ),
     row(SettingId::DiscordStatus, SettingTab::Network, "DISCORD STATUS", SettingKind::Toggle, "Show what you play on your Discord profile"),
     row(
         SettingId::MasterVolume,
@@ -1237,6 +1253,8 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::SyncSettings => on_off(config.network.sync_settings),
         SettingId::AutoUploadReplay => on_off(config.network.auto_upload_replay),
         SettingId::AutoUploadTrace => on_off(config.network.auto_upload_trace),
+        SettingId::SendToBokutachi => on_off(config.network.bokutachi_send),
+        SettingId::BokutachiKey => UNSET_VALUE.to_string(),
         SettingId::DiscordStatus => on_off(config.network.discord_status),
         SettingId::Rivals => config.network.rivals.len().to_string(),
         SettingId::IrProfiles => config.network.ir_profiles.len().to_string(),
@@ -1482,6 +1500,7 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
         SettingId::SyncSettings => toggle(&mut config.network.sync_settings),
         SettingId::AutoUploadReplay => toggle(&mut config.network.auto_upload_replay),
         SettingId::AutoUploadTrace => toggle(&mut config.network.auto_upload_trace),
+        SettingId::SendToBokutachi => toggle(&mut config.network.bokutachi_send),
         SettingId::DiscordStatus => toggle(&mut config.network.discord_status),
         SettingId::GuideSe => toggle(&mut config.audio.guide_se),
         SettingId::OutputLatency => toggle(&mut config.audio.compensate_output_latency),
@@ -1542,6 +1561,7 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
         | SettingId::SyncRecords
         | SettingId::Rivals
         | SettingId::IrProfiles
+        | SettingId::BokutachiKey
         | SettingId::SoundFolder
         | SettingId::DownloadFolder
         | SettingId::ImportScores
@@ -2070,7 +2090,18 @@ mod tests {
     #[test]
     fn the_rows_the_program_owns_are_the_ones_it_reads_outside_the_document() {
         let owned: Vec<SettingId> = SettingId::ALL.into_iter().filter(|&id| descriptor(id).host_value).collect();
-        assert_eq!(owned, vec![SettingId::PadDebounce, SettingId::Skin, SettingId::SkinPack, SettingId::SkinInfo, SettingId::Account, SettingId::Password]);
+        assert_eq!(
+            owned,
+            vec![
+                SettingId::PadDebounce,
+                SettingId::Skin,
+                SettingId::SkinPack,
+                SettingId::SkinInfo,
+                SettingId::Account,
+                SettingId::Password,
+                SettingId::BokutachiKey
+            ]
+        );
     }
 
     #[test]
@@ -2112,6 +2143,7 @@ mod tests {
                 SettingId::SyncRecords,
                 SettingId::Rivals,
                 SettingId::IrProfiles,
+                SettingId::BokutachiKey,
                 SettingId::AudioDevice,
                 SettingId::SoundFolder,
                 SettingId::DownloadFolder,
@@ -2509,6 +2541,8 @@ mod tests {
                 SettingId::AutoUploadTrace,
                 SettingId::Rivals,
                 SettingId::IrProfiles,
+                SettingId::SendToBokutachi,
+                SettingId::BokutachiKey,
                 SettingId::DiscordStatus,
             ]
         );

@@ -1460,3 +1460,32 @@ SETTINGS 의 SELECT 탭 `LR2 AND BEATORAJA` 묶음. 다른 프로그램에 쌓�
 - 코스(단위) 점수는 가져오지 않는다.
 
 구현 위치: `crates/rbms-store/src/scoredb/{foreign,imported}.rs`(읽기, 보관과 합치기), `apps/rbms-player/src/score_import.rs`(설정 행이 시작하는 작업).
+
+## 31. Bokutachi 로 전송(2026-12-24)
+
+SETTINGS 의 NETWORK 탭 `BOKUTACHI` 묶음. 플레이를 다른 BMS 랭킹인 [Bokutachi](https://boku.tachi.ac) 에도 보낸다. 자기 스코어 서버와는 따로 켜고 끄며, 처음에는 꺼져 있다. 결정은 [ADR](./acknowledge/2026-12-24-adr-bokutachi.md).
+
+![NETWORK 탭의 BOKUTACHI 묶음](./assets/2026-12-24-bokutachi/settings.png)
+
+준비는 한 번만 한다.
+
+1. Bokutachi 에 가입한다.
+2. 내 프로필의 Integrations, API Keys 에서 `submit_score` 권한이 있는 키를 만든다.
+3. `BOKUTACHI API KEY` 에 붙여 넣고 `SEND TO BOKUTACHI` 를 켠다.
+
+보내는 판은 Bokutachi 가 순위에 넣는 판뿐이다.
+
+| 키 모드 | JUDGE RULE | GAUGE SET |
+| --- | --- | --- |
+| 7키, 14키 | LR2 | LR2 |
+| 9키 | BEATORAJA | AUTO |
+| 그 밖 | 보내지 않는다 | |
+
+- 어시스트, 넓힌 판정, 직접 정한 TOTAL, 차지 노트로 친 판, `#RANDOM` 차트도 보내지 않는다. 왜 안 갔는지는 이유마다 한 번씩 알린다.
+- 실패한 판과 중간에 그만둔 판도 FAILED 로 보낸다. 코스의 스테이지는 램프 없이 점수만 보낸다(원본과 같다).
+- 보낼 판은 설정 폴더의 `bokutachi-waiting.json` 에 먼저 적고, 답을 받으면 지운다. 오프라인이거나 키가 틀렸으면 남아 있다가 다음 판, 다음 실행, 키를 입력했을 때 다시 보낸다.
+- Bokutachi 에 아직 없는 차트의 점수는 그쪽이 맡아 두었다가 차트가 생기면 넣는다.
+- 키는 이 컴퓨터의 설정 파일에만 있다. 화면에 보이지 않고, 설정 동기화로 올라가지 않으며, 정해진 주소 밖으로 보내지 않는다.
+- 켜기 전에 친 판과 LR2·beatoraja 에서 가져온 점수는 보내지 않는다. 순위를 받아 와 보여 주지도 않는다.
+
+구현 위치: `crates/rbms-ir/src/tachi.rs`(점수 형식, 보내기), `apps/rbms-player/src/bokutachi.rs`(보관과 전송, 알림).

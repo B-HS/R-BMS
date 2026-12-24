@@ -567,6 +567,10 @@ impl SettingsState {
         match id {
             SettingId::MasterVolume | SettingId::KeyVolume | SettingId::BgmVolume | SettingId::SystemVolume => ctx.shared.apply_audio_gains(),
             SettingId::SyncSettings | SettingId::AutoUploadReplay | SettingId::AutoUploadTrace | SettingId::DiscordStatus => ctx.shared.save_settings(),
+            SettingId::SendToBokutachi => {
+                ctx.shared.save_settings();
+                ctx.shared.start_bokutachi_send();
+            }
             SettingId::GuideSe => ctx.shared.syssound.set_guide_enabled(ctx.shared.config.audio.guide_se),
             _ => {}
         }
@@ -776,6 +780,11 @@ impl SettingsState {
             NetworkTextField::Password => {
                 shared.password = value;
                 return;
+            }
+            NetworkTextField::BokutachiKey => {
+                let key = value.trim();
+                shared.config.network.bokutachi_token = (!key.is_empty()).then(|| key.to_string());
+                shared.start_bokutachi_send();
             }
         }
         shared.save_settings();

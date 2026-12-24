@@ -485,6 +485,9 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     if let (Some(staged), Some(file), Some(rp)) = (staged_replay, &replay_file, &recorded_replay) {
         shared.saves.save_replay(file.clone(), rp.clone(), staged);
     }
+    if block_reason.is_none() {
+        shared.send_to_bokutachi(&sub, crate::bokutachi::played_as(play, state.by_controller, shared.course_run.is_some()));
+    }
 
     RecordedRun { lamp, assist_grade, sub, log_id, trace_kept, replay_file, recorded_replay, replay_plan, block_reason, assists }
 }

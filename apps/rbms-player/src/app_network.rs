@@ -253,6 +253,8 @@ impl AppShared {
             SettingId::AutoUploadReplay => on_off(self.config.network.auto_upload_replay),
             SettingId::AutoUploadTrace => on_off(self.config.network.auto_upload_trace),
             SettingId::DiscordStatus => on_off(self.config.network.discord_status),
+            SettingId::SendToBokutachi => on_off(self.config.network.bokutachi_send),
+            SettingId::BokutachiKey => password_value(self.config.network.bokutachi_token.as_ref().map_or(0, |key| key.chars().count())),
             SettingId::Rivals => self.config.network.rivals.len().to_string(),
             SettingId::IrProfiles => self.config.network.ir_profiles.len().to_string(),
             SettingId::SyncRecords => self.sync_records_value().unwrap_or_else(|| ACTION_VALUE.to_string()),

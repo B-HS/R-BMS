@@ -236,6 +236,9 @@ pub(crate) struct PlayState {
     /// IR `lntype` of this run (0=LN, 1=CN, 2=HCN): the chart's own `#LNMODE` when it states one,
     /// and the LN MODE the run was judged under when it does not.
     pub(crate) lntype: i32,
+    /// Whether the note keys were last pressed on a controller rather than on the keyboard, which is
+    /// the device the run is taken to be of (`BMSPlayerInputProcessor.getDeviceType`).
+    pub(crate) by_controller: bool,
     /// The long-note key this run's record is compared within, so a chart forced to charge notes —
     /// twice the judged objects, twice the EX ceiling — does not overwrite the best of the same
     /// chart played as plain long notes.
@@ -363,6 +366,7 @@ impl PlayState {
             session,
             bga,
             lntype,
+            by_controller: false,
             ln_mode_key,
             song_us: 0,
             esc_down_at: None,
@@ -905,6 +909,7 @@ impl PlayState {
             return;
         }
         if self.key_gates.offer(key.code, key.pressed, at, shared.config.play.key_debounce_ms) {
+            self.by_controller &= !key.pressed;
             self.lane_input(shared, lane, dir, key.pressed, at);
         }
     }
@@ -1675,7 +1680,10 @@ impl StageHandler for PlayState {
     fn handle_pad(&mut self, ctx: &mut FrameCtx<'_>, event: crate::gamepad::PadEvent) -> Transition {
         self.take_opened_keys(ctx.shared, ctx.now);
         match event {
-            crate::gamepad::PadEvent::Lane { lane, dir, press } => self.lane_input(ctx.shared, lane, dir, press, ctx.now),
+            crate::gamepad::PadEvent::Lane { lane, dir, press } => {
+                self.by_controller |= press;
+                self.lane_input(ctx.shared, lane, dir, press, ctx.now);
+            }
             crate::gamepad::PadEvent::Control(action) => self.in_play_control(ctx.shared, action),
             crate::gamepad::PadEvent::Shortcut(shortcut) => return self.analysis_shortcut(ctx.shared, shortcut).unwrap_or(Transition::Stay),
         }

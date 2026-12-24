@@ -59,6 +59,7 @@ pub(crate) enum NetworkTextField {
     PlayerId,
     Email,
     Password,
+    BokutachiKey,
 }
 
 /// The field a committed editor writes, or `None` when the row holds no text.
@@ -72,6 +73,7 @@ pub(crate) fn network_text_field(id: SettingId) -> Option<NetworkTextField> {
         SettingId::PlayerId => NetworkTextField::PlayerId,
         SettingId::Email => NetworkTextField::Email,
         SettingId::Password => NetworkTextField::Password,
+        SettingId::BokutachiKey => NetworkTextField::BokutachiKey,
         _ => return None,
     })
 }
@@ -194,11 +196,11 @@ mod tests {
     }
 
     #[test]
-    fn text_rows_are_exactly_the_four_editable_fields() {
+    fn text_rows_are_exactly_the_five_editable_fields() {
         let text: Vec<SettingId> = network_rows().into_iter().filter(|&id| is_text_row(id)).collect();
-        assert_eq!(text, vec![SettingId::ServerUrl, SettingId::PlayerId, SettingId::Email, SettingId::Password]);
+        assert_eq!(text, vec![SettingId::ServerUrl, SettingId::PlayerId, SettingId::Email, SettingId::Password, SettingId::BokutachiKey]);
         assert!(is_secret_row(SettingId::Password));
-        assert!(!is_secret_row(SettingId::Email), "only the password is hidden");
+        assert!(!is_secret_row(SettingId::Email), "an address is no secret");
     }
 
     #[test]
@@ -252,6 +254,7 @@ mod tests {
         assert_eq!(network_text_field(SettingId::PlayerId), Some(NetworkTextField::PlayerId));
         assert_eq!(network_text_field(SettingId::Email), Some(NetworkTextField::Email));
         assert_eq!(network_text_field(SettingId::Password), Some(NetworkTextField::Password));
+        assert_eq!(network_text_field(SettingId::BokutachiKey), Some(NetworkTextField::BokutachiKey));
     }
 
     #[test]
@@ -265,9 +268,9 @@ mod tests {
     }
 
     #[test]
-    fn only_the_password_row_masks_what_is_typed() {
+    fn only_the_password_and_the_key_mask_what_is_typed() {
         for id in SettingId::ALL {
-            assert_eq!(is_secret_row(id), id == SettingId::Password, "{id:?}");
+            assert_eq!(is_secret_row(id), matches!(id, SettingId::Password | SettingId::BokutachiKey), "{id:?}");
         }
     }
 

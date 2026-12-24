@@ -873,6 +873,10 @@ pub struct NetworkOptions {
     /// Extra score servers a score is submitted to alongside `server_url`. Empty keeps the
     /// single-server behaviour the fields above describe.
     pub ir_profiles: Vec<IrProfile>,
+    /// Send the runs Bokutachi ranks there as well. Nothing goes before a key is typed.
+    pub bokutachi_send: bool,
+    /// The API key the player made on Bokutachi, which stays on this machine. `None` = no key.
+    pub bokutachi_token: Option<String>,
     /// Show what is being played as this player's activity in the Discord desktop app on this
     /// machine (Rich Presence). A file from before the row existed reads as on.
     pub discord_status: bool,
@@ -911,6 +915,8 @@ impl Default for NetworkOptions {
             auto_upload_trace: true,
             rivals: Vec::new(),
             ir_profiles: Vec::new(),
+            bokutachi_send: false,
+            bokutachi_token: None,
             discord_status: true,
         }
     }
