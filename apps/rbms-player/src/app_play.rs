@@ -650,6 +650,18 @@ impl AppShared {
     /// once they are all in. The shared output stream stays open across stages: entering Play only
     /// releases the namespaces the previous chart and the select preview held.
     pub(crate) fn load(&mut self) -> Option<LoadedChart> {
+        self.load_with(AppShared::prepare_audio_for_run)
+    }
+
+    /// The same load with no output stream opened for it, which is how a test loads a chart. The host
+    /// that opens one belongs to the thread that first asks it, and a test's thread does not outlive the
+    /// test: on Windows the next to ask reads what went with it, and the whole run of tests dies.
+    #[cfg(test)]
+    pub(crate) fn load_without_audio(&mut self) -> Option<LoadedChart> {
+        self.load_with(|_| {})
+    }
+
+    fn load_with(&mut self, prepare_audio: impl FnOnce(&mut AppShared)) -> Option<LoadedChart> {
         let carried_seed = self.retry_seed.take();
         let bytes = match std::fs::read(&self.chart_path) {
             Ok(b) => b,
@@ -729,7 +741,7 @@ impl AppShared {
         let dir = Path::new(&self.chart_path).parent().unwrap_or(Path::new(".")).to_path_buf();
 
         self.audio_failed = false;
-        self.prepare_audio_for_run();
+        prepare_audio(self);
         let mut keysounds: Option<KeysoundLoad> = None;
         let chart_gain = rbms_chart::chart_gain(model.meta.volwav);
         self.chart_gain = chart_gain;

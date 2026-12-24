@@ -75,7 +75,7 @@ fn a_single_chart_is_loaded_onto_the_grade_gauge_and_what_was_left_of_it() {
     std::fs::write(&chart, CHART).expect("the chart is written");
     shared.chart_path = chart.to_string_lossy().into_owned();
     let loaded = |shared: &mut AppShared| {
-        let run = shared.load().expect("the chart loads").chart.into_play(std::collections::HashMap::new());
+        let run = shared.load_without_audio().expect("the chart loads").chart.into_play(std::collections::HashMap::new());
         (run.graded.is_some(), run.session.judge().gauge.selected_index(), run.session.gauge_set(), run.session.summary().gauge_value)
     };
     let shipped = loaded(&mut shared);

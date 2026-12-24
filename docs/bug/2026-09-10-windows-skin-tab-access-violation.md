@@ -93,3 +93,11 @@ libtest 는 테스트 하나마다 스레드를 새로 띄우고 끝나면 보�
 - CI `ci/windows-skin-crash` 브랜치 run 34443930132 — `test (windows-latest)` 에서
   `rbms-player --lib` **620 passed / 0 failed** (직전 크래시 실행은 526 보고 후 프로세스 사망),
   SKIN 탭 5개 전부 ok. ubuntu·macOS·`fmt + clippy` 도 통과. 확인 후 브랜치 삭제.
+
+## 2026-12-24 다시 밟은 자리
+
+`feat/grade-gauge` 의 시험이 `AppShared::load` 를 그대로 불렀다. `load` 는 출력 스트림을 열고(`AudioEngine::open`), 그 스레드는 시험과 함께 끝난다.
+위에서 "프레임 루프에서만 불린다" 고 남겨 둔 전제가 시험에서 깨져 같은 0xc0000005 로 죽었다(run 51558357318).
+
+- 시험은 `AppShared::load_without_audio` 로 차트를 읽는다. 같은 길을 가되 스트림만 열지 않는다.
+- 앱 본체는 그대로다. 프레임 루프의 스레드는 프로세스와 함께 살아 있다.
