@@ -54,7 +54,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.95.0"
+      # The action's key covers Cargo.lock and the toolchain but not [profile.dev]: under the old key
+      # it went on restoring dependencies built with another profile, which cargo cannot use, and
+      # never saved the new ones. Raise the number in the prefix when that profile changes.
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
 
       # The release links the app icon into rbms-player.exe; compiling and linking it here too
       # shows a broken resource on every push instead of on the release run.
@@ -87,7 +93,11 @@ jobs:
         with:
           toolchain: "1.95.0"
           components: rustfmt, clippy
+      # The same prefix as the test job's, for the same reason.
       - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          cache-on-failure: true
       # Gating: formatting and lint failures fail the build (see PROCESS.md).
       - name: rustfmt
         run: cargo fmt --all --check
