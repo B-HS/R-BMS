@@ -19,7 +19,7 @@
   - [x] G3. 수직동기화(VSYNC, 기본 OFF)와 FPS DISPLAY 설정. [play-options.md](play-options.md) 25절
   - [x] G4. 판정선 점검: 판정·키 입력·소리는 같은 시계를 쓰고 어긋남이 없다. 그려지는 노트만 정수 ms 로 잘려 최대 1ms 늦었고 G2 에서 고쳤다. 노트의 아래 끝이 판정선의 위 끝에 닿는 순간이 정확한 시각인 것은 원본과 같다. 모니터 지연은 JUDGE OFFSET 이 맡는다
   - [x] G5. PLAY·SKIN 메뉴의 행 다시 나누기(브랜치 `feat/judge-indicator`, G6~G8 도 같은 브랜치). [ADR](acknowledge/2026-12-24-adr-play-and-skin-menu-rows.md)
-  - [x] G6. 리플레이 호환: 파일 형식은 문제없음. 곡을 옮기면 못 찾던 것과 받은 리플레이의 판정 규칙을 고침. [bug](bug/2026-12-24-replay-not-found-after-moving-songs.md)
+  - [x] G6. 리플레이 호환: 파일 형식은 문제없음. 곡을 옮기면 못 찾던 것과 받은 리플레이가 LN 방식을 잃던 것을 고침. [bug](bug/2026-12-24-replay-not-found-after-moving-songs.md)
   - [x] G7. FAST/SLOW 개선과 판정 인디케이터(위치·투명도 조절 포함). [ADR](acknowledge/2026-12-24-adr-judge-indicator.md)
   - [x] G8. 키 설정 화면의 레인·키보드 그림. [ADR](acknowledge/2026-12-24-adr-key-config-picture.md)
   - [ ] G9. 사용자 실기(테스트 부채 3.191~3.194)
