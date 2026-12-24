@@ -16,19 +16,24 @@ R-BMS reimplements the play loop of a GPL-3.0 reference implementation (beatoraj
 
 ## Features
 
-- **Play** — 5K / 7K / 9K (pop'n) / 10K / 14K, LN / CN / HCN, mines, BGA, MIRROR / RANDOM / S-RANDOM and friends, hi-speed with green number and KEEP GREEN NUMBER, lane cover, lift, HIDDEN+, SCRATCH AUTO, playback rate 50–200% (runs off 100% are not recorded)
-- **Judgment** — reference windows per mode, `#RANK` / `#DEFEXRANK`, FAST / SLOW as words or as an indicator that closes in as you play well, judge offset with AUTO ADJUST, LR2-style key and pad debounce, the delay of the output device (AirPods and other Bluetooth devices) taken out of the clock on macOS
-- **Gauges and lamps** — ASSIST EASY to HAZARD with TOTAL scaling, clear lamps with ASSIST grades for SCRATCH AUTO clears, a lamp split in two when an assisted clear is on a stronger gauge than your own, DJ LEVEL and EX score
+- **Play** — 5K / 7K / 9K (pop'n) / 10K / 14K, LN / CN / HCN, mines, BGA, MIRROR / RANDOM / S-RANDOM and friends, hi-speed with green number and KEEP GREEN NUMBER, lane cover, lift, HIDDEN+, SCRATCH AUTO, playback rate 50–200% (runs off 100% are not recorded), a restart without leaving the play screen. FLIP and BATTLE for the lanes, NO MINE, BPM GUIDE and JUDGE AREA are options, off by default
+- **Background video** — H.264 (mp4) and MPEG-1 (mpg) play out of the box; wmv, avi, webm and other codecs play when [`ffmpeg`](https://ffmpeg.org) is installed
+- **Judgment** — reference windows per mode or LR2's (JUDGE RULE), `#RANK` / `#DEFEXRANK`, FAST / SLOW as words or as an indicator that closes in as you play well, inside PGREAT too from a number of ms you set, judge offset with AUTO ADJUST, LR2-style key and pad debounce, the delay of the output device (AirPods and other Bluetooth devices) taken out of the clock on macOS
+- **Gauges and lamps** — ASSIST EASY to HAZARD with TOTAL scaling, clear lamps with ASSIST grades for SCRATCH AUTO clears, a lamp split in two when an assisted clear is on a stronger gauge than your own, DJ LEVEL and EX score, GRADE GAUGE for a single chart on a dan gauge, which can carry over to the next chart (not recorded)
 - **Difficulty tables** — the 発狂BMS難易度表 built in, Stella and Satellite fetched from their origin, nested folders, charts you don't own shown dimmed with a link to their download
 - **Courses** — GENOSIDE 2018 dan courses (SP and DP) built in, table courses, a course gauge you choose (LR2 / beatoraja / IIDX), dans awarded on the website
-- **Song select** — an IIDX-style list with grade badges and thumbnails, notes per second (average and peak), NOTES RADAR (NOTES, PEAK, SCRATCH, SOF-LAN, CHARGE, CHORD), your best and last five runs, score targets, and the IR ranking of a chart opened by holding a blue key
+- **Song select** — an IIDX-style list with grade badges and thumbnails, notes per second (average and peak), NOTES RADAR (NOTES, PEAK, SCRATCH, SOF-LAN, CHARGE, CHORD), your best and last five runs, score targets, the IR ranking of a chart opened by holding a blue key, and what you played and improved today on one screen
+- **Settings that follow the chart** — presets of hi-speed, covers, gauge and arrangement switched by key mode, BPM and level and shared as a line of text; hi-speed and judge offset remembered per chart; VOLUME MATCH, which plays every chart at a similar loudness. Presets start empty and the other two ship off. `/` finds any setting by its name
 - **Skins** — a monochrome default skin for every screen, beatoraja `.luaskin` and JSON skins unmodified, a live SKIN menu with colours, opacities and offsets, export of an adjusted pack. The play screen names the folder the chart was picked in, the run's gauge, arrangement and assists, and the notes per second
 - **Window and frame rate** — windowed, borderless or exclusive full screen up to 3840x2160; full screen on macOS is eligible for Game Mode. The player spaces its own frames, up to 480 a second, instead of being held to the display's refresh (macOS hands out about two frames a refresh, some 220 a second on a 120 Hz display); vsync and a frame-rate readout are settings, both off by default. Notes are drawn at the refresh they will be seen at, so they move evenly in a window too
 - **Languages** — the whole player in English, Korean and Japanese, picked from your system or in Settings
-- **Online** — sign in, every run you play by hand kept and sent, rankings, rivals, ghosts, replays, settings sync, folders made on the site, AI reports
-- **Online match** — rooms of up to 8 players by code or from the public list, random matching on a chart everyone owns, one start for all, live standings over the play field and a shared result; ranked by EX score
+- **Online** — sign in, every run you play by hand kept and sent, rankings, ghosts, replays, settings sync, folders made on the site, AI reports
+- **Skill rating** — one number from your best 30 charts of the difficulty tables, a player ranking by it on the website, and two folders in the player: the charts it counts and the ones that would raise it most
+- **Rivals** — with the target on RIVAL the score difference follows the rival's own run note by note when they uploaded its replay; the song select and the website tell you when a rival passes your score
+- **Online match** — rooms of up to 8 players by code or from the public list, random matching on a chart everyone owns, one start for all, live standings over the play field and a shared result; ranked by EX score. The match server is not open yet, so for now `F10` only says that there is none
+- **Other players and rankings** — import lamps and best scores from an LR2 or beatoraja score file (read only, never sent), and send your runs to [Bokutachi](https://boku.tachi.ac) with your own API key (off by default)
 - **Discord** — shows R-BMS, the chart and the course you are on in your Discord status (can be turned off)
-- **Replays and practice** — every run replayable with its seed and options, play a replay's lane layout yourself with it as your ghost, pick a lane layout by hand and watch it scroll at your own speed before playing it (kept as a RANDOM run), capture the layout of a run on its result and play it again, analysis with seek and per-note timing, a practice panel for slices
+- **Replays and practice** — every run replayable with its seed and options, play a replay's lane layout yourself with it as your ghost, pick a lane layout by hand and watch it scroll at your own speed before playing it (kept as a RANDOM run), capture the layout of a run on its result and play it again, analysis with seek and per-note timing, a practice panel for slices that can loop one without stopping and shows how early, late and even each pass was, and a second page of graphs on the result: the score against your target over the chart and the timing of every note
 
 ![R-BMS — the default play skin](docs/assets/screenshot-play.jpg)
 
@@ -53,13 +58,18 @@ Press `H` on the song select for every key as it is set right now. All keys are 
 | START (`A`) / SELECT (`W`) held | Option panels | With the turntable or keys: lane cover, lift, hi-speed |
 | Blue key held (keys 2 4 6, `S` `D` on the keyboard) | IR ranking of the chart | — |
 | `J` | Play the layout of a record or ranking row | Watching a replay: play its layout |
+| START and SELECT held together for a second and let go, then START / SELECT | — | Restart on a new arrangement / on the same one |
 | `Y` | Pick a lane layout or a captured one, preview it and play it | — |
-| `P` | — | On the result: capture the run's lane layout for `Y` |
+| `P` | Presets | On the result: capture the run's lane layout for `Y` |
+| `T` | Difficulty tables | On the result: the other page of graphs |
+| `U` | What you played today, and on other days | — |
 | `Tab` | Settings (LANGUAGE is the first row of DISPLAY) | — |
 | `F8` / `F12` / `F5` | Play menu / skin menu / key config | — |
-| `O` / `T` / `R` / `/` | Song folders / difficulty tables / records / search | — |
-| `F6` | Fetch every difficulty table again | — |
-| `F10` | Online match: rooms of up to 8, public rooms, random matching | — |
+| `O` / `R` / `/` | Song folders / records / search (in Settings, the play menu and the skin menu `/` finds a setting) | — |
+| `F4` | Practice: a slice of the chart, once or in a LOOP | — |
+| `F6` | Fetch every difficulty table, your folders and the rating folders again | — |
+| `F7` | Save a screenshot to `Pictures/R-BMS`, on any screen but the key config | The same |
+| `F10` | Online match (the server is not open yet) | — |
 | `9` / `0` | — | Judge offset −1 / +1 ms |
 
 Lanes follow the reference keyboard layout: 7K `Z S X D C F V` with `LShift` / `LCtrl` for the turntable; 14K adds `M K , L . ; /` with `RShift` / `RCtrl`.
