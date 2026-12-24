@@ -368,7 +368,7 @@ const PACK_SEED: u64 = 1;
 
 /// Longest one screen of a pack is waited for. A published pack names hundreds of megabytes of
 /// images for one screen, and they are decoded before the screen draws at all.
-const PACK_LOAD_TIMEOUT: Duration = Duration::from_secs(180);
+pub(in crate::stage) const PACK_LOAD_TIMEOUT: Duration = Duration::from_secs(180);
 
 /// How long a frame of a captured pack waits for the frame of a movie that is due at its scene time.
 /// A movie is decoded off the frame loop and a capture draws one frame, so without the wait a
