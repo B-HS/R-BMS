@@ -6,6 +6,7 @@ use crate::algorithm::{JudgeAlgorithm, NoteRef, NoteType, UNJUDGED_STATE};
 use crate::gauge::{ClearType, GaugeAutoShift, GaugeKind, GaugeShiftOutcome, GrooveGauge, clear_lamp};
 use crate::gauge_tables::GaugeSetId;
 use crate::ln::{HCN_GAUGE_TICK_RATE, HCN_GAUGE_TICK_US, LaneHold, LnMode};
+use crate::rule::JudgeRule;
 use crate::windows::{
     EMPTY_POOR_JUDGE_INDEX, JudgeProperty, JudgeWindowRule, JudgeWindowSet, JudgeWindows, MissCondition, UNMODIFIED_JUDGE_WIDTH_RATES, candidate_gate_across,
 };
@@ -347,6 +348,8 @@ pub struct JudgeEngine {
     mine_cursor: Vec<usize>,
     held: Vec<bool>,
     scratch_lane: Vec<bool>,
+    /// Whose judgement the run is judged by ([`JudgeEngine::apply_rule`]).
+    rule: JudgeRule,
     prop: JudgeProperty,
     windows: JudgeWindows,
     scratch_windows: JudgeWindows,
@@ -480,6 +483,7 @@ impl JudgeEngine {
             mine_cursor: vec![0; n],
             held: vec![false; n],
             scratch_lane: vec![false; n],
+            rule: JudgeRule::default(),
             prop,
             windows,
             scratch_windows: prop.scratch,
@@ -587,6 +591,19 @@ impl JudgeEngine {
         self.scratch_lane = (0..self.lanes.len()).map(|l| mode.is_scratch(l)).collect();
         self.gauge_set = GaugeSetId::for_mode(mode);
         self.rebuild_gauge();
+    }
+
+    /// Judge a chart of `mode` by `rule` from here on: its combo and miss policy and its habits. The
+    /// windows are the ones [`apply_window_set`](Self::apply_window_set) hands over, which the caller
+    /// builds under the same rule. Call before play begins.
+    pub fn apply_rule(&mut self, rule: JudgeRule, mode: &Mode) {
+        self.rule = rule;
+        self.prop = rule.property(mode);
+    }
+
+    /// Whose judgement the run is judged by.
+    pub fn rule(&self) -> JudgeRule {
+        self.rule
     }
 
     /// Judge against `set`: all four tables plus the candidate gate, which is the only place the
@@ -926,9 +943,12 @@ impl JudgeEngine {
                     best.state != UNJUDGED_STATE || algorithm.prefer(&best, &cand, press_us, &w, note_type)
                 }
             };
+            let gone = self.rule == JudgeRule::Lr2 && note.end_us.is_some() && delta_us < w.gd.0;
             let blocked = miss_once && (!unjudged || (was_played(note.head_play_time_us) && !w.in_good_band(delta_us)));
             if adopt && !blocked {
-                code = if unjudged {
+                code = if unjudged && gone {
+                    IGNORED_CODE
+                } else if unjudged {
                     let band = w.judge_code(delta_us);
                     if band >= EMPTY_POOR_JUDGE_INDEX { band + 1 } else { band }
                 } else if w.in_ms_band(delta_us) {
@@ -957,6 +977,9 @@ impl JudgeEngine {
         let (chosen, code) = self.select_candidate(lane, press_us);
         let idx = chosen?;
         let judge = judge_of_code(code)?;
+        if self.rule == JudgeRule::Lr2 {
+            self.miss_the_notes_around(lane, idx, press_us);
+        }
         let delta_us = self.lanes[lane].notes[idx].head_us - press_us;
         let vanish = self.prop.judge_vanish[judge as usize];
         let (long, charge) = {
@@ -979,6 +1002,36 @@ impl JudgeEngine {
             self.update_micro(lane, idx, judge, delta_us, false, vanish);
         }
         Some(JudgeResult { judge, lane, note_index: idx, fast: delta_us >= 0, delta_us: self.playback.real_span_us(delta_us), counted })
+    }
+
+    /// The BADs a press makes under LR2's rule beside the note `taken` it takes (LR2oraja
+    /// `JudgeManager.MultiBadCollector`): every other unjudged note of the lane the press is a BAD
+    /// for, and so only a note too far off for a GOOD.
+    ///
+    /// They are counted from the oldest, before the note the press takes. A press that is no BAD
+    /// itself, or takes a long note, leaves alone the notes after the one it takes, and the long
+    /// notes the list opens with are left to go by. The end of a charge note judged so can no longer
+    /// be held, so it is a POOR there and then rather than when it goes by.
+    fn miss_the_notes_around(&mut self, lane: usize, taken: usize, press_us: i64) {
+        let w = self.note_window(lane);
+        let is_bad = |delta_us: i64| delta_us >= w.bd.0 && delta_us <= w.bd.1 && !w.in_good_band(delta_us);
+        let notes = &self.lanes[lane].notes;
+        let target = &notes[taken];
+        let target_us = if target.judged { JUST_LATE_US } else { target.head_us - press_us };
+        let only_before = !is_bad(target_us) || target.end_us.is_some();
+        let around: Vec<(usize, i64)> = (self.lanes[lane].cursor..notes.len())
+            .map(|at| (at, notes[at].head_us - press_us))
+            .take_while(|(_, delta_us)| *delta_us <= w.bd.1)
+            .filter(|(at, delta_us)| *at != taken && !notes[*at].judged && !notes[*at].holding && is_bad(*delta_us) && (!only_before || *delta_us < target_us))
+            .skip_while(|(at, delta_us)| *delta_us < target_us && notes[*at].end_us.is_some())
+            .collect();
+        for (at, delta_us) in around {
+            self.lanes[lane].notes[at].judged = true;
+            self.update_micro(lane, at, Judge::Bad, delta_us, false, CONSUMES_THE_NOTE);
+            if is_charge(self.lanes[lane].notes[at].ln) && self.lanes[lane].notes[at].end_us.is_some() {
+                self.update_micro(lane, at, Judge::Poor, delta_us, true, CONSUMES_THE_NOTE);
+            }
+        }
     }
 
     /// The autoplay hit on the note whose head sits at `at_us` (`JudgeManager.java:251-271`). The
@@ -1137,6 +1190,7 @@ impl JudgeEngine {
             self.holds[lane].end_judge = Some(Judge::Bad);
             return None;
         }
+        let judge = if self.rule == JudgeRule::Lr2 && judge == Judge::Poor { Judge::Bad } else { judge };
         Some(self.confirm_hold(lane, idx, judge, delta_us, false))
     }
 
@@ -1540,6 +1594,10 @@ const REMARK_SLACK_US: i64 = 100_000;
 /// 596-618` all pass a literal `true`).
 const CONSUMES_THE_NOTE: bool = true;
 
+/// The timing LR2oraja gives the note a press takes when that note was judged before and so is not
+/// among the ones it gathered (`MultiBadCollector.filter`, `tdmtime = -1`).
+const JUST_LATE_US: i64 = -1;
+
 /// The timing error autoplay judges every note with: it hits each one dead on (`JudgeManager.java:256,
 /// 268, 280` pass a `mfast` of 0).
 const AUTOPLAY_DELTA_US: i64 = 0;
@@ -1563,6 +1621,73 @@ mod algorithm_selection_tests {
         let mut e = JudgeEngine::new(vec![vec![EARLY_NOTE_US, LATE_NOTE_US]], JudgeWindows::SEVENKEY_NOTE);
         e.set_algorithm(algorithm);
         e
+    }
+
+    /// A seven-key engine over `lanes` under LR2's rule at the widths of EASY.
+    fn lr2_engine(lanes: Vec<Vec<(i64, Option<i64>)>>) -> JudgeEngine {
+        let mut engine = JudgeEngine::from_pairs(lanes, JudgeWindows::SEVENKEY_NOTE);
+        engine.apply_rule(JudgeRule::Lr2, &Mode::BEAT_7K);
+        engine.apply_window_set(&JudgeRule::Lr2.window_set(&Mode::BEAT_7K, 100, UNMODIFIED_JUDGE_WIDTH_RATES, UNMODIFIED_JUDGE_WIDTH_RATES));
+        engine
+    }
+
+    /// Under LR2's rule a press costs a BAD for every note of its lane it is a BAD for beside the one
+    /// it takes: the one behind a GOOD, and both sides of a BAD.
+    #[test]
+    fn a_press_under_lr2s_rule_is_a_bad_for_every_note_it_passes_over() {
+        let mut good = lr2_engine(vec![vec![(1_000_000, None), (1_200_000, None), (1_400_000, None)]]);
+        let result = good.press(0, 1_190_000).expect("the second note is in reach");
+        assert_eq!((result.note_index, result.judge), (1, Judge::PerfectGreat));
+        assert_eq!(good.counts, [1, 0, 0, 1, 0, 0], "the note behind is a BAD and the one ahead, out of reach, is not");
+        assert_eq!((good.combo, good.ex_score), (1, 2), "the BAD comes before the note the press takes");
+
+        let mut bad = lr2_engine(vec![vec![(1_000_000, None), (1_310_000, None)]]);
+        bad.press(0, 1_160_000).expect("both notes are in reach of a BAD");
+        assert_eq!(bad.counts, [0, 0, 0, 2, 0, 0], "a press that is a BAD takes the notes on both sides of it");
+        bad.update(3_000_000);
+        assert_eq!(bad.counts, [0, 0, 0, 2, 0, 0], "a note was judged twice");
+
+        let mut kept = JudgeEngine::from_pairs(vec![vec![(1_000_000, None), (1_200_000, None)]], JudgeWindows::SEVENKEY_NOTE);
+        kept.press(0, 1_190_000);
+        assert_eq!(kept.counts.iter().sum::<u32>(), 1, "the reference's rule judges one note a press");
+    }
+
+    /// Under LR2's rule the head of a long note is not taken later than a GOOD, and a note ahead of
+    /// one that is only that late is what the press takes.
+    #[test]
+    fn a_long_note_under_lr2s_rule_is_not_begun_later_than_a_good() {
+        let mut late = lr2_engine(vec![vec![(1_000_000, Some(2_000_000))]]);
+        assert!(late.press(0, 1_150_000).is_none(), "a press 150 ms late began the long note");
+        assert_eq!(late.counts, [0; 6]);
+        late.update(1_300_000);
+        assert_eq!(late.counts, [0, 0, 0, 0, 1, 0], "the head goes by as a POOR");
+
+        let mut early = lr2_engine(vec![vec![(1_000_000, Some(2_000_000))]]);
+        assert_eq!(early.press(0, 850_000).map(|result| result.judge), Some(Judge::Bad), "150 ms early is a BAD as on any note");
+    }
+
+    /// The worst a held long note ends in under LR2's rule is a BAD.
+    #[test]
+    fn a_long_note_let_go_under_lr2s_rule_is_a_bad_at_worst() {
+        let mut engine = lr2_engine(vec![vec![(1_000_000, Some(2_000_000))]]);
+        engine.press(0, 1_000_000);
+        engine.release(0, 1_200_000);
+        engine.update(3_000_000);
+        assert_eq!(engine.counts, [0, 0, 0, 1, 0, 0]);
+    }
+
+    /// A charge note missed by a press that takes another loses its head as a BAD and its end as a
+    /// POOR, so no judgment of it is left for later.
+    #[test]
+    fn a_charge_note_missed_beside_a_bad_is_judged_whole() {
+        let mut engine =
+            JudgeEngine::from_triples(vec![vec![(1_000_000, None, None), (1_310_000, Some(2_000_000), Some(LnKind::Cn))]], JudgeWindows::SEVENKEY_NOTE);
+        engine.apply_rule(JudgeRule::Lr2, &Mode::BEAT_7K);
+        engine.apply_window_set(&JudgeRule::Lr2.window_set(&Mode::BEAT_7K, 100, UNMODIFIED_JUDGE_WIDTH_RATES, UNMODIFIED_JUDGE_WIDTH_RATES));
+        engine.press(0, 1_160_000);
+        assert_eq!(engine.counts, [0, 0, 0, 2, 1, 0]);
+        engine.update(5_000_000);
+        assert_eq!((engine.total_judged(), engine.total_notes()), (3, 3));
     }
 
     #[test]

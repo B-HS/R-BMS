@@ -471,3 +471,4 @@
 |---|---|---|---|
 | BATTLE·NO MINE·BPM GUIDE 판의 저장 | 기록·리플레이·IR 에서 뺀다 | 유지하지 않음 | 남기고 보내되 최고 기록과 순위에서 뺀다([ADR](2026-12-24-adr-lane-option-and-note-assists.md)) |
 | MIRROR 코스의 더블 | 더블 단위는 `random2 = 1`, `doubleoption = 1`(FLIP)을 강제 | 부분 | FLIP 을 막지 않을 뿐 강제하지 않는다 |
+| LR2 판정에서 함께 BAD 가 된 차지 노트의 끝 | 끝이 지나갈 때 POOR | 부분 | 판정 수는 같고 시각만 이르다([ADR](2026-12-24-adr-lr2-judge-rule.md)) |

@@ -6,7 +6,7 @@
 use rbms_chart::shuffle::NoteOption;
 use rbms_judge::gauge::GaugeIndex;
 use rbms_judge::gauge_tables::CourseGaugeMode;
-use rbms_judge::{ClearType, GaugeKind, JudgeProperty};
+use rbms_judge::{ClearType, GaugeKind, JudgeRule};
 use rbms_model::Mode;
 
 use crate::RandomOption;
@@ -223,10 +223,10 @@ impl RunAssists {
 }
 
 /// How many judgments in `counts` (indexed PG, GR, GD, BD, PR, MS) actually broke the combo, per
-/// the mode's `JudgeProperty.combo` table. Not the same as `minbp`: on the BEAT-7K family an empty
+/// the `JudgeProperty.combo` table `rule` judges the mode by. Not the same as `minbp`: on the BEAT-7K family an empty
 /// POOR (index 5) keeps the combo, while 5-key and PMS reset on it.
-pub fn combo_breaks(mode: &Mode, counts: [u32; 6]) -> u32 {
-    let combo = JudgeProperty::for_mode(mode).combo;
+pub fn combo_breaks(rule: JudgeRule, mode: &Mode, counts: [u32; 6]) -> u32 {
+    let combo = rule.property(mode).combo;
     counts.iter().zip(combo).filter(|(_, keeps)| !keeps).map(|(n, _)| *n).sum()
 }
 
@@ -461,19 +461,20 @@ mod tests {
 
     #[test]
     fn combo_breaks_excludes_the_empty_poor_on_seven_keys() {
-        assert_eq!(combo_breaks(&Mode::BEAT_7K, [9, 8, 7, 6, 5, 4]), 11);
-        assert_eq!(combo_breaks(&Mode::BEAT_14K, [0, 0, 0, 2, 3, 100]), 5, "empty poors never break a 7K-family combo");
+        assert_eq!(combo_breaks(JudgeRule::Beatoraja, &Mode::BEAT_7K, [9, 8, 7, 6, 5, 4]), 11);
+        assert_eq!(combo_breaks(JudgeRule::Beatoraja, &Mode::BEAT_14K, [0, 0, 0, 2, 3, 100]), 5, "empty poors never break a 7K-family combo");
     }
 
     #[test]
     fn combo_breaks_counts_the_empty_poor_on_five_keys_and_pms() {
-        assert_eq!(combo_breaks(&Mode::BEAT_5K, [9, 8, 7, 6, 5, 4]), 15);
-        assert_eq!(combo_breaks(&Mode::POPN_9K, [9, 8, 7, 6, 5, 4]), 15);
+        assert_eq!(combo_breaks(JudgeRule::Beatoraja, &Mode::BEAT_5K, [9, 8, 7, 6, 5, 4]), 15);
+        assert_eq!(combo_breaks(JudgeRule::Beatoraja, &Mode::POPN_9K, [9, 8, 7, 6, 5, 4]), 15);
+        assert_eq!(combo_breaks(JudgeRule::Lr2, &Mode::BEAT_5K, [9, 8, 7, 6, 5, 4]), 11, "no empty POOR breaks a combo under LR2's rule");
     }
 
     #[test]
     fn combo_breaks_is_zero_for_a_clean_run() {
-        assert_eq!(combo_breaks(&Mode::BEAT_7K, [500, 40, 3, 0, 0, 0]), 0);
+        assert_eq!(combo_breaks(JudgeRule::Beatoraja, &Mode::BEAT_7K, [500, 40, 3, 0, 0, 0]), 0);
     }
 
     #[test]

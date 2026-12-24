@@ -108,7 +108,8 @@ pub(crate) fn wire_carries(replay: &Replay) -> bool {
 /// records all of them.
 fn wire_carries_judge(judge: &ReplayJudge) -> bool {
     let uploaded = judge.judge_rate_key[UPLOADED_JUDGE_WIDTH_TIER];
-    judge.judge_rate_key.iter().chain(&judge.judge_rate_scratch).all(|rate| *rate == uploaded)
+    judge.rule == ReplayJudge::default().rule
+        && judge.judge_rate_key.iter().chain(&judge.judge_rate_scratch).all(|rate| *rate == uploaded)
         && judge.longnote_margin_rate == ReplayJudge::default().longnote_margin_rate
         && !crate::overrides_total(judge.total_override)
 }

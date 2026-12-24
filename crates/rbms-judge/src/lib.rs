@@ -6,6 +6,7 @@ pub mod gauge;
 pub mod gauge_tables;
 pub mod ln;
 pub mod matcher;
+pub mod rule;
 pub mod windows;
 
 pub use algorithm::{JudgeAlgorithm, NoteRef, NoteType};
@@ -15,6 +16,7 @@ pub use data::{
 };
 pub use gauge::{AssistGrade, ClearType, Gauge, GaugeKind, assist_grade, clear_lamp, clear_type_from_id, clear_type_id};
 pub use matcher::{JudgeEngine, JudgeResult, JudgedNote, LaneLongNote, NoteAt, NoteMark};
+pub use rule::JudgeRule;
 pub use windows::{JudgeProperty, JudgeWindows, MissCondition, judgerank_for, rank_to_judgerank};
 
 /// A single judgment outcome, in the reference implementation's judge-code order. `Poor` is index 4 (見逃し POOR — a

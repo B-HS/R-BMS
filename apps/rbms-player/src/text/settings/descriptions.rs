@@ -10,6 +10,14 @@ rbms_model::translations! {
     /// The sentences of the settings screen's rows. An entry is named after the row it describes;
     /// the sentence every JUDGE WIDTH row shares is one entry with the tier and the lanes put in.
     pub(crate) enum RowDescriptionText {
+        JudgeRule => (
+            "Whose judgement a run is judged by. LR2 uses the windows and the BAD habits of Lunatic Rave 2 in every key mode. \
+             Records are kept apart from the others; the score server keeps an LR2 run but does not rank it. GAUGE SET chooses the gauge on its own.",
+            "플레이를 어느 규칙으로 판정할지 정합니다. LR2는 모든 키 모드에서 Lunatic Rave 2의 판정 폭과 BAD 처리를 씁니다. \
+             기록은 서로 따로 비교하고, 서버는 LR2 판정의 기록을 저장하지만 순위에는 넣지 않습니다. 게이지는 GAUGE SET에서 따로 고릅니다.",
+            "プレイをどのルールで判定するかを決めます。LR2は全キーモードでLunatic Rave 2の判定幅とBADの処理を使います。\
+             記録は別々に比較され、サーバーはLR2判定の記録を保存しますがランキングには入れません。ゲージはGAUGE SETで別に選びます。"
+        ),
         JudgeAlgorithm => (
             "Which note a press is given to when several notes of its lane are in range. COMBO passes over a note that can no longer be GOOD or better, \
              DURATION takes the one nearest in time, LOWEST always takes the earliest, and SCORE passes over a note that can no longer be GREAT or better.",

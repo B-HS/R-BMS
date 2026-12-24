@@ -8,6 +8,7 @@
 
 use rbms_render::result::{ResultExtras, TargetView};
 
+use rbms_judge::JudgeRule;
 use rbms_model::TimeLine;
 use rbms_store::StagedWrite;
 use rbms_store::scoredb::{KeptSubmission, PENDING_RUN_SUFFIX, PendingRun, ReplayState};
@@ -15,6 +16,7 @@ use rbms_store::scoredb::{KeptSubmission, PENDING_RUN_SUFFIX, PendingRun, Replay
 use crate::ir_ranking::RankingState;
 use crate::ir_replay::wire_carries;
 use crate::ir_session::submission_player_id;
+use crate::judge_setup::{run_record_key, submitted_rule};
 use crate::keyconfig::mode_config_key;
 use crate::notify::notify_text;
 use crate::skin_host::result::snapshot::PreviousScore;
@@ -189,7 +191,8 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
     keep_run_record(shared, record_shown.unwrap_or(record));
     if shared.course_run.is_some() {
         shared.course_assist = shared.course_assist.with_stage(recorded.assists);
-        let carried = CarriedOver { standing: standing_combo, longest: standing_max_combo, gauges: state.session.gauge_values() };
+        let rule = state.session.judge().rule();
+        let carried = CarriedOver { standing: standing_combo, longest: standing_max_combo, rule, gauges: state.session.gauge_values() };
         let course_lamp = course_lamp(shared, &state.session);
         return match fold_course_stage(shared, &summary, carried, as_course_stage, course_lamp) {
             Some(rbms_course::CourseStep::Next) => crate::load_course_stage(shared),
@@ -323,7 +326,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
             miss: c[5],
             fast: summary.fast,
             slow: summary.slow,
-            combobreak: combo_breaks(&shared.mode, c),
+            combobreak: combo_breaks(play.judge().rule(), &shared.mode, c),
             epg: summary.early[0],
             lpg: summary.late[0],
             egr: summary.early[1],
@@ -370,7 +373,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
         replay_id: None,
         seed: chart.seed,
         judge_algorithm: play.judge().algorithm().name().into(),
-        rule: String::new(),
+        rule: submitted_rule(play.judge().rule()),
         skin: shared.config.display.skin.clone(),
         client_build_sha256: shared.build_sha256.clone(),
         client_platform: Some(client_platform()),
@@ -399,6 +402,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
             scratch_auto: shared.config.play.scratch_auto,
             gauge: gauge_token(shared.config.play.gauge).to_string(),
             judge: ReplayJudge {
+                rule: judge_rule_token(judge_setup.rule).to_string(),
                 algorithm: algorithm_token(judge_setup.algorithm).to_string(),
                 judge_rate_key: judge_setup.judge_rate_key,
                 judge_rate_scratch: judge_setup.judge_rate_scratch,
@@ -598,7 +602,9 @@ pub(crate) fn keep_run_cut_short_by_quitting(state: &PlayState, ended: bool, sha
         return;
     }
     shared.course_assist = shared.course_assist.with_stage(recorded.assists);
-    let carried = CarriedOver { standing: state.session.standing_combo(), longest: state.session.standing_max_combo(), gauges: state.session.gauge_values() };
+    let rule = state.session.judge().rule();
+    let carried =
+        CarriedOver { standing: state.session.standing_combo(), longest: state.session.standing_max_combo(), rule, gauges: state.session.gauge_values() };
     let course_lamp = course_lamp(shared, &state.session);
     match fold_course_stage(shared, &summary, carried, recorded.as_course_stage(), course_lamp) {
         Some(rbms_course::CourseStep::Next) => {
@@ -726,8 +732,8 @@ pub(crate) fn target_context(shared: &AppShared, md5: &str, total_notes: u32, lo
 ///
 /// [`ScoreRecord::ln_mode`]: rbms_store::ScoreRecord
 pub(crate) fn local_best_before_reading(shared: &AppShared, md5: &str) -> Option<u32> {
-    let set = ln_mode_token(run_judge_setup(&shared.config, None).ln_mode);
-    [set, SCORE_LN_MODE_FROM_CHART].into_iter().filter_map(|ln_mode| shared.scores.best_ex_for_md5_in_ln_mode(md5, ln_mode)).max()
+    let setup = run_judge_setup(&shared.config, None);
+    [true, false].into_iter().filter_map(|decides| shared.scores.best_ex_for_md5_in_ln_mode(md5, &run_record_key(&setup, decides))).max()
 }
 
 /// The best EX the score server holds for this account on this chart, and the strongest rival score
@@ -774,6 +780,8 @@ pub(crate) fn following_song(shared: &AppShared) -> Option<(usize, usize)> {
 struct CarriedOver {
     standing: u32,
     longest: u32,
+    /// The rule the stage was judged by.
+    rule: JudgeRule,
     gauges: [f32; rbms_judge::gauge::GaugeIndex::COUNT],
 }
 
@@ -806,7 +814,7 @@ fn fold_course_stage(
     course_lamp: ClearType,
 ) -> Option<rbms_course::CourseStep> {
     shared.course_stage_reasons.push(recorded.block_reason.map(str::to_string));
-    shared.course_facts.push_stage(recorded.played);
+    shared.course_facts.push_stage(recorded.played, carried.rule);
     let stage = rbms_course::StageResult {
         ex_score: summary.ex_score,
         max_ex_score: summary.max_ex_score,
@@ -815,7 +823,7 @@ fn fold_course_stage(
         empty_poor: summary.empty_poor,
         fast: summary.fast,
         slow: summary.slow,
-        combo_breaks: combo_breaks(&shared.mode, summary.counts),
+        combo_breaks: combo_breaks(carried.rule, &shared.mode, summary.counts),
         max_combo: carried.longest,
         combo_at_end: carried.standing,
         gauge_value: summary.gauge_value,

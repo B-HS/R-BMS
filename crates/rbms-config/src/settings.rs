@@ -15,6 +15,7 @@ use rbms_judge::algorithm::JudgeAlgorithm;
 use rbms_judge::gauge::{BOTTOM_SHIFTABLE_GAUGES, GaugeAutoShift};
 use rbms_judge::gauge_tables::CourseGaugeMode;
 use rbms_judge::ln::LnMode;
+use rbms_judge::rule::JudgeRule;
 use rbms_skin::loader::{
     SKIN_TYPE_PLAY_5KEYS, SKIN_TYPE_PLAY_7KEYS, SKIN_TYPE_PLAY_9KEYS, SKIN_TYPE_PLAY_10KEYS, SKIN_TYPE_PLAY_14KEYS, SKIN_TYPE_PLAY_24KEYS, SKIN_TYPE_RESULT,
 };
@@ -25,7 +26,7 @@ use crate::audio::{
     volume_percent,
 };
 use crate::judge::{
-    COURSE_GAUGE_LABELS, GAUGE_AUTO_SHIFT_LABELS, GAUGE_SET_CYCLE, GAUGE_SET_LABELS, JUDGE_ALGORITHM_LABELS, LN_MODE_LABELS, ScoreTarget,
+    COURSE_GAUGE_LABELS, GAUGE_AUTO_SHIFT_LABELS, GAUGE_SET_CYCLE, GAUGE_SET_LABELS, JUDGE_ALGORITHM_LABELS, JUDGE_RULE_LABELS, LN_MODE_LABELS, ScoreTarget,
     TARGET_FALLBACK_LABELS, TARGET_LABELS, gauge_set_token,
 };
 use crate::language::{LANGUAGE_LABELS, LanguageChoice};
@@ -199,6 +200,7 @@ pub enum SettingId {
     KeyConfig,
     KeyDebounce,
     PadDebounce,
+    JudgeRule,
     JudgeAlgorithm,
     JudgeWidthKeyPGreat,
     JudgeWidthKeyGreat,
@@ -285,7 +287,7 @@ pub enum SettingId {
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 106;
+pub const SETTING_COUNT: usize = 107;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -313,6 +315,7 @@ impl SettingId {
         SettingId::KeyConfig,
         SettingId::KeyDebounce,
         SettingId::PadDebounce,
+        SettingId::JudgeRule,
         SettingId::JudgeAlgorithm,
         SettingId::JudgeWidthKeyPGreat,
         SettingId::JudgeWidthKeyGreat,
@@ -737,6 +740,7 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         SettingKind::Cycle { values: PLAY_ESCAPE_LABELS },
         "What Escape has to be to abandon a run",
     ),
+    row(SettingId::JudgeRule, SettingTab::Judge, "JUDGE RULE", SettingKind::Cycle { values: JUDGE_RULE_LABELS }, "Whose judgement a run is judged by"),
     row(
         SettingId::JudgeAlgorithm,
         SettingTab::Judge,
@@ -1154,6 +1158,7 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::SkinScreen => skin_screen_label(config.skin.screen).unwrap_or(NONE_VALUE).to_string(),
         SettingId::SkinDocument => config.skin.document(config.skin.screen).map_or_else(|| DEFAULT_VALUE.to_string(), skin_document_label),
         SettingId::SkinInfo => NONE_VALUE.to_string(),
+        SettingId::JudgeRule => cycle_label(id, cycle_at(JudgeRule::ALL, config.judge.judge_rule)),
         SettingId::JudgeAlgorithm => cycle_label(id, cycle_at(JudgeAlgorithm::ALL, config.judge.judge_algorithm)),
         SettingId::JudgeWidthKeyPGreat
         | SettingId::JudgeWidthKeyGreat
@@ -1350,6 +1355,10 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
             }
             None => AdjustOutcome::Unchanged,
         },
+        SettingId::JudgeRule => {
+            let at = stepped(cycle_at(JudgeRule::ALL, config.judge.judge_rule), JudgeRule::ALL.len(), delta);
+            store(&mut config.judge.judge_rule, JudgeRule::ALL[at])
+        }
         SettingId::JudgeAlgorithm => {
             let at = stepped(cycle_at(JudgeAlgorithm::ALL, config.judge.judge_algorithm), JudgeAlgorithm::ALL.len(), delta);
             store(&mut config.judge.judge_algorithm, JudgeAlgorithm::ALL[at])
@@ -2413,6 +2422,7 @@ mod tests {
         assert_eq!(
             tab_rows(SettingTab::Judge, &config),
             vec![
+                SettingId::JudgeRule,
                 SettingId::JudgeAlgorithm,
                 SettingId::JudgeWidthKeyPGreat,
                 SettingId::JudgeWidthKeyGreat,

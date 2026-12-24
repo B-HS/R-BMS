@@ -39,6 +39,7 @@ const JUDGE_SECTIONS: &[Section] = &[
     Section {
         heading: "JUDGING",
         rows: &[
+            SettingId::JudgeRule,
             SettingId::JudgeAlgorithm,
             SettingId::JudgeWidthKeyPGreat,
             SettingId::JudgeWidthKeyGreat,
@@ -152,6 +153,7 @@ fn judge_width_description(tier: &str, lanes: RowDescriptionText) -> String {
 /// own here is described by the table's line of help.
 pub(crate) fn description(id: SettingId) -> String {
     let entry = match id {
+        SettingId::JudgeRule => RowDescriptionText::JudgeRule,
         SettingId::JudgeAlgorithm => RowDescriptionText::JudgeAlgorithm,
         SettingId::JudgeWidthKeyPGreat => return judge_width_description("PGREAT", RowDescriptionText::LanesOfKeys),
         SettingId::JudgeWidthKeyGreat => return judge_width_description("GREAT", RowDescriptionText::LanesOfKeys),

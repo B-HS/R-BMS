@@ -259,18 +259,20 @@ pub enum ScoreFlag {
     Assist,
     JudgeWidth,
     TotalOverride,
+    JudgeRule,
     UnknownBuild,
     Guest,
 }
 
 impl ScoreFlag {
     /// Every flag this client understands, in the server's declaration order.
-    pub const ALL: [ScoreFlag; 7] = [
+    pub const ALL: [ScoreFlag; 8] = [
         ScoreFlag::Autoplay,
         ScoreFlag::ScratchAuto,
         ScoreFlag::Assist,
         ScoreFlag::JudgeWidth,
         ScoreFlag::TotalOverride,
+        ScoreFlag::JudgeRule,
         ScoreFlag::UnknownBuild,
         ScoreFlag::Guest,
     ];
@@ -283,6 +285,7 @@ impl ScoreFlag {
             ScoreFlag::Assist => "ASSIST",
             ScoreFlag::JudgeWidth => "JUDGE_WIDTH",
             ScoreFlag::TotalOverride => "TOTAL_OVERRIDE",
+            ScoreFlag::JudgeRule => "JUDGE_RULE",
             ScoreFlag::UnknownBuild => "UNKNOWN_BUILD",
             ScoreFlag::Guest => "GUEST",
         }
@@ -309,6 +312,7 @@ impl ScoreFlag {
             ScoreFlag::Assist => "assist options",
             ScoreFlag::JudgeWidth => "widened judge",
             ScoreFlag::TotalOverride => "TOTAL override",
+            ScoreFlag::JudgeRule => "another judge rule",
             ScoreFlag::UnknownBuild => "unrecognised client build",
             ScoreFlag::Guest => "guest submission",
         }
@@ -452,6 +456,10 @@ pub struct CourseSubmission {
     /// [`CourseSubmission::scratch_auto`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assist: Vec<String>,
+    /// The judge rule the stages were judged by, as [`ScoreSubmission::rule`] names it. Left out of
+    /// the body for the reference's own, for the same reason as [`CourseSubmission::scratch_auto`].
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub rule: String,
     /// The course gauge the course finished on: its last played stage's.
     ///
     /// This and the two fields after it are left out of the body when absent: a course kept by a

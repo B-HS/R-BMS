@@ -15,8 +15,10 @@
 use rbms_course::CourseRun;
 use rbms_ir::mapping::{RunAssists, ir_clear, ir_course_gauge};
 use rbms_ir::{API_VERSION, ChartId, CourseStagePlay, JudgeBreakdown, PlayerId};
-use rbms_judge::clear_type_from_id;
 use rbms_judge::gauge_tables::CourseGaugeMode;
+use rbms_judge::{JudgeRule, clear_type_from_id};
+
+use crate::judge_setup::submitted_rule;
 
 /// Reason a course whose file is not marked for release is never submitted
 /// (`CourseResult.java:96`). The caller adds it to the per-stage reasons it hands
@@ -35,16 +37,21 @@ const DEFAULT_LNTYPE: i32 = 0;
 pub(crate) struct CourseFacts {
     pub(crate) gauge_rule: CourseGaugeMode,
     pub(crate) stages: Vec<CourseStagePlay>,
+    /// The rule the stages were judged by: LR2's once one of them was.
+    pub(crate) judge_rule: JudgeRule,
 }
 
 impl CourseFacts {
     /// A course about to be played under `gauge_rule`, with no stage played yet.
     pub(crate) fn starting(gauge_rule: CourseGaugeMode) -> CourseFacts {
-        CourseFacts { gauge_rule, stages: Vec::new() }
+        CourseFacts { gauge_rule, ..CourseFacts::default() }
     }
 
-    /// Add the stage just played, as its own score submission states it.
-    pub(crate) fn push_stage(&mut self, stage: CourseStagePlay) {
+    /// Add the stage just played, as its own score submission states it, judged by `rule`.
+    pub(crate) fn push_stage(&mut self, stage: CourseStagePlay, rule: JudgeRule) {
+        if rule != JudgeRule::default() {
+            self.judge_rule = rule;
+        }
         self.stages.push(stage);
     }
 }
@@ -68,7 +75,8 @@ pub(crate) fn course_updates_score(stage_reasons: &[Option<String>], assist: Run
 /// it: SCRATCH AUTO, and the assist tags ([`assist_flags`]). A course with none sends neither field.
 ///
 /// `facts` says how the stages were played: the course states the gauge it finished on (its last
-/// stage's), the COURSE GAUGE rule, and every stage played, in order.
+/// stage's), the COURSE GAUGE rule, the judge rule where it is not the reference's, and every stage
+/// played, in order.
 pub(crate) fn build_course_submission(run: &CourseRun, player: &str, assist: RunAssists, facts: &CourseFacts) -> rbms_ir::dto::CourseSubmission {
     let totals = run.totals;
     let counts = totals.counts;
@@ -102,6 +110,7 @@ pub(crate) fn build_course_submission(run: &CourseRun, player: &str, assist: Run
         trophy: run.trophy().map(|t| t.name.clone()),
         scratch_auto: assist.scratch_auto,
         assist: assist.tags(),
+        rule: submitted_rule(facts.judge_rule),
         gauge: facts.stages.last().map(|stage| stage.gauge),
         course_gauge: Some(ir_course_gauge(facts.gauge_rule)),
         stages: facts.stages.clone(),

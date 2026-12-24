@@ -6,7 +6,8 @@ use rbms_judge::gauge_tables::GaugeSetId;
 use rbms_judge::ln::LnMode;
 use rbms_judge::matcher::GaugeShift;
 pub use rbms_judge::matcher::ScratchDir;
-use rbms_judge::windows::{JudgeWindowRule, JudgeWindowSet};
+use rbms_judge::rule::JudgeRule;
+use rbms_judge::windows::JudgeWindowRule;
 use rbms_judge::{GaugeKind, JudgeEngine, JudgeResult};
 use rbms_model::{Model, NoteKind};
 
@@ -170,15 +171,14 @@ fn collect_actions(model: &Model) -> Vec<(i64, usize, AutoAction)> {
     v
 }
 
-/// Give `judge` all four timing tables of `model`'s mode, scaled by the chart's judgerank under the
-/// mode's [`JudgeWindowRule`] and then by the user's JUDGE WIDTH rates.
+/// Give `judge` all four timing tables `rule` has for `model`'s mode, scaled by the chart's judgerank
+/// under the rule's [`JudgeWindowRule`] for it and then by the user's JUDGE WIDTH rates.
 ///
 /// The rule decides both the judgerank a `#RANK`/`#DEFEXRANK` resolves to and which judge indices
 /// hold their tabulated width, so it has to be picked from the mode rather than assumed.
-fn apply_window_set(judge: &mut JudgeEngine, model: &Model, key: [i32; JUDGE_WIDTH_TIER_COUNT], scratch: [i32; JUDGE_WIDTH_TIER_COUNT]) {
-    let rule = JudgeWindowRule::for_mode(&model.mode);
-    let judgerank = rule.judgerank_for(model.meta.rank, model.meta.defexrank);
-    judge.apply_window_set(&JudgeWindowSet::for_mode(&model.mode, judgerank, key, scratch));
+fn apply_window_set(judge: &mut JudgeEngine, rule: JudgeRule, model: &Model, key: [i32; JUDGE_WIDTH_TIER_COUNT], scratch: [i32; JUDGE_WIDTH_TIER_COUNT]) {
+    let judgerank = rule.window_rule(&model.mode).judgerank_for(model.meta.rank, model.meta.defexrank);
+    judge.apply_window_set(&rule.window_set(&model.mode, judgerank, key, scratch));
 }
 
 /// Run a full autoplay pass and return the resulting judge engine. Verification helper
@@ -231,7 +231,7 @@ impl Player {
         let (model, auto) = take_auto_lanes(model, &auto_lanes);
         let mut judge = JudgeEngine::from_model_for_mode(&model);
         judge.set_autoplay(autoplay);
-        apply_window_set(&mut judge, &model, UNMODIFIED_JUDGE_RATES, UNMODIFIED_JUDGE_RATES);
+        apply_window_set(&mut judge, JudgeRule::default(), &model, UNMODIFIED_JUDGE_RATES, UNMODIFIED_JUDGE_RATES);
         let bg = collect_bg(&model, auto.as_ref().map_or(&[][..], |auto| auto.heads.as_slice()));
         let heads = collect_note_heads(&model);
         let actions = collect_actions(&model);
@@ -272,6 +272,13 @@ impl Player {
         self.set_judge_window_rates([rate_percent; JUDGE_WIDTH_TIER_COUNT], [rate_percent; JUDGE_WIDTH_TIER_COUNT]);
     }
 
+    /// Judge the chart by `rule` at the widths it states, which a later
+    /// [`set_judge_window_rates`](Self::set_judge_window_rates) widens or narrows.
+    pub fn set_judge_rule(&mut self, rule: JudgeRule) {
+        self.judge.apply_rule(rule, &self.model.mode);
+        self.set_judge_window_rates(UNMODIFIED_JUDGE_RATES, UNMODIFIED_JUDGE_RATES);
+    }
+
     /// Reference implementation JUDGE WIDTH: per-tier `[PGREAT, GREAT, GOOD]` percentages for key lanes and for
     /// scratch lanes (`JudgeManager.java:169-174`). The chart's own judgerank (`#RANK`/`#DEFEXRANK`)
     /// is applied first, then these rates — BAD and the 空POOR band never widen, and each tier is
@@ -280,12 +287,14 @@ impl Player {
     /// Both passes run under the mode's [`JudgeWindowRule`], so a pop'n chart takes the PMS
     /// judgerank column and its per-index fixjudge rather than the beat-mode one.
     pub fn set_judge_window_rates(&mut self, key: [i32; JUDGE_WIDTH_TIER_COUNT], scratch: [i32; JUDGE_WIDTH_TIER_COUNT]) {
-        apply_window_set(&mut self.judge, &self.model, key, scratch);
+        let rule = self.judge.rule();
+        apply_window_set(&mut self.judge, rule, &self.model, key, scratch);
     }
 
-    /// The judgerank rule this chart's mode is judged under (`JudgeProperty.java:21, 32, 43, 54`).
+    /// The judgerank rule this chart is judged under: its mode's
+    /// (`JudgeProperty.java:21, 32, 43, 54`), or LR2's under LR2's rule.
     pub fn judge_window_rule(&self) -> JudgeWindowRule {
-        JudgeWindowRule::for_mode(&self.model.mode)
+        self.judge.rule().window_rule(&self.model.mode)
     }
 
     /// Reference implementation LONGNOTE MARGIN rate (percent of the mode's stock margin).

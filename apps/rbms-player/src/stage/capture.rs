@@ -1360,7 +1360,7 @@ fn finished_course(app: &mut App, chart: &Path, stages: usize, failing: Option<u
             empty_poor: summary.empty_poor,
             fast: summary.fast,
             slow: summary.slow,
-            combo_breaks: crate::combo_breaks(&mode, summary.counts),
+            combo_breaks: crate::combo_breaks(rbms_judge::JudgeRule::default(), &mode, summary.counts),
             max_combo: summary.max_combo,
             combo_at_end: session.standing_combo(),
             gauge_value: summary.gauge_value,

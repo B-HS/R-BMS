@@ -50,10 +50,11 @@ use rbms_store::scoredb::{
     ReplayState, SKIPPED_OLD_SCRATCH_AUTO_RULE, ScoreDb, SyncCandidate, SyncState, SyncWalk, TraceAnswer, UNSET_MINIMUM, charged_minbp, gauge_token, mode_name,
     random_token,
 };
-use rbms_store::{REFERENCE_RECORD_RULE_VERSION, SCRATCH_AUTO_ASSIST};
+use rbms_store::{REFERENCE_RECORD_RULE_VERSION, SCRATCH_AUTO_ASSIST, ln_mode_of_record_key};
 
 use crate::ir_outcome::{IrLineKind, truncate};
 use crate::ir_replay::{to_ir_replay, wire_carries};
+use crate::judge_setup::{rule_of_record_key, submitted_rule};
 use crate::notify::{notify_text, notify_with};
 use crate::text::menus::ir_outcome::RecordIrLineText;
 use crate::text::notices::{StatusText, installed, installed_with};
@@ -877,10 +878,11 @@ fn replay_upload_of(candidate: &SyncCandidate, replay_dir: &Path) -> Option<Opti
 /// note for a chart that states its own. A chart that declares charge notes is not read here, so
 /// such a play is sent as plain long notes.
 fn rebuilt_lntype(ln_mode_key: &str) -> i32 {
-    if ln_mode_key == SCORE_LN_MODE_FROM_CHART {
+    let ln_mode = ln_mode_of_record_key(ln_mode_key);
+    if ln_mode == SCORE_LN_MODE_FROM_CHART {
         return i32::from(rbms_judge::ln::LnMode::LongNote.id());
     }
-    i32::from(rbms_config::ln_mode_from_token(ln_mode_key).id())
+    i32::from(rbms_config::ln_mode_from_token(ln_mode).id())
 }
 
 /// The millisecond a play ended at: the one its replay is named by when the replay is of the same
@@ -932,7 +934,7 @@ pub(crate) fn rebuilt_submission(log: &PlayLog, facts: Option<&ChartFacts>) -> S
             miss: counts[JUDGE_MISS],
             fast: 0,
             slow: 0,
-            combobreak: mode.map_or(log.minbp, |mode| combo_breaks(mode, counts)),
+            combobreak: mode.map_or(log.minbp, |mode| combo_breaks(rule_of_record_key(&log.ln_mode), mode, counts)),
             epg: log.judge.early[JUDGE_PGREAT],
             lpg: log.judge.late[JUDGE_PGREAT],
             egr: log.judge.early[JUDGE_GREAT],
@@ -982,7 +984,7 @@ pub(crate) fn rebuilt_submission(log: &PlayLog, facts: Option<&ChartFacts>) -> S
         replay_id: None,
         seed: u64::try_from(log.seed).unwrap_or(0),
         judge_algorithm: String::new(),
-        rule: String::new(),
+        rule: submitted_rule(rule_of_record_key(&log.ln_mode)),
         skin: String::new(),
         client_build_sha256: None,
         client_platform: None,

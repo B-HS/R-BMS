@@ -44,7 +44,7 @@ const BOUNDS_PER_PAIR: usize = 2;
 const CLAMPED_INDEX_COUNT: usize = 4;
 
 /// Number of JUDGE WIDTH tiers the user can widen or narrow (`JudgeProperty.java:263`): PG, GR, GD.
-const JUDGE_WIDTH_TIER_COUNT: usize = 3;
+pub(crate) const JUDGE_WIDTH_TIER_COUNT: usize = 3;
 
 /// The judgerank percentage that leaves a window at its tabulated width.
 const FIXED_JUDGERANK_PERCENT: i32 = 100;
@@ -54,7 +54,7 @@ const FIXED_JUDGERANK_PERCENT: i32 = 100;
 pub const UNMODIFIED_JUDGE_WIDTH_RATES: [i32; JUDGE_WIDTH_TIER_COUNT] = [100; JUDGE_WIDTH_TIER_COUNT];
 
 /// Denominator of every percentage in this module.
-const PERCENT_DENOMINATOR: i64 = 100;
+pub(crate) const PERCENT_DENOMINATOR: i64 = 100;
 
 /// Column of `JudgeWindowRule.judgerank` that carries a `#RANK`'s scalar judgerank
 /// (`BMSPlayerRule.java:62`). It is the GREAT column, the one neither rule fixes.
@@ -88,16 +88,26 @@ const BAND_JUDGE: [Judge; WINDOW_RULE_INDEX_COUNT] = [Judge::PerfectGreat, Judge
 ///
 /// `Normal` scales PG/GR/GD/BD together and fixes only the 空POOR band. `Pms` fixes PG, BD and
 /// 空POOR, scales GR and GD alone, and then clamps the scaled pair so it can neither be narrower
-/// than PG nor wider than BAD.
+/// than PG nor wider than BAD. `Lr2` scales PG/GR/GD by LR2's own table instead of in proportion, and
+/// fixes BAD and 空POOR ([`crate::rule`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum JudgeWindowRule {
     Normal,
     Pms,
+    Lr2,
 }
 
 impl JudgeWindowRule {
-    /// Both rules, in the reference implementation's declaration order.
-    pub const ALL: [JudgeWindowRule; 2] = [JudgeWindowRule::Normal, JudgeWindowRule::Pms];
+    /// The rules, in the reference implementation's declaration order.
+    pub const ALL: [JudgeWindowRule; 3] = [JudgeWindowRule::Normal, JudgeWindowRule::Pms, JudgeWindowRule::Lr2];
+
+    /// LR2oraja's `JudgeWindowRule.LR2` judgerank table, laid out like
+    /// [`NORMAL_JUDGERANK`](Self::NORMAL_JUDGERANK): VERY EASY, which LR2 has no windows for, is NORMAL.
+    pub const LR2_JUDGERANK: [[i32; WINDOW_RULE_INDEX_COUNT]; RANK_COUNT] =
+        [[25, 25, 25, 100, 100], [50, 50, 50, 100, 100], [75, 75, 75, 100, 100], [100, 100, 100, 100, 100], [75, 75, 75, 100, 100]];
+
+    /// LR2oraja's `JudgeWindowRule.LR2` fixjudge: BAD and the 空POOR band ignore judgerank.
+    pub const LR2_FIXJUDGE: [bool; WINDOW_RULE_INDEX_COUNT] = [false, false, false, true, true];
 
     /// `JudgeProperty.java:210` NORMAL judgerank table. Rows are `#RANK`
     /// (VERYHARD, HARD, NORMAL, EASY, VERYEASY), columns are judge index (PG, GR, GD, BD, MS).
@@ -119,6 +129,7 @@ impl JudgeWindowRule {
         match self {
             JudgeWindowRule::Normal => Self::NORMAL_JUDGERANK,
             JudgeWindowRule::Pms => Self::PMS_JUDGERANK,
+            JudgeWindowRule::Lr2 => Self::LR2_JUDGERANK,
         }
     }
 
@@ -127,6 +138,7 @@ impl JudgeWindowRule {
         match self {
             JudgeWindowRule::Normal => Self::NORMAL_FIXJUDGE,
             JudgeWindowRule::Pms => Self::PMS_FIXJUDGE,
+            JudgeWindowRule::Lr2 => Self::LR2_FIXJUDGE,
         }
     }
 
@@ -182,7 +194,12 @@ impl JudgeWindowRule {
     ///
     /// A negative judgerank is clamped to 0, the guard this engine has always had; the reference
     /// does not clamp because none of its judgerank sources go below zero.
+    ///
+    /// [`JudgeWindowRule::Lr2`] reads its widths off a table of its own ([`crate::rule`]).
     pub fn create(self, org: &JudgeWindows, judgerank: [i32; WINDOW_RULE_INDEX_COUNT]) -> JudgeWindows {
+        if self == JudgeWindowRule::Lr2 {
+            return crate::rule::lr2_windows(org, judgerank[PGREAT_JUDGE_INDEX]);
+        }
         let fixjudge = self.fixjudge();
         let src = [org.pg, org.gr, org.gd, org.bd, org.ms.unwrap_or((0, 0))];
         let mut judge = [0i64; WINDOW_RULE_INDEX_COUNT * BOUNDS_PER_PAIR];
@@ -243,11 +260,11 @@ pub struct JudgeProperty {
     pub miss_condition: MissCondition,
 }
 
-const fn w5(pg: (i64, i64), gr: (i64, i64), gd: (i64, i64), bd: (i64, i64), ms: (i64, i64)) -> JudgeWindows {
+pub(crate) const fn w5(pg: (i64, i64), gr: (i64, i64), gd: (i64, i64), bd: (i64, i64), ms: (i64, i64)) -> JudgeWindows {
     JudgeWindows { pg, gr, gd, bd, ms: Some(ms) }
 }
 
-const fn w4(pg: (i64, i64), gr: (i64, i64), gd: (i64, i64), bd: (i64, i64)) -> JudgeWindows {
+pub(crate) const fn w4(pg: (i64, i64), gr: (i64, i64), gd: (i64, i64), bd: (i64, i64)) -> JudgeWindows {
     JudgeWindows { pg, gr, gd, bd, ms: None }
 }
 

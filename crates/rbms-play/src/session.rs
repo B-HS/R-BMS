@@ -11,6 +11,7 @@ use rbms_judge::gauge::{GaugeAutoShift, GaugeIndex};
 use rbms_judge::gauge_tables::GaugeSetId;
 use rbms_judge::ln::LnMode;
 use rbms_judge::matcher::{ScratchDir, UNMODIFIED_PLAYBACK_PERCENT};
+use rbms_judge::rule::JudgeRule;
 use rbms_judge::windows::JudgeWindowRule;
 use rbms_judge::{ClearType, GaugeKind, Judge, JudgeEngine, JudgeResult};
 use rbms_model::{Model, TimeLine};
@@ -218,6 +219,8 @@ impl Default for SessionOptions {
 /// [`PlaySession::set_judge_setup`] replaces them before play begins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JudgeSetup {
+    /// Whose windows and habits the run is judged by.
+    pub rule: JudgeRule,
     /// Per-tier `[PGREAT, GREAT, GOOD]` JUDGE WIDTH percentages for key lanes.
     pub judge_rate_key: [i32; JUDGE_WIDTH_TIER_COUNT],
     /// Per-tier JUDGE WIDTH percentages for scratch lanes.
@@ -239,6 +242,7 @@ pub struct JudgeSetup {
 impl Default for JudgeSetup {
     fn default() -> Self {
         JudgeSetup {
+            rule: JudgeRule::default(),
             judge_rate_key: UNMODIFIED_JUDGE_RATES,
             judge_rate_scratch: UNMODIFIED_JUDGE_RATES,
             longnote_margin_rate: UNMODIFIED_RATE_PERCENT,
@@ -1221,6 +1225,7 @@ fn apply_setup(player: &mut Player, setup: &Setup) {
         player.set_gauge_set(set);
     }
     player.set_gauge(setup.gauge);
+    player.set_judge_rule(setup.judge.rule);
     player.set_judge_window_rates(setup.judge.judge_rate_key, setup.judge.judge_rate_scratch);
     player.set_longnote_margin_rate(setup.judge.longnote_margin_rate);
     player.set_algorithm(setup.judge.algorithm);
@@ -1626,6 +1631,7 @@ mod tests {
     fn the_judge_setup_reaches_the_engine() {
         let mut session = PlaySession::new(one_note(), SessionOptions::default());
         let setup = JudgeSetup {
+            rule: JudgeRule::Lr2,
             judge_rate_key: [120, 110, 105],
             judge_rate_scratch: [90, 95, 100],
             longnote_margin_rate: 150,

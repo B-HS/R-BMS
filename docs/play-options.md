@@ -379,7 +379,7 @@ START + 턴테이블의 세부
 | MISSING CHARTS, DOWNLOAD FOLDER | 없음(2026-10-23 새 행) | SETTINGS > SELECT(MISSING CHARTS 는 SONG LIST 구역, DOWNLOAD FOLDER 는 DOWNLOADS 구역. 13절) |
 | 5KEYS LAYOUT | SETTINGS > PLAY | SETTINGS > DISPLAY(내장 필드만 읽는 행. WHITE NUMBER, JUDGE TEXT Y 아래) |
 | TOTAL | SETTINGS > GAUGE | SETTINGS > JUDGE(게이지 규칙 행들 아래) |
-| JUDGE ALGORITHM, JUDGE WIDTH 6행, LN MARGIN, LN MODE, GAUGE SET, GAUGE AUTO SHIFT, BOTTOM SHIFTABLE | SETTINGS > JUDGE | 그대로. GAUGE SET(AUTO·LR2)은 단일 곡 전용이 되었고 코스는 COURSE GAUGE 가 표를 정한다 |
+| JUDGE RULE(27절), JUDGE ALGORITHM, JUDGE WIDTH 6행, LN MARGIN, LN MODE, GAUGE SET, GAUGE AUTO SHIFT, BOTTOM SHIFTABLE | SETTINGS > JUDGE | 그대로. GAUGE SET(AUTO·LR2)은 단일 곡 전용이 되었고 코스는 COURSE GAUGE 가 표를 정한다 |
 | SCRATCH SIDE, KEY CONFIG | SETTINGS > INPUT | 그대로. SETTINGS 의 SCRATCH SIDE 는 내장 필드의 값이고(스킨이 그리는 동안 행 옆에 `SKIN OPTION COMES FIRST` 표지가 붙는다), 스킨이 그리는 화면의 스크래치 쪽은 PLAY 메뉴 LANE 묶음의 스킨 옵션 SCRATCH SIDE 다. 이름이 같은 두 행은 다른 값이다 |
 | DISPLAY 의 나머지, NETWORK, AUDIO, SELECT | — | 그대로 |
 
@@ -1362,3 +1362,33 @@ SETTINGS > PLAY 의 CHART 묶음에 있다. 사용자가 고른 추가 기능 "D
 - 기본 스킨과 내장 필드가 모두 그린다. 외부 스킨은 스킨의 `note` 가 `bpm`·`stop`·`time` 선을 정했으면 그 모양으로, 없으면 BPM GUIDE 를 그리지 않는다.
 
 구현 위치: 차트 변형 `crates/rbms-chart/src/sides.rs`, 판의 옵션 `apps/rbms-player/src/chart_options.rs`, 어시스트와 태그 `crates/rbms-ir/src/mapping.rs`(`RunAssists`), 창 `stage/play/press_windows.rs`, 그리기 `crates/rbms-render/src/playfield.rs`(내장)·`skin_render/notes.rs`(스킨)·`assets/skins/rbms-default/lua/play/field.lua`.
+
+## 27. 판정 규칙(JUDGE RULE, 2026-12-24)
+
+SETTINGS > JUDGE 의 첫 행이다. 어느 게임의 판정으로 칠지 고른다. 저장은 `judge.judge_rule`, 기본은 BEATORAJA(지금까지의 판정)다. 결정은 [ADR](./acknowledge/2026-12-24-adr-lr2-judge-rule.md).
+
+| 값 | 판정 폭 |
+| --- | --- |
+| BEATORAJA | 키 모드마다 원본의 표. `#RANK` 가 네 폭을 비례로 줄인다 |
+| LR2 | 모든 키 모드에서 아래 표. `#RANK` 는 PG·GR·GD 만 줄이고 BAD 와 빈 POOR 는 그대로다 |
+
+LR2 의 폭(± ms)
+
+| `#RANK` | PGREAT | GREAT | GOOD | BAD | 빈 POOR(이른 쪽) |
+| --- | --- | --- | --- | --- | --- |
+| 0 VERY HARD | 8 | 24 | 40 | 200 | 1000 |
+| 1 HARD | 15 | 30 | 60 | 200 | 1000 |
+| 2 NORMAL | 18 | 40 | 100 | 200 | 1000 |
+| 3 EASY | 21 | 60 | 120 | 200 | 1000 |
+| 4 VERY EASY | NORMAL 과 같다(LR2 에 없는 값) | | | | |
+
+![같은 차트의 JUDGE AREA, 왼쪽은 BEATORAJA, 오른쪽은 LR2](./assets/2026-12-24-lr2-judge/judge-area.png)
+
+- `#DEFEXRANK` 와 표 사이의 값은 두 줄 사이를 직선으로 읽는다. 롱노트 끝의 PG·GR·GD 는 모두 GOOD 폭이다.
+- 폭 말고 다른 것도 LR2 를 따른다. 누를 때 BAD 범위에 있던 다른 노트도 함께 BAD 가 된다. 롱노트 머리는 GOOD 보다 늦으면 잡히지 않는다. 일찍 뗀 롱노트는 BAD 가 최악이다. 빈 POOR 는 콤보를 끊지 않는다(5키·9키에서도).
+- JUDGE WIDTH, LN MARGIN, JUDGE ALGORITHM, LN MODE 는 두 규칙에서 똑같이 듣는다. 게이지는 GAUGE SET 이 따로 정한다. 게이지까지 LR2 로 하려면 GAUGE SET 도 LR2 로 고른다.
+- 기록은 규칙마다 따로 견준다. 플레이 중의 LOCAL BEST, 결과 화면의 이전 기록과 NEW RECORD, 고스트가 같은 규칙의 기록만 읽는다(저장 키 `LR2/…`, `rbms_store::record_key`). 선곡 막대의 램프와 랭크는 LN 방식이 다른 기록처럼 두 규칙 가운데 가장 좋은 것을 보인다.
+- LR2 판도 전부 저장하고 보낸다. 서버는 `JUDGE_RULE` 표지를 달고 순위와 단위에 넣지 않는다. 올리는 리플레이 형식에 규칙의 자리가 없어 리플레이는 올리지 않는다. 로컬 리플레이는 규칙을 적고 그 규칙으로 재생한다.
+- 플레이 화면의 옵션 줄에 `LR2 JUDGE` 가 붙는다. 어시스트는 아니다.
+
+구현 위치: `crates/rbms-judge/src/rule.rs`(규칙과 폭), `matcher.rs`(BAD 와 롱노트의 습관), `apps/rbms-player/src/judge_setup.rs`(설정·리플레이·기록 키), 서버 `web/src/server/service/domain/score/ranked-policy.ts`.

@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 use rbms_chart::shuffle::NoteOption;
 use rbms_config::{Config, LN_MODE_LABELS, LaneOption};
+use rbms_judge::JudgeRule;
 use rbms_judge::ln::LnMode;
 use rbms_model::Mode;
 use rbms_play::PlaySession;
@@ -43,6 +44,7 @@ const CONSTANT: &str = "CONSTANT";
 const LEGACY_NOTE: &str = "LEGACY NOTE";
 const NO_MINE: &str = "NO MINE";
 const BPM_GUIDE: &str = "BPM GUIDE";
+const LR2_JUDGE: &str = "LR2 JUDGE";
 
 /// Where a run starting now was picked: the last [`ORIGIN_DEPTH`] titles of the folders open in the
 /// song browser, outermost first, joined by [`ORIGIN_SEPARATOR`]. Nothing for a run the browser did
@@ -59,10 +61,12 @@ fn origin_of(shared: &AppShared) -> Arc<str> {
 }
 
 /// The assists a run is played with as [`assists_of`] names them: what was done to its chart or
-/// shown over it, whether SCRATCH AUTO plays a lane of it, the LN MODE it is judged by, and whether it is judged wider than its chart asks.
+/// shown over it, whether SCRATCH AUTO plays a lane of it, the rule and the LN MODE it is judged by,
+/// and whether it is judged wider than its chart asks.
 struct Assisted {
     options: ChartOptions,
     scratch_auto: bool,
+    rule: JudgeRule,
     ln_mode: LnMode,
     ex_judge: bool,
 }
@@ -70,7 +74,14 @@ struct Assisted {
 impl Assisted {
     /// The assists `session` is played with.
     fn of_session(session: &PlaySession, options: ChartOptions) -> Assisted {
-        Assisted { options, scratch_auto: session.auto_lanes().contains(&true), ln_mode: session.ln_mode(), ex_judge: is_custom_judge(&session.judge_setup()) }
+        let setup = session.judge_setup();
+        Assisted {
+            options,
+            scratch_auto: session.auto_lanes().contains(&true),
+            rule: setup.rule,
+            ln_mode: session.ln_mode(),
+            ex_judge: is_custom_judge(&setup),
+        }
     }
 
     /// The assists the settings hold for a run of `mode` started now: SCRATCH AUTO only where the
@@ -80,15 +91,17 @@ impl Assisted {
         Assisted {
             options,
             scratch_auto: scratch_auto_lanes(mode, config.play.scratch_auto).contains(&true),
+            rule: config.judge.judge_rule,
             ln_mode: config.judge.ln_mode,
             ex_judge: is_custom_judge(&judge_setup_of(config)),
         }
     }
 }
 
-/// The assists `assisted` names, in the order LANE OPTION, SCRATCH AUTO, the LN MODE, EX JUDGE,
-/// CONSTANT, LEGACY NOTE, NO MINE and BPM GUIDE, each only when it is on. The LN MODE is named only where it is not LN and
-/// `ln_mode_decides` -- the chart leaves its long notes to it -- since it changes nothing of a chart
+/// The assists `assisted` names, in the order LR2 JUDGE, LANE OPTION, SCRATCH AUTO, the LN MODE,
+/// EX JUDGE, CONSTANT, LEGACY NOTE, NO MINE and BPM GUIDE, each only when it is on. LR2's judge rule
+/// is no assist, and is named with them since a run judged by it reads by other widths. The LN MODE
+/// is named only where it is not LN and `ln_mode_decides` -- the chart leaves its long notes to it -- since it changes nothing of a chart
 /// that states its own.
 fn assists_of(shared: &AppShared, assisted: &Assisted, ln_mode_decides: bool) -> Arc<str> {
     let play = &shared.config.play;
@@ -96,6 +109,7 @@ fn assists_of(shared: &AppShared, assisted: &Assisted, ln_mode_decides: bool) ->
     let ln_mode_name = (ln_mode_decides && ln_mode != LnMode::LongNote).then(|| LN_MODE_LABELS.get(usize::from(ln_mode.id())).copied()).flatten();
     let lane_option = assisted.options.lane_option;
     let named = [
+        (assisted.rule == JudgeRule::Lr2).then_some(LR2_JUDGE),
         (lane_option != LaneOption::Off).then(|| lane_option.label()),
         assisted.scratch_auto.then_some(SCRATCH_AUTO),
         ln_mode_name,

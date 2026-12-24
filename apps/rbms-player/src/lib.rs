@@ -19,7 +19,7 @@ use rbms_chart::shuffle::NoteOption;
 use rbms_chart::to_model;
 use rbms_config::{
     Config, HISPEED_MAX, HISPEED_MIN, LANE_SHADE_MAX, LANE_SHADE_MIN, LANE_SHADE_STEP, LaneOption, PLAY_ESCAPE_DOUBLE_MS, PLAY_ESCAPE_HOLD_MS, PlayEscape,
-    SortMode, TableSource, algorithm_token, gauge_auto_shift_token, gauge_from_name, gauge_set_token, gauge_token, ln_mode_token,
+    SortMode, TableSource, algorithm_token, gauge_auto_shift_token, gauge_from_name, gauge_set_token, gauge_token, judge_rule_token, ln_mode_token,
 };
 #[cfg(test)]
 use rbms_ir::ChartId;

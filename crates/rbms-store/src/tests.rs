@@ -400,6 +400,7 @@ fn sample_replay() -> Replay {
         scratch_auto: true,
         gauge: "HARD".into(),
         judge: ReplayJudge {
+            rule: "LR2".to_string(),
             algorithm: "Combo".into(),
             judge_rate_key: [95, 90, 85],
             judge_rate_scratch: [110, 105, 100],

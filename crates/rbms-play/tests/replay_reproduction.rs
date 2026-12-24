@@ -53,10 +53,11 @@ fn end_us() -> i64 {
 }
 
 /// A JUDGE screen set to something other than its defaults on every row that this chart can show:
-/// a different candidate algorithm, widened and narrowed timing tiers, a longer release margin, a
+/// LR2's judge rule, a different candidate algorithm, widened and narrowed timing tiers, a longer release margin, a
 /// gauge table no mode selects, and an auto-shift that re-picks every frame.
 fn custom_setup() -> JudgeSetup {
     JudgeSetup {
+        rule: rbms_judge::JudgeRule::Lr2,
         judge_rate_key: [140, 120, 90],
         judge_rate_scratch: [80, 150, 100],
         longnote_margin_rate: 150,

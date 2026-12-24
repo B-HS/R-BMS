@@ -15,7 +15,7 @@
 - 2026-12-24 추가 기능 8개. 사용자 요청 원문: "1-7번, 12번 이렇게하면 좋겠네 구현해봐"(동영상 BGA, LR2 판정 폭, DP 옵션, 플레이 중 재시작, 보조 옵션, 점수 가져오기, 외부 랭킹, 스크린샷 키). LR2 스킨, ASIO·WASAPI 독점, Windows 블루투스 보정, `/random` 입력은 고르지 않았다.
 - 진행 방식: `dev` 로 가는 PR 여섯을 차례로 쌓아 올리고 병합은 사용자가 한다. 버전은 `release.yml` 이 올리므로 바꾸지 않는다.
   - [x] H1. DP 옵션 FLIP·BATTLE 과 NO MINE·BPM GUIDE·JUDGE AREA(브랜치 `feat/play-options`). [ADR](acknowledge/2026-12-24-adr-lane-option-and-note-assists.md), [play-options.md](play-options.md) 26절
-  - [ ] H2. LR2 판정(브랜치 `feat/lr2-judge`)
+  - [x] H2. LR2 판정(브랜치 `feat/lr2-judge`). [ADR](acknowledge/2026-12-24-adr-lr2-judge-rule.md), [play-options.md](play-options.md) 27절
   - [ ] H3. 플레이 중 재시작과 스크린샷 키(브랜치 `feat/quick-retry-and-screenshot`)
   - [ ] H4. 동영상 BGA(브랜치 `feat/video-bga-formats`)
   - [ ] H5. LR2·beatoraja 점수 가져오기(브랜치 `feat/score-import`)

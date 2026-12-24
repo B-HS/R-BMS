@@ -4,6 +4,7 @@ use rbms_ir::{
     ChartId, ChartRankingQuery, ClearLamp, CourseGaugeType, CourseStagePlay, CourseSubmission, GaugeType, IrError, PlayerId, PlayerProfile, RandomOption,
     ReplayData, ScoreRecord, ScoreServer, ScoreSubmission, ServerInfo, SubmitResponse,
 };
+use rbms_judge::JudgeRule;
 use rbms_judge::gauge_tables::CourseGaugeMode;
 
 use super::{CourseFacts, UNRELEASED_COURSE_REASON, build_course_submission, course_block_reason, course_updates_score};
@@ -237,7 +238,7 @@ fn played_on(gauge: GaugeType, lntype: i32) -> CourseStagePlay {
 fn facts_of(rule: CourseGaugeMode, stages: &[CourseStagePlay]) -> CourseFacts {
     let mut facts = CourseFacts::starting(rule);
     for stage in stages {
-        facts.push_stage(*stage);
+        facts.push_stage(*stage, JudgeRule::default());
     }
     facts
 }
