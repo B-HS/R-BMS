@@ -3060,6 +3060,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rbms-match"
+version = "1.0.2"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "rbms-model"
 version = "1.0.2"
 

@@ -5,7 +5,7 @@ Last updated 2026-11-19 · matches `dev` at `fe1f427`: the 2026-11-19 feature up
 Per-crate API + invariants reference, accurate to the current code. Generated from a full read of each
 crate; see `architecture.md` for the big picture and `development.md` for build/test/conventions.
 
-Dependency order: the per-crate table in `architecture.md` is the reference (it lists each crate's workspace dependencies). In short: `apps/rbms-player` uses every library crate; `rbms-config` depends on `rbms-chart`, `rbms-judge`, `rbms-store` (for the durable writes both persistence paths share, `write_atomic` and, for the settings file that holds the token, `write_atomic_private` and `restrict_to_owner`) and `rbms-skin` (the skin-type and customisation vocabulary of `Config.skin`); `rbms-render` on `rbms-model`, `rbms-chart` and `rbms-skin`; `rbms-video`, `rbms-audio`, `rbms-store`, `rbms-table`, `rbms-course` and `rbms-download` on no other workspace crate. Sixteen library crates and two apps are workspace members.
+Dependency order: the per-crate table in `architecture.md` is the reference (it lists each crate's workspace dependencies). In short: `apps/rbms-player` uses every library crate; `rbms-config` depends on `rbms-chart`, `rbms-judge`, `rbms-store` (for the durable writes both persistence paths share, `write_atomic` and, for the settings file that holds the token, `write_atomic_private` and `restrict_to_owner`) and `rbms-skin` (the skin-type and customisation vocabulary of `Config.skin`); `rbms-render` on `rbms-model`, `rbms-chart` and `rbms-skin`; `rbms-video`, `rbms-audio`, `rbms-store`, `rbms-table`, `rbms-course`, `rbms-download` and `rbms-match` on no other workspace crate. Seventeen library crates and two apps are workspace members.
 
 Every crate opts into the workspace lint set (`[lints] workspace = true`) and every crate root carries `#![forbid(unsafe_code)]`; the one
 exception is documented in `architecture.md`.
@@ -544,6 +544,20 @@ exception is documented in `architecture.md`.
   - `safe_folder_name(title, md5) -> String` — the title with `<>:"/\|?*` and control characters replaced by `_`, white space and dots trimmed from its ends, cut to 64 characters (and 200 bytes), then ` [first 8 characters of the md5]`; a title that leaves nothing, or names a Windows device, gives the md5 part alone. `settle(staging, parent, name) -> Result<PathBuf, DownloadError>` moves `staging` to a new folder `parent/name`, or `name (2)`, `name (3)` ... when that is taken, and never overwrites anything.
   - `DownloadError` (thiserror): `NotWebAddress`, `HttpStatus`, `TooLarge`, `TimedOut`, `Read`, `Request`, `NotAZip`, `Cancelled`, `Io`, `Archive`, `IndexTooLarge`, `TooManyEntries`, `EntryTooLarge`, `UnpackedTooLarge`, `NoChart`, `StagingNotEmpty`, `UnsafeName`, `NameTaken`; the `Display` text is what the player shows after "download failed".
 - **Tests**: `tests/{link,fetch,extract,name}.rs` — the link classes against the Stella upload form and the other shapes, a download past its cap or announcing too much, going silent (the time left is injected), an HTML answer, a cancelled one and a redirect off the web, and for unpacking `../`, absolute and drive paths, Shift_JIS names, links, other kinds of file, an archive that unpacks past its caps (made in the test with `zip::ZipWriter`), too many entries, device names, an archive with no chart, a taken name (also on Windows, where a refused create reports a folder in the way as access denied), and folder names. No test reaches the network.
+
+---
+
+### rbms-match
+- **Role**: What an ONLINE MATCH client and the match server say to each other (2026-12-24). The server lives in the private repository `r-bms-server` and depends on this crate at a fixed commit, so there is one definition of every message. No socket, no clock of its own, no room logic; `serde` only.
+- **Public API**:
+  - `ClientMessage`, `ServerMessage` — one JSON object each, told apart by `type`. A field a side does not know is passed over, and a `type`, an `ErrorCode`, a `NoticeCode`, an `EndReason`, a `RoomPhase` or a `LiveState` it does not know reads as `Unknown` or `Other`. Both share `RoomView`, `RoomSummary`, `PlayerView`, `ChartRef`, `ChartHold`, `LoadOrder`, `LiveScore`, `StandingRow`, `FinalScore`, `ResultRow`.
+  - `RoomCode` — six characters without 0, 1, I, L and O; read in either case with blanks and hyphens passed over, refused in a message when it is none.
+  - `RoomRules` (`long_notes`, `judge`, `shared_random`, `scratch_auto`, `max_players`), `RoomKind { Private, Public, Random }`, `KeyCount`.
+  - `ServerClock` — `answered(sent, received, server)` takes a ping's answer in, `client_us(server_us)` gives the client's time of a moment on the server's clock from the fastest of the last eight answers, off by half that round trip at most (`error_us`).
+  - `TicketClaims`, `TICKET_VERSION`, `TICKET_LIFETIME_S` — what the site signs and the server reads. The client passes a ticket on unread.
+  - `PROTOCOL_VERSION`, `MAX_PLAYERS` (8), `LIVE_INTERVAL_MS` (200), `PING_INTERVAL_MS`, `MAX_MESSAGE_BYTES`, `MAX_OFFERED_CHARTS`.
+- **Key invariants**: a chart is named by md5 and never comes with an address to get it from; the EX SCORE of a result is worked out from the counts (`FinalScore::ex`), never taken from a client; changing or removing anything on the wire raises `PROTOCOL_VERSION`.
+- **Tests**: every message against `contract/match/{client,server}-messages.json` in both directions, unknown fields and words, codes, the clock.
 
 ---
 
