@@ -48,6 +48,7 @@ pub(crate) mod select;
 pub(crate) mod settings;
 pub(crate) mod skin_menu;
 pub(crate) mod tables;
+pub(crate) mod today;
 
 pub(crate) use canvas::Canvas;
 #[cfg(test)]
@@ -66,6 +67,7 @@ pub(crate) use select::SelectState;
 pub(crate) use settings::SettingsState;
 pub(crate) use skin_menu::SkinMenuState;
 pub(crate) use tables::TablesState;
+pub(crate) use today::TodayState;
 
 /// Which screen the app is currently running, together with the state that screen owns.
 ///
@@ -81,6 +83,7 @@ pub(crate) enum Stage {
     KeyConfig(KeyConfigState),
     Tables(TablesState),
     Folders(FoldersState),
+    Today(TodayState),
     Decide(Box<DecideState>),
     Loading(LoadingState),
     Play(Box<PlayState>),
@@ -102,6 +105,7 @@ pub(crate) enum StageId {
     KeyConfig,
     Tables,
     Folders,
+    Today,
     Decide,
     Loading,
     Play,
@@ -245,6 +249,7 @@ impl StageId {
             StageId::KeyConfig => "KeyConfig",
             StageId::Tables => "Tables",
             StageId::Folders => "Folders",
+            StageId::Today => "Today",
             StageId::Decide => "Decide",
             StageId::Loading => "Loading",
             StageId::Play => "Play",
@@ -257,7 +262,7 @@ impl StageId {
 
     /// Every screen, for the tests that have to cover all of them.
     #[cfg(test)]
-    pub(crate) const ALL: [StageId; 14] = [
+    pub(crate) const ALL: [StageId; 15] = [
         StageId::Select,
         StageId::Settings,
         StageId::SkinMenu,
@@ -265,6 +270,7 @@ impl StageId {
         StageId::KeyConfig,
         StageId::Tables,
         StageId::Folders,
+        StageId::Today,
         StageId::Decide,
         StageId::Loading,
         StageId::Play,
@@ -285,6 +291,7 @@ impl Stage {
             Stage::KeyConfig(_) => StageId::KeyConfig,
             Stage::Tables(_) => StageId::Tables,
             Stage::Folders(_) => StageId::Folders,
+            Stage::Today(_) => StageId::Today,
             Stage::Decide(_) => StageId::Decide,
             Stage::Loading(_) => StageId::Loading,
             Stage::Play(_) => StageId::Play,
@@ -305,6 +312,7 @@ impl Stage {
             Stage::KeyConfig(s) => s,
             Stage::Tables(s) => s,
             Stage::Folders(s) => s,
+            Stage::Today(s) => s,
             Stage::Decide(s) => s.as_mut(),
             Stage::Loading(s) => s,
             Stage::Play(s) => s.as_mut(),
@@ -324,6 +332,7 @@ impl Stage {
             Stage::KeyConfig(s) => s,
             Stage::Tables(s) => s,
             Stage::Folders(s) => s,
+            Stage::Today(s) => s,
             Stage::Decide(s) => s.as_ref(),
             Stage::Loading(s) => s,
             Stage::Play(s) => s.as_ref(),

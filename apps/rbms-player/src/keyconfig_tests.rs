@@ -1043,6 +1043,23 @@ fn the_layout_pick_key_ships_on_a_free_key_and_an_earlier_file_reads_as_it_did()
     assert!(!written.contains("layout_pick"), "a key nobody moved was written to the file: {written}");
 }
 
+/// The key to the day's records opens a screen from the browser and ships on a key nothing else of the
+/// browser is read from in any mode; a key config written before it existed reads it there, unless the
+/// player had put another key of the browser on it.
+#[test]
+fn the_key_to_the_days_records_ships_on_a_free_key_and_leaves_an_earlier_file_as_it_was() {
+    let (shortcut, key) = (Shortcut::Today, KeyCode::KeyU);
+    assert_eq!((shortcut.default_key(), shortcut.config_key()), (key, "today"));
+    assert_eq!((shortcut.group(), shortcut.screen()), (crate::keyconfig::ShortcutGroup::Screens, ShortcutScreen::Browser));
+    let fresh = KeyConfig::default();
+    assert_eq!(fresh.shortcut_on(ShortcutScreen::Browser, key), Some(shortcut));
+    for &mode in Mode::ALL {
+        assert!(collisions(&fresh, mode).is_empty(), "{}", mode.name);
+    }
+    let taken: KeyConfig = ron::from_str(&format!(r#"(shortcuts: {{"folders": "{}"}})"#, key_name(key))).expect("the file parses");
+    assert_eq!((taken.shortcut_key(shortcut), taken.shortcut_on(ShortcutScreen::Browser, key)), (None, Some(Shortcut::Folders)));
+}
+
 /// The keys that capture a result's layout and turn its graphs are shortcuts of the result screen a
 /// controller can be given. A result screen reads every lane key as a key of the reference's table, so
 /// each ships on a key no shipped layout of any mode plays a lane on, no control is read from and no

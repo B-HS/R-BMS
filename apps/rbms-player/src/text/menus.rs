@@ -1,4 +1,4 @@
-//! Fixed words of the PLAY, SKIN and PRACTICE menus, the tables, folders and loading screens, the key editor, the course lines, the IR lines of the
+//! Fixed words of the PLAY, SKIN and PRACTICE menus, the tables, folders, loading and day screens, the key editor, the course lines, the IR lines of the
 //! result screen and of the record modal, and the bar a replay under analysis is drawn with, by language.
 //!
 //! One module per screen, each a catalog of its own. A word that is a term every language keeps as it is (a judgement, a gauge, a lamp, an option, a
@@ -18,3 +18,4 @@ pub(crate) mod record_note;
 pub(crate) mod skin_info;
 pub(crate) mod skin_menu;
 pub(crate) mod tables;
+pub(crate) mod today;
