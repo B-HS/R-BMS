@@ -17,6 +17,7 @@ members = [
     "crates/rbms-library",
     "crates/rbms-course",
     "crates/rbms-download",
+    "crates/rbms-match",
     "apps/rbms-cli",
     "apps/rbms-player",
 ]
@@ -44,6 +45,7 @@ rbms-config = { path = "crates/rbms-config" }
 rbms-library = { path = "crates/rbms-library" }
 rbms-course = { path = "crates/rbms-course" }
 rbms-download = { path = "crates/rbms-download" }
+rbms-match = { path = "crates/rbms-match" }
 md-5 = "0.10"
 sha2 = "0.10"
 encoding_rs = "0.8"

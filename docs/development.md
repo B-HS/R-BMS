@@ -33,6 +33,7 @@ The dev profile is lightly optimised (`Cargo.toml`, since 2026-12-24): the tests
 Commands added with the 2026-10-23 work (all offline; none of them uploads anything):
 
 ```bash
+cargo test -p rbms-match      # the ONLINE MATCH messages against contract/match, room codes, the server clock
 cargo test -p rbms-download   # link classes, download limits, archive limits and folder names; a fake server, no network
 cargo run -p rbms-cli -- course-snapshot --zip <2018_course.zip> --normal-header <header_normal.json> --insane-header <header_insane.json> \
     --titles <md5-title.json> --retrieved-on <YYYY-MM-DD> --out web/data/courses/genoside-2018/courses.json [--check]
@@ -89,7 +90,7 @@ bun run db:status            # which migrations a database has
 | `RBMS_FRAME_LOG` | the player | path of the frame log: one CSV row for each of the latest 2^20 frames (when it began, the screen, the interval since the frame before, how long the presenter waited for its image and took to show the one before, how late the event loop started it, and the update, draw and render times, in microseconds, and the quads queued), held in memory and written when the app closes (`frame_log.rs`). This, not the debug overlay, is what to measure a frame rate with: the overlay's own text costs about a millisecond a frame at 3840x2160 (`reference/frame-pacing.md`) |
 | `RBMS_SCOREDB_COPY` | one ignored player test | path of a copy of a player's own `scoredb.sqlite`; the test reads it with this build and reports how its rows are read (`cargo test -p rbms-player --lib -- --ignored a_players_own_database`). Never point it at the live file |
 | `RBMS_SKIN_EXPORT_DIR` | one skin-menu test | with `RBMS_SKIN_PACK`, a folder outside the repository the pack is exported into |
-| `RBMS_UPDATE_CONTRACT` | the contract tests of the player (`contract_requests.rs`) | `1` writes the request bodies into `contract/client-requests/` instead of comparing them |
+| `RBMS_UPDATE_CONTRACT` | the contract tests of the player (`contract_requests.rs`) | `1` writes the request bodies into `contract/client-requests/` instead of comparing them. The tests of `rbms-match` read it too, for `contract/match/` |
 | `RBMS_WINDOWS_RESOURCE` | `apps/rbms-player/build.rs` | a compiled Windows resource (`.res`, the app icon) to link into `rbms-player.exe`; set by `scripts/windows-icon-resource.ps1` in CI and the release, unset everywhere else |
 | `RBMS_IR_E2E_URL` | `crates/rbms-ir/tests/e2e_local.rs` | base URL of a local score server for the end-to-end test; the test is skipped when it is unset |
 | `CRON_SECRET` | `web/` (`GET /api/cron/tables`), set in Vercel only | at least 16 characters; the cron route admits only a request whose `Authorization` header is `Bearer <CRON_SECRET>`. Unset, the route answers `SERVICE_NOT_CONFIGURED` (503); a wrong value is 401. Never print or commit it |

@@ -170,6 +170,7 @@
 | [2026-12-24-adr-quick-restart-and-screenshot.md](2026-12-24-adr-quick-restart-and-screenshot.md) | START+SELECT 1초 뒤 다시 시작, 스크린샷 F7. 중단한 판은 Escape 와 같은 규칙으로 남긴다 |
 | [2026-12-24-adr-video-bga.md](2026-12-24-adr-video-bga.md) | 곡 배경 동영상. mp4(H.264)와 mpg(MPEG-1)는 앱이, wmv·avi 등은 설치된 `ffmpeg` 가 푼다 |
 | [2026-12-24-adr-score-import.md](2026-12-24-adr-score-import.md) | LR2·beatoraja 의 최고 기록을 따로 보관하고 읽을 때만 합친다. LR2 점수는 LR2 판정하고만 비교하고, 이력과 서버에는 넣지 않는다 |
+| [2026-12-24-adr-online-match.md](2026-12-24-adr-online-match.md) | 온라인 대전: 8명, 공개방, 랜덤 매칭, EX SCORE. 메시지 모양만 이 저장소에, 서버는 비공개 저장소에 | 2026-12-24 | 유효 |
 | [2026-12-24-adr-bokutachi.md](2026-12-24-adr-bokutachi.md) | Bokutachi 로 전송. 그쪽이 순위에 넣는 판만(7·14키는 LR2 판정과 게이지, 9키는 원본대로), 키는 이 컴퓨터에만 두고 못 보낸 판은 보관한다 |
 
 ## 2026-12-02 세션의 ADR
