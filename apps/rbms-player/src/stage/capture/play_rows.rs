@@ -184,7 +184,7 @@ struct RowsRun {
     clocks: PlayClocks,
     pixels: HeadlessCanvas,
     arrived: std::sync::Arc<std::sync::atomic::AtomicUsize>,
-    _keysounds: std::sync::mpsc::Sender<(u32, rbms_audio::DecodedAudio)>,
+    _keysounds: std::sync::mpsc::Sender<(u32, crate::assets::RunSound)>,
 }
 
 impl RowsRun {

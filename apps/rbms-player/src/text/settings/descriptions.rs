@@ -378,6 +378,14 @@ rbms_model::translations! {
             "차트의 배경음 볼륨입니다.",
             "譜面のバックグラウンド音の音量です。"
         ),
+        VolumeMatch => (
+            "Plays every chart about equally loud. A chart is measured as its sounds are read in the first time it is played with this on, and the \
+             figure is kept. OFF plays it as its author mixed it. The volumes above still apply on top.",
+            "모든 차트를 비슷한 크기로 들려줍니다. 켠 뒤 처음 칠 때 소리를 읽으면서 재고, 잰 값은 저장해 둡니다. OFF는 제작자가 만든 크기 그대로입니다. \
+             위의 볼륨은 그 위에 그대로 적용됩니다.",
+            "すべての譜面をほぼ同じ大きさで再生します。オンにして初めてプレーするとき、音を読み込みながら測り、値を保存します。OFFは制作者が作った大きさのままです。\
+             上の音量はその上にそのまま適用されます。"
+        ),
         SystemVolume => (
             "The volume of the system sounds, which are read from SOUND FOLDER.",
             "사운드 폴더에서 읽어 오는 시스템 사운드의 볼륨입니다.",

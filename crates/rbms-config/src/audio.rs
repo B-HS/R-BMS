@@ -70,6 +70,8 @@ pub struct AudioOptions {
     /// Hold notes and judgement back by the delay the output device reports it adds (OUTPUT
     /// LATENCY AUTO), so they meet the sound as it is heard. Off, the clock is the stream's alone.
     pub compensate_output_latency: bool,
+    /// Play every chart about equally loud. Off, a chart sounds as its author mixed it.
+    pub volume_match: bool,
     #[serde(skip)]
     pub(crate) reopen_pending: bool,
 }
@@ -90,6 +92,7 @@ impl Default for AudioOptions {
             loop_result_sound: false,
             loop_course_result_sound: false,
             compensate_output_latency: true,
+            volume_match: false,
             reopen_pending: false,
         }
     }
@@ -116,6 +119,7 @@ impl PartialEq for AudioOptions {
             && self.loop_result_sound == other.loop_result_sound
             && self.loop_course_result_sound == other.loop_course_result_sound
             && self.compensate_output_latency == other.compensate_output_latency
+            && self.volume_match == other.volume_match
     }
 }
 

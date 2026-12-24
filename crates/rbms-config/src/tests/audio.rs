@@ -171,3 +171,16 @@ fn polyphony_steps_by_sixty_four_within_the_voice_range() {
     assert_eq!(step_polyphony(AUDIO_POLYPHONY_MAX_VOICES, 1), AUDIO_POLYPHONY_MAX_VOICES);
     assert_eq!(step_polyphony(0, -1), AUDIO_POLYPHONY_MIN_VOICES, "a hand-edited zero is pulled back into range");
 }
+
+/// A file written before the row plays charts as they were mixed, and the row asks for no reopen.
+#[test]
+fn volume_match_is_off_for_an_older_file_and_flips_without_a_reopen() {
+    let older: Config = ron::from_str(r#"(audio: (guide_se: true))"#).expect("a file without the row parses");
+    assert!(!older.audio.volume_match);
+    let mut config = Config::default();
+    assert_eq!(adjust(&mut config, SettingId::VolumeMatch, 1), AdjustOutcome::Changed);
+    assert!(config.audio.volume_match && !config.audio.reopen_pending());
+    assert_ne!(config.audio, AudioOptions::default(), "a change of the row is a change of the settings");
+    let back: Config = ron::from_str(&ron_of(&config)).expect("a config round-trips");
+    assert!(back.audio.volume_match);
+}

@@ -246,7 +246,7 @@ struct FieldRun {
     /// The lane the notes of a run played by hand are on.
     lane: usize,
     pixels: HeadlessCanvas,
-    _keysounds: std::sync::mpsc::Sender<(u32, rbms_audio::DecodedAudio)>,
+    _keysounds: std::sync::mpsc::Sender<(u32, crate::assets::RunSound)>,
 }
 
 impl FieldRun {

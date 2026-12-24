@@ -1679,3 +1679,17 @@ PLAY 메뉴 > CHART 의 GRADE GAUGE 를 켜면 한 곡을 GAUGE 대신 코스가
 - 지금 세 화면에 보이는 행만 찾는다. 스킨의 항목은 스킨 메뉴가 고르고 있는 화면의 것과, PLAY 메뉴가 미리 보여 주는 모드의 것이다.
 
 구현 위치: `apps/rbms-player/src/stage/setting_search.rs`(찾는 법과 화면), 각 화면의 `findable`(행의 목록).
+
+## 40. 차트별 음량 맞추기 (2026-12-24)
+
+곡마다 크기가 달라 볼륨을 다시 만지는 일을 없앤다. SETTINGS > AUDIO 의 **VOLUME MATCH** 를 켜면 모든 차트를 비슷한 크기로 들려준다. 꺼진 채로 나가고, OFF 는 제작자가 만든 크기 그대로다. 결정은 [ADR](./acknowledge/2026-12-24-adr-volume-match.md).
+
+![VOLUME MATCH 행](./assets/2026-12-24-volume-match/row.png)
+
+- 재는 때는 **켠 뒤 그 차트를 처음 칠 때**다. 소리를 읽는 동안 함께 재고, 첫 노트 전에 끝난다. 잰 값은 저장해 두고 다시 재지 않는다. 곡 폴더를 읽을 때는 재지 않는다.
+- 귀에 들리는 크기(LUFS, ITU-R BS.1770-4)로 -14 LUFS 에 맞춘다. 줄이는 폭은 12 dB, 키우는 폭은 6 dB 까지다. 일부러 조용하게 만든 차트를 억지로 키우지 않는다.
+- 차트의 키음과 배경음에만 적용한다. 효과음, 선곡 화면의 미리듣기, 사용자가 정한 볼륨, 차트의 `#VOLWAV` 는 그대로다.
+- 기록과 판정에는 영향이 없다.
+- 저장 위치는 설정 파일 옆의 `chart_loudness.ron`(차트 md5 별)이다. 지우면 다시 잰다. 설정 동기화에는 켬·끔만 들어간다.
+
+구현 위치: `crates/rbms-audio/src/loudness.rs`(재는 법), `apps/rbms-player/src/chart_loudness.rs`(언제 재고 무엇을 저장하는지), `apps/rbms-player/src/play_sink.rs`(이득을 주는 곳).

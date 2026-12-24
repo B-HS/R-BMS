@@ -96,7 +96,10 @@ const NETWORK_SECTIONS: &[Section] = &[
 ];
 
 const AUDIO_SECTIONS: &[Section] = &[
-    Section { heading: "VOLUME", rows: &[SettingId::MasterVolume, SettingId::KeyVolume, SettingId::BgmVolume, SettingId::SystemVolume] },
+    Section {
+        heading: "VOLUME",
+        rows: &[SettingId::MasterVolume, SettingId::KeyVolume, SettingId::BgmVolume, SettingId::SystemVolume, SettingId::VolumeMatch],
+    },
     Section {
         heading: "OUTPUT",
         rows: &[SettingId::AudioDevice, SettingId::AudioBuffer, SettingId::AudioSampleRate, SettingId::AudioPolyphony, SettingId::OutputLatency],
@@ -219,6 +222,7 @@ pub(crate) fn description(id: SettingId) -> String {
         SettingId::AudioSampleRate => RowDescriptionText::AudioSampleRate,
         SettingId::AudioPolyphony => RowDescriptionText::AudioPolyphony,
         SettingId::OutputLatency => RowDescriptionText::OutputLatency,
+        SettingId::VolumeMatch => RowDescriptionText::VolumeMatch,
         SettingId::SoundFolder => RowDescriptionText::SoundFolder,
         SettingId::GuideSe => RowDescriptionText::GuideSe,
         SettingId::Sort => RowDescriptionText::Sort,
