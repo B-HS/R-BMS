@@ -84,6 +84,21 @@ rbms_model::translations! {
             "独自TOTAL: 送信・保管済み、ベストスコアなし",
         ),
         /// A run played at another PLAYBACK RATE than the chart's own, at the rate in percent: nothing of it is kept.
+        Battle => (
+            "BATTLE: SENT AND KEPT, BUT NO BEST SCORE",
+            "BATTLE: 전송·보관됨, 최고 스코어 없음",
+            "BATTLE: 送信・保管済み、ベストスコアなし",
+        ),
+        NoMine => (
+            "NO MINE: SENT AND KEPT, BUT NO BEST SCORE",
+            "NO MINE: 전송·보관됨, 최고 스코어 없음",
+            "NO MINE: 送信・保管済み、ベストスコアなし",
+        ),
+        BpmGuide => (
+            "BPM GUIDE: SENT AND KEPT, BUT NO BEST SCORE",
+            "BPM GUIDE: 전송·보관됨, 최고 스코어 없음",
+            "BPM GUIDE: 送信・保管済み、ベストスコアなし",
+        ),
         PlaybackRate => (
             "PLAYBACK RATE {0}%: NOT SAVED, NOT SENT",
             "재생 속도 {0}%: 저장·전송 안 됨",

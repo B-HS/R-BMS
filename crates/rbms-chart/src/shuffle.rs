@@ -107,7 +107,7 @@ fn side_rng(seed: u64, side: usize) -> Rng {
 
 /// Non-scratch lanes belonging to one player side. For SP (player==1) side 0 covers every key
 /// lane; for DP each side covers only its own half, so a shuffle never crosses the P1<->P2
-/// boundary (that crossing is a separate FLIP option in the reference implementation, not implemented here).
+/// boundary (that crossing is FLIP, [`crate::sides::flip_sides`]).
 pub fn side_key_lanes(mode: Mode, side: usize) -> Vec<usize> {
     let players = (mode.player as usize).max(1);
     let per_side = mode.key / players;

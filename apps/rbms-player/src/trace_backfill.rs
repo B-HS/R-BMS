@@ -65,6 +65,7 @@ use rbms_store::scoredb::{BackfillBatch, JUDGE_BAD, JUDGE_GOOD, JUDGE_GREAT, JUD
 
 use crate::app_input::shade_shown;
 use crate::app_play::{DecodedChart, decode_chart};
+use crate::chart_options::ChartOptions;
 use crate::ghost::session_of_replay;
 use crate::play_trace::{SpeedLog, TraceRun, TraceSource, speed_of};
 use crate::scoredb_store::{FinishedPlay, play_log, playtime_ms};
@@ -423,22 +424,23 @@ struct Rejudge<'a> {
 impl Rejudge<'_> {
     /// A fresh run of the replay, nothing judged yet.
     fn session(&self) -> PlaySession {
-        session_of_replay(self.chart.model.clone(), self.chart.bmson.as_deref(), self.chart.mode, self.replay.clone())
+        session_of_replay(self.chart.model.clone(), self.chart.bmson.as_deref(), self.replay.clone())
     }
 
     /// The row `session`, scored as `summary` and recorded as `record`, would have been stored as.
     fn stored_as(&self, session: &PlaySession, summary: &PlaySummary, record: &PlayRecord) -> PlayLog {
-        let assist = rbms_ir::mapping::assist_level(session.has_auto_played_notes(), self.custom_judge);
+        let assist = ChartOptions::of_replay(self.replay).assists(session.has_auto_played_notes(), self.custom_judge).level();
         play_log(&FinishedPlay {
             md5: &self.log.md5,
             sha256: &self.log.sha256,
             title: &self.log.title,
-            mode: self.chart.mode,
+            mode: session.model().mode,
             ln_mode: self.ln_mode_key,
             lamp: assisted_lamp(summary.clear_lamp, assist),
             summary,
             gauge: record.finished_gauge,
             random: rbms_chart::shuffle::NoteOption::from_str(&self.replay.random),
+            lane_option: ChartOptions::of_replay(self.replay).lane_option,
             seed: self.replay.seed,
             assist,
             avg_duration_us: record.avg_duration_us,

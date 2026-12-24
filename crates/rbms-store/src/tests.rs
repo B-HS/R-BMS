@@ -390,6 +390,7 @@ const SAMPLE_TOTAL_OVERRIDE: f64 = 480.0;
 
 fn sample_replay() -> Replay {
     Replay {
+        chart_options: Default::default(),
         chart_path: "/songs/a.bms".into(),
         md5: "DEADBEEF".into(),
         mode: "BEAT-7K".into(),

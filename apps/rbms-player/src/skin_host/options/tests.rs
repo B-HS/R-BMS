@@ -178,14 +178,38 @@ fn a_changed_setting_is_the_number_the_reference_gives_the_choice() {
     assert_eq!(settings(&Config::default()).image_index(INDEX_GUIDE_SOUND), Some(0), "the guide sound ships switched off");
 }
 
+/// The judge area, the BPM guide and no mines are rows of this player's settings, and a skin's panel
+/// shows them as the rows stand.
+#[test]
+fn the_assists_that_are_rows_read_as_the_rows_stand() {
+    let ids = [BUTTON_ASSIST_JUDGEAREA, BUTTON_ASSIST_BPMGUIDE, BUTTON_ASSIST_NOMINE];
+    let read = |config: &Config| ids.map(|id| settings(config).image_index(id));
+    let mut config = Config::default();
+    assert_eq!(read(&config), [Some(0); 3]);
+    (config.play.judge_area, config.play.no_mine) = (true, true);
+    assert_eq!(read(&config), [Some(1), Some(0), Some(1)]);
+    config.play.bpm_guide = true;
+    assert_eq!(read(&config), [Some(1); 3]);
+}
+
+/// A run shows the options that did something to its chart, not the ones the rows were left on.
+#[test]
+fn a_run_shows_what_came_out_on_its_chart() {
+    let mut config = Config::default();
+    config.play.lane_option = LaneOption::Battle;
+    config.play.no_mine = true;
+    config.play.judge_area = true;
+    let nothing = PlayedOptions::of_run(&config, ChartOptions::default());
+    assert_eq!((nothing.double_option, nothing.no_mine, nothing.judge_area), (0, false, true));
+    let battle = PlayedOptions::of_run(&config, ChartOptions::of_settings(&config.play));
+    assert_eq!((battle.double_option, battle.no_mine), (2, true));
+}
+
 #[test]
 fn what_this_player_has_no_setting_for_reads_absent_and_not_off() {
     let state = settings(&Config::default());
     let no_setting = [
-        BUTTON_ASSIST_JUDGEAREA,
         BUTTON_ASSIST_MARKNOTE,
-        BUTTON_ASSIST_BPMGUIDE,
-        BUTTON_ASSIST_NOMINE,
         BUTTON_AUTOSAVEREPLAY_1,
         BUTTON_AUTOSAVEREPLAY_4,
         BUTTON_HISPEEDAUTOADJUST,

@@ -1,5 +1,5 @@
 //! Playing a chart laid out as a replay of it was: the replay's lane arrangement and seed are
-//! borrowed for a run the player plays by hand (LAYOUT PLAY). Nothing else of the replay is: the
+//! borrowed for a run the player plays by hand (LAYOUT PLAY), with its LANE OPTION. Nothing else of the replay is: the
 //! gauge, SCRATCH AUTO, the LN MODE and the judge are the player's own, so the run is judged and
 //! scored as any other and is kept and sent as one, stating the arrangement and the seed it was laid
 //! out with. See `docs/reference/2026-10-24-replay-pattern-play-survey.md`.
@@ -11,6 +11,7 @@
 use std::fmt;
 
 use rbms_chart::shuffle::NoteOption;
+use rbms_config::LaneOption;
 use rbms_ir::{RandomOption, ReplayData};
 use rbms_model::Language;
 use rbms_model::translations::Catalog;
@@ -19,6 +20,7 @@ use rbms_store::{Replay, ScoreRecord};
 
 use crate::AppShared;
 use crate::app_play::OwnPlayOptions;
+use crate::chart_options::ChartOptions;
 use crate::format::fmt_datetime;
 use crate::ghost::GhostSource;
 use crate::notify::{Level, notify_text, notify_with};
@@ -41,6 +43,7 @@ pub(crate) struct LayoutRequest {
     pub(crate) md5: String,
     pub(crate) random_label: String,
     pub(crate) seed: u64,
+    pub(crate) lane_option: LaneOption,
     pub(crate) source: String,
 }
 
@@ -58,6 +61,7 @@ impl LayoutRequest {
             md5: stated.unwrap_or(row_md5).to_string(),
             random_label: format!("{:?}", data.random.unwrap_or(RandomOption::Off)),
             seed: data.seed.unwrap_or_default(),
+            lane_option: LaneOption::Off,
             source,
         }
     }
@@ -69,6 +73,7 @@ impl LayoutRequest {
 pub(crate) struct BorrowedLayout {
     pub(crate) random: NoteOption,
     pub(crate) seed: u64,
+    pub(crate) lane_option: LaneOption,
     pub(crate) source: String,
 }
 
@@ -164,7 +169,7 @@ pub(crate) fn check_layout_request(request: &LayoutRequest, chart_md5: Option<&s
     if request.seed == 0 && random != NoteOption::Off {
         return Err(LayoutRefusal::UnknownLayout);
     }
-    Ok(BorrowedLayout { random, seed: request.seed, source: request.source.clone() })
+    Ok(BorrowedLayout { random, seed: request.seed, lane_option: request.lane_option, source: request.source.clone() })
 }
 
 /// The run of this machine a layout was borrowed from: the replay it kept and what its record says
@@ -228,7 +233,13 @@ impl AppShared {
         let source = record.map_or_else(|| LayoutPlayText::WatchedReplay.get(language()).to_string(), |record| fmt_datetime(record.played_at));
         let kept = record.and_then(KeptRun::of);
         let chart_index = self.library.songs().iter().position(|entry| entry.md5.eq_ignore_ascii_case(&replay.md5));
-        let request = LayoutRequest { md5: replay.md5.clone(), random_label: replay.random.clone(), seed: replay.seed, source };
+        let request = LayoutRequest {
+            md5: replay.md5.clone(),
+            random_label: replay.random.clone(),
+            seed: replay.seed,
+            lane_option: ChartOptions::of_replay(replay).lane_option,
+            source,
+        };
         let Some(chart_index) = chart_index else {
             return Some(Err(LayoutRefusal::ChartMismatch { replay: request.md5, chart: String::new() }));
         };
@@ -254,7 +265,13 @@ impl AppShared {
     /// note ([`AppShared::borrowed_kept_run`]), as they are when the replay is borrowed from while it
     /// is watched. Nothing is borrowed, and no run is held against, when the layout is refused.
     pub(crate) fn borrow_layout_of_kept_run(&mut self, record: &ScoreRecord, replay: &Replay, chart_index: usize) -> Result<Transition, LayoutRefusal> {
-        let request = LayoutRequest { md5: replay.md5.clone(), random_label: replay.random.clone(), seed: replay.seed, source: fmt_datetime(record.played_at) };
+        let request = LayoutRequest {
+            md5: replay.md5.clone(),
+            random_label: replay.random.clone(),
+            seed: replay.seed,
+            lane_option: ChartOptions::of_replay(replay).lane_option,
+            source: fmt_datetime(record.played_at),
+        };
         let started = self.borrow_layout(request, chart_index)?;
         if let Some(borrowing) = self.borrowed_layout.as_mut() {
             borrowing.kept = KeptRun::of(record);
@@ -325,10 +342,11 @@ impl AppShared {
             return None;
         };
         borrowing.for_next_load = false;
-        let BorrowedLayout { random, seed, .. } = borrowing.layout;
+        let BorrowedLayout { random, seed, lane_option, .. } = borrowing.layout;
         let own = OwnPlayOptions::of(&self.config.play);
         self.own_play_options.get_or_insert(own);
         self.config.play.random = random;
+        self.config.play.lane_option = lane_option;
         Some((random, seed))
     }
 
@@ -438,7 +456,7 @@ pub(crate) mod tests {
 
     /// A request for the layout of a replay of the chart played on `label` from `seed`.
     pub(crate) fn request(label: &str, seed: u64) -> LayoutRequest {
-        LayoutRequest { md5: chart_md5(), random_label: label.to_string(), seed, source: "a replay".to_string() }
+        LayoutRequest { md5: chart_md5(), random_label: label.to_string(), seed, lane_option: LaneOption::Off, source: "a replay".to_string() }
     }
 
     /// The arrangement and the seed the next load of the chart lays it out with, as the load reads
@@ -453,8 +471,9 @@ pub(crate) mod tests {
     pub(crate) fn next_run(shared: &mut AppShared) -> PlayState {
         let (random, seed) = next_layout(shared);
         let mut decoded = decoded();
-        crate::app_play::lay_out_notes(&mut decoded.model, random, seed, None, &decoded.mode);
-        shared.mode = decoded.mode;
+        shared.run_options =
+            crate::app_play::lay_out_notes(&mut decoded.model, crate::app_play::NoteLayout::of_settings(&shared.config.play, random, seed), None);
+        shared.mode = decoded.model.mode;
         let session = PlaySession::new(decoded.model, SessionOptions { seed, gauge: shared.config.play.gauge, ..SessionOptions::default() });
         PlayState::new(session, HashMap::new(), 0, SCORE_LN_MODE_FROM_CHART.to_string())
     }
@@ -485,8 +504,9 @@ pub(crate) mod tests {
     }
 
     /// A replay of the chart recorded on `random` from the replay seed, with options of its own.
-    fn watched_replay(random: NoteOption) -> rbms_store::Replay {
+    pub(crate) fn watched_replay(random: NoteOption) -> rbms_store::Replay {
         rbms_store::Replay {
+            chart_options: Default::default(),
             chart_path: CHART_NAME.to_string(),
             md5: chart_md5(),
             mode: String::new(),
@@ -538,7 +558,10 @@ pub(crate) mod tests {
         let opened = shared.borrow_layout_of_kept_run(&record, &replay, 0);
         assert!(matches!(opened, Ok(Transition::Open(_))), "the browser does not open the run over itself");
         let source = fmt_datetime(KEPT_PLAYED_AT);
-        assert_eq!(shared.borrowed_layout(), Some(&BorrowedLayout { random: NoteOption::Random, seed: REPLAY_SEED, source: source.clone() }));
+        assert_eq!(
+            shared.borrowed_layout(),
+            Some(&BorrowedLayout { random: NoteOption::Random, seed: REPLAY_SEED, lane_option: LaneOption::Off, source: source.clone() })
+        );
         let (layout, kept) = shared.borrowed_kept_run(&chart_md5()).expect("the run on the layout is not held against the kept run");
         assert_eq!((layout.source.as_str(), kept.ex), (source.as_str(), KEPT_EX));
         assert_eq!(Some(&kept.ghost), GhostSource::of(&record).as_ref(), "the kept run is not the one its record names");
@@ -636,12 +659,12 @@ pub(crate) mod tests {
     fn a_request_is_checked_against_the_chart_and_the_run() {
         let md5 = chart_md5();
         let upper = md5.to_ascii_uppercase();
-        let borrowed = |random| Ok(BorrowedLayout { random, seed: REPLAY_SEED, source: "a replay".to_string() });
+        let borrowed = |random| Ok(BorrowedLayout { random, seed: REPLAY_SEED, lane_option: LaneOption::Off, source: "a replay".to_string() });
         assert_eq!(check_layout_request(&request("RANDOM", REPLAY_SEED), Some(&upper), true), borrowed(NoteOption::Random), "the case of a hash");
         assert_eq!(check_layout_request(&request("Spiral", REPLAY_SEED), Some(&md5), true), borrowed(NoteOption::Rotate));
         assert_eq!(
             check_layout_request(&request("OFF", 0), Some(&md5), true),
-            Ok(BorrowedLayout { random: NoteOption::Off, seed: 0, source: "a replay".to_string() }),
+            Ok(BorrowedLayout { random: NoteOption::Off, seed: 0, lane_option: LaneOption::Off, source: "a replay".to_string() }),
             "OFF lays nothing out and needs no seed"
         );
         assert_eq!(check_layout_request(&request("S-RANDOM", 0), Some(&md5), true), Err(LayoutRefusal::UnknownLayout));
@@ -739,10 +762,14 @@ pub(crate) mod tests {
         let mut shared = a_library_of_one_chart("from-browser");
         let opened = shared.borrow_layout(request("MIRROR", REPLAY_SEED), 0);
         assert!(matches!(opened, Ok(Transition::Open(_))), "the browser does not open the run over itself");
-        assert_eq!(shared.borrowed_layout(), Some(&BorrowedLayout { random: NoteOption::Mirror, seed: REPLAY_SEED, source: "a replay".to_string() }));
+        assert_eq!(
+            shared.borrowed_layout(),
+            Some(&BorrowedLayout { random: NoteOption::Mirror, seed: REPLAY_SEED, lane_option: LaneOption::Off, source: "a replay".to_string() })
+        );
 
         let mut shared = a_library_of_one_chart("over-replay");
-        let own = OwnPlayOptions { scratch_auto: false, gauge: rbms_judge::GaugeKind::Easy, random: NoteOption::Off };
+        let own =
+            OwnPlayOptions { scratch_auto: false, gauge: rbms_judge::GaugeKind::Easy, random: NoteOption::Off, lane_option: LaneOption::Off, no_mine: false };
         own.put_into(&mut shared.config.play);
         shared.replay = Some(watched_replay(NoteOption::Random));
         assert!(shared.play_as_recorded().is_some());

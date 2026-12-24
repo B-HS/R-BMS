@@ -13,7 +13,7 @@ use rbms_store::StagedWrite;
 use rbms_store::scoredb::{KeptSubmission, PENDING_RUN_SUFFIX, PendingRun, ReplayState};
 
 use crate::ir_ranking::RankingState;
-use crate::ir_replay::wire_carries_judge;
+use crate::ir_replay::wire_carries;
 use crate::ir_session::submission_player_id;
 use crate::keyconfig::mode_config_key;
 use crate::notify::notify_text;
@@ -188,7 +188,7 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
     }
     keep_run_record(shared, record_shown.unwrap_or(record));
     if shared.course_run.is_some() {
-        shared.course_assist = shared.course_assist.with_stage(recorded.scratch_auto, recorded.custom_judge);
+        shared.course_assist = shared.course_assist.with_stage(recorded.assists);
         let carried = CarriedOver { standing: standing_combo, longest: standing_max_combo, gauges: state.session.gauge_values() };
         let course_lamp = course_lamp(shared, &state.session);
         return match fold_course_stage(shared, &summary, carried, as_course_stage, course_lamp) {
@@ -230,8 +230,8 @@ pub(crate) struct RecordedRun {
     /// What is to become of the replay once the server takes the run ([`crate::app_ranking::LiveSubmit`]).
     replay_plan: ReplayState,
     block_reason: Option<&'static str>,
-    scratch_auto: bool,
-    custom_judge: bool,
+    /// The assists the run was played with, which a course folds in.
+    assists: RunAssists,
 }
 
 impl RecordedRun {
@@ -291,7 +291,8 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     let total_override = crate::run_total_override(&shared.config, shared.replay.as_ref());
     let custom_judge = crate::judged_wider(&judge_setup, total_override);
     let scratch_auto = scratch_auto_played(play);
-    let assist = assist_level(scratch_auto, custom_judge);
+    let assists = shared.run_options.assists(scratch_auto, custom_judge);
+    let assist = assists.level();
     let practice = state.practice.is_some();
     let keeps_no_record = state.keeps_no_record();
     let changed_rate = state.changed_playback_percent();
@@ -303,7 +304,6 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     let finished_gauge = record.finished_gauge;
     let assist_grade = rbms_judge::assist_grade(lamp, Some(finished_gauge));
 
-    let assist_tags = assist_flags(scratch_auto, custom_judge);
     let c = summary.counts;
     let played_at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
     let mut sub = ScoreSubmission {
@@ -351,8 +351,8 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
             scratch_auto,
             lntype: state.lntype,
             input_device: "keyboard".into(),
-            assist: assist_tags,
-            option: 0,
+            assist: assists.tags(),
+            option: i64::from(crate::scoredb_store::double_option_of(shared.run_options.lane_option)),
             judge_rate: judge_setup.judge_rate_key[SUBMITTED_JUDGE_WIDTH_TIER],
             offset_ms: shared.config.judge.offset_ms,
             constant: shared.config.play.constant_speed,
@@ -378,7 +378,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     };
     sub.state_mean_offset(summary.avg_judge_us);
     sub.state_rule_version(rbms_store::SCORE_RULE_VERSION);
-    let scores_count = updates_score(shared.run_plays_itself(), shared.replay.is_some(), custom_judge, practice, changed_rate);
+    let scores_count = updates_score(shared.run_plays_itself(), shared.replay.is_some(), assists, practice, changed_rate);
     let block_reason = ir_submission_block_reason(shared.run_plays_itself(), shared.replay.is_some(), practice, changed_rate);
 
     let played_ms = played_at;
@@ -389,6 +389,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     if let Some(events) = recorded_events {
         let name = format!("{stem}-{played_ms}.ron");
         let rp = Replay {
+            chart_options: shared.run_options.recorded(),
             chart_path: shared.chart_path.clone(),
             md5: chart.md5.clone(),
             mode: shared.mode.name.to_string(),
@@ -435,6 +436,7 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
             summary,
             gauge: finished_gauge,
             random: shared.config.play.random,
+            lane_option: shared.run_options.lane_option,
             seed: chart.seed,
             assist,
             avg_duration_us,
@@ -473,14 +475,14 @@ fn record_run(state: &PlayState, shared: &mut AppShared, summary: &rbms_play::Pl
     }
     let replay_plan = match (&recorded_replay, &replay_file) {
         (None, _) | (_, None) => ReplayState::None,
-        (Some(rp), Some(_)) if !wire_carries_judge(&rp.judge) => ReplayState::Skipped,
+        (Some(rp), Some(_)) if !wire_carries(rp) => ReplayState::Skipped,
         (Some(_), Some(_)) => ReplayState::Pending,
     };
     if let (Some(staged), Some(file), Some(rp)) = (staged_replay, &replay_file, &recorded_replay) {
         shared.saves.save_replay(file.clone(), rp.clone(), staged);
     }
 
-    RecordedRun { lamp, assist_grade, sub, log_id, trace_kept, replay_file, recorded_replay, replay_plan, block_reason, scratch_auto, custom_judge }
+    RecordedRun { lamp, assist_grade, sub, log_id, trace_kept, replay_file, recorded_replay, replay_plan, block_reason, assists }
 }
 
 /// What the trace of the run `state` holds is made of, whose record is `record`, with the lane
@@ -595,7 +597,7 @@ pub(crate) fn keep_run_cut_short_by_quitting(state: &PlayState, ended: bool, sha
     if shared.course_run.is_none() {
         return;
     }
-    shared.course_assist = shared.course_assist.with_stage(recorded.scratch_auto, recorded.custom_judge);
+    shared.course_assist = shared.course_assist.with_stage(recorded.assists);
     let carried = CarriedOver { standing: state.session.standing_combo(), longest: state.session.standing_max_combo(), gauges: state.session.gauge_values() };
     let course_lamp = course_lamp(shared, &state.session);
     match fold_course_stage(shared, &summary, carried, recorded.as_course_stage(), course_lamp) {
@@ -783,8 +785,7 @@ const _: () = assert!(rbms_course::run::GAUGE_SLOTS == rbms_judge::gauge::GaugeI
 /// of its own after a stage that broke the course's streak.
 fn course_lamp(shared: &AppShared, session: &PlaySession) -> ClearType {
     let (notes_before, counts_before) = shared.course_run.as_ref().map_or((0, [0; 6]), |run| (run.totals.notes, run.totals.counts));
-    let assist = assist_level(shared.course_assist.scratch_auto, shared.course_assist.custom_judge);
-    assisted_lamp(session.course_lamp(notes_before, counts_before), assist)
+    assisted_lamp(session.course_lamp(notes_before, counts_before), shared.course_assist.level())
 }
 
 /// Fold the stage that just ended into the course, and answer where the course goes from here: the
@@ -832,7 +833,7 @@ fn fold_course_stage(
 /// result.
 ///
 /// A stage played with an assist does not keep the course back: the submission states the assists
-/// the stages had ([`crate::course_ir::CourseAssist`]), as a single chart's does, and the course
+/// the stages had ([`RunAssists`]), as a single chart's does, and the course
 /// result reads from the same fold whether the course may set a best.
 ///
 /// A course that may be sent is kept in the score database whether or not anybody is signed in, and
@@ -1002,6 +1003,7 @@ mod tests {
         let mut shared = browsing(0);
         shared.config.play.autoplay = false;
         shared.replay = Some(Replay {
+            chart_options: Default::default(),
             chart_path: String::new(),
             md5: String::new(),
             mode: String::new(),
@@ -1298,6 +1300,44 @@ mod tests {
                 "same layout {same_layout}: the replay lays the chart out otherwise than it was played"
             );
         }
+    }
+
+    /// A battle is kept, sent and replayed as what it was: the double mode it was played in, twice the
+    /// notes, the LIGHT ASSIST lamp and no best, the assist named to the server and the LANE OPTION
+    /// written in the row, the body and the replay. The replay, watched, deals the chart out again,
+    /// and is not uploaded, the wire having no place for it.
+    #[test]
+    fn a_battle_is_recorded_and_replayed_as_the_battle_it_was() {
+        use crate::borrowed_layout::tests::{a_library_of_one_chart, next_run, play_through};
+        const BATTLE_OPTION: i32 = 200;
+        let mut shared = a_library_of_one_chart("battle");
+        shared.config.play.random = rbms_chart::shuffle::NoteOption::Random;
+        let single = next_run(&mut shared);
+        let (single_notes, single_total) = (single.session.judge().total_notes(), single.session.model().meta.total);
+        shared.config.play.lane_option = LaneOption::Battle;
+        let mut played = next_run(&mut shared);
+        assert_eq!((shared.mode, played.session.judge().total_notes()), (rbms_model::Mode::BEAT_14K, single_notes * 2));
+        assert_eq!(played.session.model().meta.total.to_bits(), single_total.to_bits(), "a battle is played on another TOTAL than its chart");
+        play_through(&mut played);
+        let recorded = record_run(&played, &mut shared, &played.session.summary(), &played.session.record());
+        shared.finish_saves();
+
+        assert_eq!(recorded.lamp, ClearType::LightAssistEasy);
+        assert_eq!(recorded.sub.options.assist, [rbms_ir::mapping::BATTLE_FLAG]);
+        assert_eq!((recorded.sub.mode.as_str(), recorded.sub.options.option), (rbms_model::Mode::BEAT_14K.name, i64::from(BATTLE_OPTION)));
+        assert!(matches!(recorded.replay_plan, ReplayState::Skipped), "a replay of a battle would download as one of the single chart");
+        assert_eq!(shared.scores.best_ex_for_md5(&played.session.model().md5), None, "a battle set a best");
+        let db = shared.scoredb.as_ref().expect("the score database opened in the test's folder");
+        let [log] = db.all_plays().expect("the history reads").try_into().expect("one run was played and one row stored");
+        assert_eq!((log.option, log.assist), (BATTLE_OPTION, i32::from(rbms_ir::mapping::LIGHT_CHART_ASSIST)));
+
+        shared.config.play.lane_option = LaneOption::Off;
+        shared.replay = Some(Replay::load(&shared.replay_dir.join(log.replay_file.expect("the run names its replay"))).expect("the replay was written"));
+        let watched = next_run(&mut shared);
+        assert_eq!(lanes_laid_out(&watched), lanes_laid_out(&played));
+        assert_eq!(shared.settings_to_save().play.lane_option, LaneOption::Off, "the settings file would keep the replay's option");
+        shared.end_replay();
+        assert_eq!(shared.config.play.lane_option, LaneOption::Off);
     }
 
     /// The layout the result screen captures is the one its run was played on: a run on a borrowed

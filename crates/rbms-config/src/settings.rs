@@ -184,6 +184,9 @@ pub enum SettingId {
     Random,
     LaneOption,
     LegacyNote,
+    NoMine,
+    BpmGuide,
+    JudgeArea,
     FiveKeyLayout,
     PlayEscapeMode,
     Gauge,
@@ -282,7 +285,7 @@ pub enum SettingId {
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 103;
+pub const SETTING_COUNT: usize = 106;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -295,6 +298,9 @@ impl SettingId {
         SettingId::Random,
         SettingId::LaneOption,
         SettingId::LegacyNote,
+        SettingId::NoMine,
+        SettingId::BpmGuide,
+        SettingId::JudgeArea,
         SettingId::FiveKeyLayout,
         SettingId::PlayEscapeMode,
         SettingId::Gauge,
@@ -657,15 +663,36 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         "Move JUDGE OFFSET a little after every hit that lands early or late, so the notes come to where you hit them",
     ),
     row(SettingId::Random, SettingTab::PlayChart, "RANDOM", SettingKind::Cycle { values: RANDOM_LABELS }, "How the lanes are shuffled"),
-    unbuilt_row(
+    row(
         SettingId::LaneOption,
         SettingTab::PlayChart,
         "LANE OPTION",
         SettingKind::Cycle { values: LANE_OPTION_LABELS },
-        "What is done to the sides of the chart as a whole",
+        "FLIP swaps the sides of a double chart; BATTLE deals a 5-key or 7-key chart to both sides, a run that sets no best",
     ),
     row(SettingId::Gauge, SettingTab::PlayChart, "GAUGE", SettingKind::Cycle { values: GAUGE_LABELS }, "Which gauge the run is cleared on"),
     row(SettingId::LegacyNote, SettingTab::PlayChart, "LEGACY NOTE", SettingKind::Toggle, "Draw long notes as plain notes"),
+    row(
+        SettingId::NoMine,
+        SettingTab::PlayChart,
+        "NO MINE",
+        SettingKind::Toggle,
+        "Take the mines off the chart; a run of a chart that had any is kept with a LIGHT ASSIST lamp and sets no best",
+    ),
+    row(
+        SettingId::BpmGuide,
+        SettingTab::PlayChart,
+        "BPM GUIDE",
+        SettingKind::Toggle,
+        "Draw a line where the tempo changes or the chart stops; a run of a chart whose tempo changes is kept with a LIGHT ASSIST lamp and sets no best",
+    ),
+    row(
+        SettingId::JudgeArea,
+        SettingTab::PlayChart,
+        "JUDGE AREA",
+        SettingKind::Toggle,
+        "Colour the lanes above the judge line by the judgement a press there gets",
+    ),
     row(
         SettingId::PlaybackRate,
         SettingTab::PlayChart,
@@ -986,20 +1013,6 @@ const fn host_row(id: SettingId, tab: SettingTab, label: &'static str, kind: Set
     SettingDescriptor { id, tab, label, kind, help, host_value: true, visible: always, skinned: None }
 }
 
-/// A row whose value nothing acts on yet.
-///
-/// It keeps its descriptor — its label, its vocabulary and its place in the table — so the value can
-/// still be stored and read back, and so building the feature is a one-line change here. It is not
-/// shown, because a row a player can move that changes nothing about the run reads as a chosen
-/// option rather than an unbuilt one. What is still missing for each is in the divergence ledger.
-const fn unbuilt_row(id: SettingId, tab: SettingTab, label: &'static str, kind: SettingKind, help: &'static str) -> SettingDescriptor {
-    SettingDescriptor { id, tab, label, kind, help, host_value: false, visible: never, skinned: None }
-}
-
-fn never(_config: &Config) -> bool {
-    false
-}
-
 /// The descriptor of one row.
 pub fn descriptor(id: SettingId) -> &'static SettingDescriptor {
     SETTINGS.iter().find(|row| row.id == id).expect("every setting id has a descriptor")
@@ -1117,6 +1130,9 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         SettingId::Random => config.play.random.label().to_string(),
         SettingId::LaneOption => cycle_label(id, cycle_at(options::LaneOption::ALL, config.play.lane_option)),
         SettingId::LegacyNote => on_off(config.play.legacy_note),
+        SettingId::NoMine => on_off(config.play.no_mine),
+        SettingId::BpmGuide => on_off(config.play.bpm_guide),
+        SettingId::JudgeArea => on_off(config.play.judge_area),
         SettingId::FiveKeyLayout => on_off(config.display.five_key_layout),
         SettingId::PlayEscapeMode => cycle_label(id, cycle_at(options::PlayEscape::ALL, config.play.play_escape)),
         SettingId::Gauge => cycle_label(id, gauge_at(config.play.gauge)),
@@ -1290,6 +1306,9 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
             store(&mut config.play.lane_option, options::LaneOption::ALL[at])
         }
         SettingId::LegacyNote => toggle(&mut config.play.legacy_note),
+        SettingId::NoMine => toggle(&mut config.play.no_mine),
+        SettingId::BpmGuide => toggle(&mut config.play.bpm_guide),
+        SettingId::JudgeArea => toggle(&mut config.play.judge_area),
         SettingId::FiveKeyLayout => toggle(&mut config.display.five_key_layout),
         SettingId::PlayEscapeMode => {
             let at = stepped(cycle_at(options::PlayEscape::ALL, config.play.play_escape), options::PLAY_ESCAPE_COUNT, delta);
@@ -1782,16 +1801,6 @@ mod tests {
             let shown = seen.contains(&id);
             assert_eq!(shown, (descriptor(id).visible)(&config), "{id:?} is in no tab");
         }
-    }
-
-    /// A row nothing acts on yet is not offered: a player who moved it would be choosing an option
-    /// that changes nothing about the run. It keeps its descriptor so the value still reads back.
-    #[test]
-    fn a_row_nothing_acts_on_yet_is_not_offered() {
-        let config = Config::default();
-        assert!(!(descriptor(SettingId::LaneOption).visible)(&config), "LANE OPTION is offered but nothing applies it to a run");
-        assert!(!tab_rows(SettingTab::PlayChart, &config).contains(&SettingId::LaneOption));
-        assert_eq!(display_value(&config, SettingId::LaneOption), OFF_VALUE, "the value still reads back for the file it is stored in");
     }
 
     /// The rows a skin never reads on the screens it draws, each with the screens its built-in
@@ -2385,8 +2394,12 @@ mod tests {
             tab_rows(SettingTab::PlayChart, &config),
             vec![
                 SettingId::Random,
+                SettingId::LaneOption,
                 SettingId::Gauge,
                 SettingId::LegacyNote,
+                SettingId::NoMine,
+                SettingId::BpmGuide,
+                SettingId::JudgeArea,
                 SettingId::PlaybackRate,
                 SettingId::Target,
                 SettingId::TargetFallback,

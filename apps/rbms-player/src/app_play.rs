@@ -4,6 +4,7 @@
 use rbms_render::skin_render::frame::AUTO_LANE_NOTE;
 
 use crate::assets::{bga_jobs, spawn_bga_decode};
+use crate::chart_options::ChartOptions;
 use crate::ghost::{GhostJob, GhostLoad, GhostSources};
 use crate::notify::notify_text;
 use crate::skin_host::overview::ChartOverview;
@@ -28,8 +29,8 @@ fn fresh_layout_seed(nanos_since_epoch: u128) -> u64 {
     }
 }
 
-/// The play options a replay is watched with in place of the player's: the SCRATCH AUTO, the gauge
-/// and the lane arrangement it was recorded under. The screens of the run read them from the
+/// The play options a replay is watched with in place of the player's: the SCRATCH AUTO, the gauge,
+/// the lane arrangement, the LANE OPTION and the NO MINE it was recorded under. The screens of the run read them from the
 /// settings, so the settings hold the replay's for as long as it plays, and the player's own are
 /// kept in one of these to be written to the settings file meanwhile and put back after.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,24 +38,35 @@ pub(crate) struct OwnPlayOptions {
     pub(crate) scratch_auto: bool,
     pub(crate) gauge: rbms_judge::GaugeKind,
     pub(crate) random: NoteOption,
+    pub(crate) lane_option: LaneOption,
+    pub(crate) no_mine: bool,
 }
 
 impl OwnPlayOptions {
-    /// The three options as `play` holds them.
+    /// The options as `play` holds them.
     pub(crate) fn of(play: &rbms_config::PlayOptions) -> OwnPlayOptions {
-        OwnPlayOptions { scratch_auto: play.scratch_auto, gauge: play.gauge, random: play.random }
+        OwnPlayOptions { scratch_auto: play.scratch_auto, gauge: play.gauge, random: play.random, lane_option: play.lane_option, no_mine: play.no_mine }
     }
 
-    /// The three options a replay was recorded under.
+    /// The options a replay was recorded under.
     fn recorded_in(replay: &Replay) -> OwnPlayOptions {
-        OwnPlayOptions { scratch_auto: replay.scratch_auto, gauge: gauge_from_name(&replay.gauge), random: NoteOption::from_str(&replay.random) }
+        let ChartOptions { lane_option, no_mine, .. } = ChartOptions::of_replay(replay);
+        OwnPlayOptions {
+            scratch_auto: replay.scratch_auto,
+            gauge: gauge_from_name(&replay.gauge),
+            random: NoteOption::from_str(&replay.random),
+            lane_option,
+            no_mine,
+        }
     }
 
-    /// Write the three options into `play`.
+    /// Write the options into `play`.
     pub(crate) fn put_into(self, play: &mut rbms_config::PlayOptions) {
         play.scratch_auto = self.scratch_auto;
         play.gauge = self.gauge;
         play.random = self.random;
+        play.lane_option = self.lane_option;
+        play.no_mine = self.no_mine;
     }
 }
 
@@ -184,24 +196,47 @@ impl PendingChart {
     }
 }
 
-/// Lay `model`'s notes out as a run of it plays them: its lanes arranged by `random` from `seed`,
-/// and its TOTAL settled, bmson's from its share of the notes now on the chart and the mode's own
-/// for a chart that states none. The long-note flavour has to be resolved first, since it decides
-/// how many notes there are. A TOTAL the run overrides is the caller's to put in afterwards.
-pub(crate) fn lay_out_notes(
-    model: &mut rbms_model::Model,
-    random: NoteOption,
-    seed: u64,
-    bmson: Option<&rbms_parser::bmson::BmsonChart>,
-    mode: &rbms_model::Mode,
-) {
-    rbms_chart::shuffle::apply(model, random, seed);
+/// How a run lays its chart out: what it does to the chart as a whole, and the arrangement and the
+/// seed its lanes are shuffled by after that.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct NoteLayout {
+    pub(crate) options: ChartOptions,
+    pub(crate) random: NoteOption,
+    pub(crate) seed: u64,
+}
+
+impl NoteLayout {
+    /// How a run played by `play` is laid out, its lanes arranged by `random` from `seed`.
+    pub(crate) fn of_settings(play: &rbms_config::PlayOptions, random: NoteOption, seed: u64) -> NoteLayout {
+        NoteLayout { options: ChartOptions::of_settings(play), random, seed }
+    }
+
+    /// How the run `replay` records was laid out.
+    pub(crate) fn of_replay(replay: &Replay) -> NoteLayout {
+        NoteLayout { options: ChartOptions::of_replay(replay), random: NoteOption::from_str(&replay.random), seed: replay.seed }
+    }
+}
+
+/// Lay `model`'s notes out as a run of it plays them, and answer which of the layout's options did
+/// something to it: its TOTAL settled, bmson's from its share of the chart's notes and the mode's own
+/// for a chart that states none, then the options put on it and its lanes shuffled. A battle leaves
+/// the chart in its double mode.
+///
+/// The TOTAL is the chart's as it was written, before a battle deals its notes twice, as the
+/// reference settles it before the run is laid out. The long-note flavour has to be resolved first,
+/// since it decides how many notes there are. A TOTAL the run overrides is the caller's to put in
+/// afterwards.
+pub(crate) fn lay_out_notes(model: &mut rbms_model::Model, layout: NoteLayout, bmson: Option<&rbms_parser::bmson::BmsonChart>) -> ChartOptions {
+    let (mode, notes) = (model.mode, rbms_chart::count_playable_notes(model));
     if let Some(chart) = bmson {
-        model.meta.total = chart.total_for_notes(mode, rbms_chart::count_playable_notes(model));
+        model.meta.total = chart.total_for_notes(&mode, notes);
     }
     if model.meta.total <= 0.0 {
-        model.meta.total = default_total_for_mode(mode, rbms_chart::count_playable_notes(model));
+        model.meta.total = default_total_for_mode(&mode, notes);
     }
+    let options = layout.options.put_on(model);
+    rbms_chart::shuffle::apply(model, layout.random, layout.seed);
+    options
 }
 
 /// The lanes SCRATCH AUTO plays by itself on a chart of `mode`: every turntable lane when it is
@@ -654,7 +689,9 @@ impl AppShared {
             }));
         }
         let mut overview = ChartOverview::of_model(&model);
-        lay_out_notes(&mut model, random, seed, decoded.bmson.as_deref(), &mode);
+        let layout = NoteLayout::of_settings(&self.config.play, random, seed);
+        self.run_options = lay_out_notes(&mut model, layout, decoded.bmson.as_deref());
+        let mode = model.mode;
         overview.total = model.meta.total;
         let cancel = Arc::new(AtomicBool::new(false));
         self.audio_dead_at.set(None);
@@ -732,10 +769,9 @@ impl AppShared {
             }
         }
 
-        let auto_lanes = scratch_auto_lanes(mode, self.config.play.scratch_auto);
+        let auto_lanes = scratch_auto_lanes(mode, self.config.play.scratch_auto || self.run_options.plays_the_turntables());
         let ghost = ghost_sources.zip(ghost_model).map(|(sources, model)| {
-            GhostJob { model, bmson: decoded.bmson, mode, md5: decoded.md5, replay_dir: self.replay_dir.clone(), sources, settled: self.saves.settled() }
-                .spawn()
+            GhostJob { model, bmson: decoded.bmson, md5: decoded.md5, replay_dir: self.replay_dir.clone(), sources, settled: self.saves.settled() }.spawn()
         });
         let options = SessionOptions {
             autoplay: self.run_plays_itself() && self.replay.is_none(),
@@ -924,6 +960,7 @@ impl AppShared {
             }
         }
         self.mode = mode;
+        self.run_options = ChartOptions::default();
         self.active_keys = self.launch.keys_override.clone().unwrap_or_else(|| self.keyconfig.lane_keys(mode));
         self.active_reverse_keys = match self.launch.keys_override {
             Some(_) => Vec::new(),

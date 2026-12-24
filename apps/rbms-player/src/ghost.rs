@@ -17,16 +17,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 
-use rbms_chart::shuffle::NoteOption;
 use rbms_config::{ScoreTarget, gauge_from_name};
 use rbms_judge::Judge;
-use rbms_model::{Mode, Model};
+use rbms_model::Model;
 use rbms_parser::bmson::BmsonChart;
 use rbms_play::{PlaySession, SessionOptions};
 use rbms_store::{Replay, ScoreRecord};
 
 use crate::AppShared;
-use crate::app_play::{lay_out_notes, scratch_auto_lanes};
+use crate::app_play::{NoteLayout, lay_out_notes, scratch_auto_lanes};
 use crate::ir_ranking::RankingState;
 use crate::judge_setup::replay_judge_setup;
 
@@ -185,7 +184,6 @@ pub(crate) struct GhostJob {
     /// The chart as it was read, before any long-note flavour, lane option or TOTAL was put on it.
     pub(crate) model: Model,
     pub(crate) bmson: Option<Box<BmsonChart>>,
-    pub(crate) mode: Mode,
     /// The hash of the chart's file, which a replay of it states.
     pub(crate) md5: String,
     pub(crate) replay_dir: PathBuf,
@@ -241,19 +239,19 @@ impl GhostJob {
 }
 
 /// A run of `model`, the chart as it was read, set up to play `replay` back with no screen and no
-/// sound: the chart laid out as the replay was recorded on (its long-note mode, lane option, seed
-/// and TOTAL), judged by every JUDGE row it recorded, on its gauge and its SCRATCH AUTO, as a
+/// sound: the chart laid out as the replay was recorded on (its long-note mode, LANE OPTION, NO
+/// MINE, arrangement, seed and TOTAL), judged by every JUDGE row it recorded, on its gauge and its SCRATCH AUTO, as a
 /// watched replay is ([`AppShared::load`]). Nothing is judged until the caller moves its clock.
-pub(crate) fn session_of_replay(mut model: Model, bmson: Option<&BmsonChart>, mode: Mode, replay: Replay) -> PlaySession {
+pub(crate) fn session_of_replay(mut model: Model, bmson: Option<&BmsonChart>, replay: Replay) -> PlaySession {
     let setup = replay_judge_setup(&replay.judge);
     rbms_chart::resolve_long_note_flavour(&mut model, setup.ln_mode.resolve());
-    lay_out_notes(&mut model, NoteOption::from_str(&replay.random), replay.seed, bmson, &mode);
+    let options_put_on = lay_out_notes(&mut model, NoteLayout::of_replay(&replay), bmson);
     if crate::overrides_total(replay.judge.total_override) {
         model.meta.total = replay.judge.total_override;
     }
     let options = SessionOptions {
         gauge: gauge_from_name(&replay.gauge),
-        auto_lanes: scratch_auto_lanes(mode, replay.scratch_auto),
+        auto_lanes: scratch_auto_lanes(model.mode, replay.scratch_auto || options_put_on.plays_the_turntables()),
         seed: replay.seed,
         replay: Some(replay),
         ..SessionOptions::default()
@@ -274,7 +272,7 @@ fn rejudge(job: &GhostJob, source: &GhostSource) -> Result<GhostPace, String> {
     if replay.judge.clock != rbms_store::REPLAY_EVENT_CLOCK {
         return Err(format!("its replay was judged on the {} clock, which is not played back note for note", replay.judge.clock));
     }
-    let mut session = session_of_replay(job.model.clone(), job.bmson.as_deref(), job.mode, replay);
+    let mut session = session_of_replay(job.model.clone(), job.bmson.as_deref(), replay);
     session.play_out();
     let judge = session.judge();
     if judge.total_notes() != source.total_notes {

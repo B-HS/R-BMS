@@ -1287,6 +1287,7 @@ mod tests {
 
     fn replay_of(events: Vec<ReplayEvent>) -> Replay {
         Replay {
+            chart_options: Default::default(),
             chart_path: String::new(),
             md5: String::new(),
             mode: Mode::BEAT_7K.name.to_string(),
@@ -1731,6 +1732,7 @@ mod tests {
     fn a_replay_is_judged_as_far_from_its_inputs_as_it_says_whatever_the_offset_is_now() {
         let judged = |recorded_ms: i32, steps: Vec<ReplayOffsetStep>, now_us: i64| {
             let replay = Replay {
+                chart_options: Default::default(),
                 chart_path: String::new(),
                 md5: String::new(),
                 mode: String::new(),

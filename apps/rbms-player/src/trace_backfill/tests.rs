@@ -518,11 +518,12 @@ fn played_as_loaded(shared: &mut AppShared, path: &str, offsets_us: &[Option<i64
     };
     let lntype = crate::judge_setup::run_lntype(decoded.lnmode, setup.ln_mode);
     rbms_chart::resolve_long_note_flavour(&mut model, setup.ln_mode.resolve());
-    crate::app_play::lay_out_notes(&mut model, shared.config.play.random, LAYOUT_SEED, decoded.bmson.as_deref(), &decoded.mode);
+    let layout = crate::app_play::NoteLayout::of_settings(&shared.config.play, shared.config.play.random, LAYOUT_SEED);
+    shared.run_options = crate::app_play::lay_out_notes(&mut model, layout, decoded.bmson.as_deref());
     let options = SessionOptions {
         gauge: shared.config.play.gauge,
         judge_offset_us: shared.offset_us(),
-        auto_lanes: crate::app_play::scratch_auto_lanes(decoded.mode, shared.config.play.scratch_auto),
+        auto_lanes: crate::app_play::scratch_auto_lanes(model.mode, shared.config.play.scratch_auto),
         seed: LAYOUT_SEED,
         auto_calibration: shared.config.judge.auto_offset,
         ..SessionOptions::default()
@@ -530,7 +531,7 @@ fn played_as_loaded(shared: &mut AppShared, path: &str, offsets_us: &[Option<i64
     let mut session = PlaySession::new(model.clone(), options);
     session.set_judge_setup(setup);
     let session = to_its_end(session, &hand_inputs(&model, offsets_us, shared.config.play.scratch_auto));
-    shared.mode = decoded.mode;
+    shared.mode = model.mode;
     shared.chart_path = path.to_owned();
     let mut state = PlayState::new(session, std::collections::HashMap::new(), lntype, ln_mode_key.to_owned());
     let entered = crate::app_result::enter_result(&mut state, shared);

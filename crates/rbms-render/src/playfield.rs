@@ -2,8 +2,8 @@ use rbms_chart::scroll::{constant_offsets, visible_offsets};
 use rbms_model::{NoteKind, TimeLine};
 
 use crate::skin::Skin;
-use crate::skin_render::frame::auto_long_body;
-use crate::{Color, Rect, Renderer};
+use crate::skin_render::frame::{BPM_LABEL_COLOR, JUDGE_AREA_COLORS, JUDGE_AREA_WINDOWS, JudgeArea, NoteDisplay, STOP_LABEL_COLOR, auto_long_body};
+use crate::{Color, Rect, Renderer, draw_text};
 
 /// Release-fade length of a key beam after a lane is let go (µs). Mirrors a skin's keyoff
 /// animation: the beam fades from full to invisible over this span.
@@ -32,6 +32,9 @@ pub struct PlayfieldView<'a> {
     pub auto_lanes: &'a [bool],
     /// The colour the notes of those lanes are drawn in, its alpha being how opaque they are.
     pub auto_note: Color,
+    /// What is drawn over the field to read the chart by: the BPM GUIDE and the JUDGE AREA. The
+    /// rest of it is a skin's field's alone.
+    pub show: NoteDisplay<'a>,
 }
 
 /// How much of a lane is hidden from the player, as fractions of the field height.
@@ -56,7 +59,7 @@ pub struct LaneShade {
 /// fewer than the skin draws — a five-key file reached with a seven-key skin still resolved — leaves
 /// the extra lanes empty rather than ending the frame.
 pub fn render_playfield_view<R: Renderer>(r: &mut R, skin: &Skin, view: &PlayfieldView<'_>) {
-    let PlayfieldView { timelines, microtime, hispeed, beam_on, beam_off, constant, legacy_note, auto_lanes, auto_note } = *view;
+    let PlayfieldView { timelines, microtime, hispeed, beam_on, beam_off, constant, legacy_note, auto_lanes, auto_note, show } = *view;
     let plays_itself = |lane: usize| auto_lanes.get(lane).copied().unwrap_or(false);
     r.clear(skin.bg);
 
@@ -78,6 +81,13 @@ pub fn render_playfield_view<R: Renderer>(r: &mut R, skin: &Skin, view: &Playfie
     } else {
         visible_offsets(timelines, microtime, hispeed, skin.lane_height())
     };
+
+    if let Some(area) = &show.judge_area {
+        draw_judge_area(r, skin, area, offset_per_us(timelines, microtime, &offsets));
+    }
+    if show.bpm_guide {
+        draw_bpm_guide(r, skin, timelines, &offsets, constant);
+    }
 
     let pos: std::collections::HashMap<usize, f32> = offsets.iter().copied().collect();
     let last_visible = offsets.last().map(|&(i, _)| i).unwrap_or(0);
@@ -137,6 +147,69 @@ pub fn render_playfield_view<R: Renderer>(r: &mut R, skin: &Skin, view: &Playfie
             let h = (note_top + skin.note_height) - top;
             if h > 0.0 {
                 r.fill_rect(Rect::new(skin.x[lane], top, skin.w[lane], h), color);
+            }
+        }
+    }
+}
+
+/// Height of a BPM GUIDE line, the size its label is written at and how far above the line, in from
+/// the field's left edge, the label starts.
+const GUIDE_LINE_H: f32 = 2.0;
+const GUIDE_LABEL_SCALE: f32 = 1.0;
+const GUIDE_LABEL_RISE: f32 = 12.0;
+const GUIDE_LABEL_INSET: f32 = 4.0;
+
+/// How many things one line of the chart can be marked for: a change of tempo and a stop.
+const GUIDE_MARKS: usize = 2;
+
+/// Microseconds a millisecond holds, which a stop is written in.
+const MICROS_PER_MILLI: i64 = 1_000;
+
+/// How far up the field a note comes for each microsecond it is ahead, at the speed the field is
+/// scrolling at now: the slope the first line ahead comes in at. Nothing with no line ahead.
+fn offset_per_us(timelines: &[TimeLine], microtime: i64, offsets: &[(usize, f32)]) -> f32 {
+    offsets.first().map_or(0.0, |&(index, offset)| {
+        let ahead_us = timelines[index].time_us - microtime;
+        if ahead_us > 0 { offset / ahead_us as f32 } else { 0.0 }
+    })
+}
+
+/// Colour every lane above the judgment line by the judgement a press there gets, each window as
+/// tall as it is long at `per_us`, held to the field.
+fn draw_judge_area<R: Renderer>(r: &mut R, skin: &Skin, area: &JudgeArea<'_>, per_us: f32) {
+    for lane in 0..skin.lane_count() {
+        let windows = if area.scratch_lanes.get(lane).copied().unwrap_or_default() { &area.scratch_us } else { &area.key_us };
+        for judge in 0..JUDGE_AREA_WINDOWS {
+            let inner = if judge > 0 { windows[judge - 1] } else { 0 };
+            let row = |ahead_us: i64| (skin.judge_y - ahead_us as f32 * per_us).max(skin.top_y);
+            let (top, bottom) = (row(windows[judge]), row(inner));
+            if bottom > top {
+                r.fill_rect(Rect::new(skin.x[lane], top, skin.w[lane], bottom - top), JUDGE_AREA_COLORS[judge]);
+            }
+        }
+    }
+}
+
+/// Draw a line across the field where the tempo changes and where the chart stops, each saying what
+/// it changes to or how long it stands. A constant field has neither.
+fn draw_bpm_guide<R: Renderer>(r: &mut R, skin: &Skin, timelines: &[TimeLine], offsets: &[(usize, f32)], constant: bool) {
+    if constant {
+        return;
+    }
+    for &(index, offset) in offsets {
+        let line = &timelines[index];
+        let changed = index.checked_sub(1).is_some_and(|before| timelines[before].bpm != line.bpm);
+        let stop_ms = line.stop_us / MICROS_PER_MILLI;
+        let marks: [Option<(String, Color)>; GUIDE_MARKS] =
+            [changed.then(|| (format!("BPM{}", line.bpm as i32), BPM_LABEL_COLOR)), (stop_ms > 0).then(|| (format!("STOP {stop_ms}ms"), STOP_LABEL_COLOR))];
+        let y = skin.judge_y - offset;
+        for (row, (label, color)) in marks.into_iter().flatten().enumerate() {
+            if y < skin.top_y {
+                continue;
+            }
+            for &(x, w) in &skin.fields {
+                r.fill_rect(Rect::new(x, y, w, GUIDE_LINE_H), color);
+                draw_text(r, x + GUIDE_LABEL_INSET, y - GUIDE_LABEL_RISE * (row + 1) as f32, GUIDE_LABEL_SCALE, color, &label);
             }
         }
     }
@@ -291,7 +364,18 @@ mod tests {
 
     /// One frame's playfield inputs, so a test reads as a call rather than a struct literal.
     fn view<'a>(timelines: &'a [TimeLine], microtime: i64, hispeed: f64, beam_on: &'a [i64], beam_off: &'a [i64], constant: bool) -> PlayfieldView<'a> {
-        PlayfieldView { timelines, microtime, hispeed, beam_on, beam_off, constant, legacy_note: false, auto_lanes: &[], auto_note: AUTO_LANE_NOTE }
+        PlayfieldView {
+            timelines,
+            microtime,
+            hispeed,
+            beam_on,
+            beam_off,
+            constant,
+            legacy_note: false,
+            auto_lanes: &[],
+            auto_note: AUTO_LANE_NOTE,
+            show: NoteDisplay::default(),
+        }
     }
 
     /// The same frame with long notes drawn as the plain notes at their heads.
@@ -723,6 +807,47 @@ mod tests {
         }
     }
 
+    /// The BPM GUIDE marks the line where the tempo changes and nothing on a field at one speed.
+    #[test]
+    fn the_bpm_guide_marks_a_change_of_tempo_across_the_field() {
+        let timelines = tls(b"#BPM 120\r\n#BPM01 240\r\n#WAV01 a.wav\r\n#00108:01\r\n#00111:01\r\n#00211:01\r\n");
+        let skin = skin();
+        let micro = 2_000_000 - 300_000;
+        let marked = |show: NoteDisplay<'_>, constant: bool| {
+            let mut canvas = CpuCanvas::new(1280, 720);
+            render_playfield_view(&mut canvas, &skin, &PlayfieldView { show, ..view(&timelines, micro, 1.0, &[], &[], constant) });
+            let x = skin.lane_center(4) as u32;
+            (skin.top_y as u32..skin.judge_y as u32).any(|y| canvas.pixel_at(x, y) == BPM_LABEL_COLOR)
+        };
+        let guide = NoteDisplay { bpm_guide: true, ..NoteDisplay::default() };
+        assert!(marked(guide, false), "the change of tempo is not marked");
+        assert!(!marked(NoteDisplay::default(), false), "the guide is drawn while it is off");
+        assert!(!marked(guide, true), "a field at one speed has a change of tempo");
+    }
+
+    /// The JUDGE AREA colours a lane up from the judgment line, the turntable by its own windows.
+    #[test]
+    fn the_judge_area_colours_each_lane_by_its_own_windows() {
+        const KEY_US: [i64; JUDGE_AREA_WINDOWS] = [20_000, 60_000, 150_000, 280_000, 500_000];
+        const SCRATCH_US: [i64; JUDGE_AREA_WINDOWS] = [120_000, 130_000, 160_000, 290_000, 500_000];
+        const BETWEEN_US: i64 = 90_000;
+        let timelines = tls(b"#BPM 120\r\n#WAV01 a.wav\r\n#00211:01\r\n");
+        let skin = skin();
+        let scratch_lanes: Vec<bool> = (0..8).map(|lane| lane == 7).collect();
+        let area = JudgeArea { key_us: KEY_US, scratch_us: SCRATCH_US, scratch_lanes: &scratch_lanes };
+        let shown = NoteDisplay { judge_area: Some(area), ..NoteDisplay::default() };
+        let painted = |show: NoteDisplay<'_>, lane: usize| {
+            let mut canvas = CpuCanvas::new(1280, 720);
+            render_playfield_view(&mut canvas, &skin, &PlayfieldView { show, ..view(&timelines, 1_000_000, 1.0, &[], &[], false) });
+            let up = closed_form_offset(BETWEEN_US, 0, 120.0, 1.0, 1.0, skin.lane_height());
+            canvas.pixel_at(skin.lane_center(lane) as u32, (skin.judge_y - up) as u32)
+        };
+        let plain = painted(NoteDisplay::default(), 0);
+        let (key, scratch) = (painted(shown, 0), painted(shown, 7));
+        assert!(key.r > plain.r && key.g > plain.g && key.b <= plain.b, "a press 90 ms early on a key is a GOOD, drawn {key:?} over {plain:?}");
+        assert!(scratch.b > plain.b && scratch.r <= plain.r, "the same press on the turntable is a PGREAT, drawn {scratch:?}");
+    }
+
     #[test]
     fn key_bomb_disabled_is_noop() {
         let mut skin = skin();
@@ -803,6 +928,7 @@ mod tests {
                 constant,
                 auto_lanes: &[],
                 auto_note: AUTO_LANE_NOTE,
+                show: NoteDisplay::default(),
             };
             render_playfield_view(&mut view, &skin, &field);
 

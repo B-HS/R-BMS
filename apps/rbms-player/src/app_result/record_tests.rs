@@ -777,10 +777,23 @@ fn a_run_with_a_total_override_is_assisted_and_never_a_best() {
 #[test]
 fn watching_a_replay_leaves_the_players_own_play_options_as_they_were() {
     let mut shared = signed_out("replay-options");
-    let own = OwnPlayOptions { scratch_auto: false, gauge: rbms_judge::GaugeKind::Easy, random: rbms_chart::shuffle::NoteOption::Off };
+    let own = OwnPlayOptions {
+        scratch_auto: false,
+        gauge: rbms_judge::GaugeKind::Easy,
+        random: rbms_chart::shuffle::NoteOption::Off,
+        lane_option: LaneOption::Battle,
+        no_mine: false,
+    };
     own.put_into(&mut shared.config.play);
-    let recorded = OwnPlayOptions { scratch_auto: true, gauge: rbms_judge::GaugeKind::Hard, random: rbms_chart::shuffle::NoteOption::Mirror };
+    let recorded = OwnPlayOptions {
+        scratch_auto: true,
+        gauge: rbms_judge::GaugeKind::Hard,
+        random: rbms_chart::shuffle::NoteOption::Mirror,
+        lane_option: LaneOption::Flip,
+        no_mine: true,
+    };
     let replay = |seed: u64| Replay {
+        chart_options: rbms_store::ReplayChartOptions { lane_option: LaneOption::Flip.token().to_string(), no_mine: true, bpm_guide: false },
         chart_path: RECORDED_CHART_NAME.to_owned(),
         md5: recorded_model().md5,
         mode: Mode::BEAT_7K.name.to_owned(),
@@ -1191,6 +1204,7 @@ fn leaving_a_watched_replay_or_autoplay_keeps_nothing() {
     let model = recorded_model();
     let session = run_until(model.clone(), SessionOptions::default(), &inputs_by_hand(&model, &HAND_OFFSETS_US, false), LEFT_AT_US);
     shared.replay = Some(Replay {
+        chart_options: Default::default(),
         chart_path: RECORDED_CHART_NAME.to_owned(),
         md5: model.md5.clone(),
         mode: Mode::BEAT_7K.name.to_owned(),

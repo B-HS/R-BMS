@@ -168,6 +168,7 @@ fn a_replay_of_a_scratch_auto_run_and_a_scrub_of_it_come_out_the_same() {
     let auto = SessionOptions { auto_lanes: turntable_lanes(Mode::BEAT_7K), ..SessionOptions::default() };
     let live = play(with_turntable.clone(), auto.clone(), &inputs(&with_turntable_presses(7)), &mut NullSink);
     let replay = Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: Mode::BEAT_7K.name.to_string(),

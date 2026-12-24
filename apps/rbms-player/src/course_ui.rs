@@ -21,7 +21,7 @@
 use std::path::{Path, PathBuf};
 
 use rbms_chart::shuffle::NoteOption;
-use rbms_config::PlayOptions;
+use rbms_config::{LaneOption, PlayOptions};
 use rbms_course::{Course, CourseChart, CourseConstraint, CourseRun, bundled_twin, genoside_2018};
 use rbms_judge::GaugeKind;
 use rbms_judge::gauge::GaugeIndex;
@@ -298,6 +298,21 @@ impl RandomLock {
         }
     }
 
+    /// The LANE OPTION the run actually plays under, given the one the player chose and the
+    /// arrangement `random` the course left them (`MusicSelector.java:476-500`): none on a grade
+    /// course played as written, FLIP on one that allows MIRROR only with MIRROR on, which together
+    /// are the whole double chart mirrored, and FLIP on one that allows RANDOM. A battle is no grade
+    /// of the chart the course names, so no grade course is played on one.
+    pub(crate) fn clamp_lane_option(self, chosen: LaneOption, random: NoteOption) -> LaneOption {
+        let stands = match self {
+            RandomLock::Free => true,
+            RandomLock::Off => false,
+            RandomLock::Mirror => chosen == LaneOption::Flip && random == NoteOption::Mirror,
+            RandomLock::Random => chosen == LaneOption::Flip,
+        };
+        if stands { chosen } else { LaneOption::Off }
+    }
+
     /// Whether the course leaves this option alone.
     #[cfg(test)]
     pub(crate) fn allows(self, chosen: NoteOption) -> bool {
@@ -361,6 +376,7 @@ impl CourseOverrides {
     /// back when the course ends.
     pub(crate) fn apply_to(&self, play: &mut PlayOptions) {
         play.random = self.random.clamp(play.random);
+        play.lane_option = self.random.clamp_lane_option(play.lane_option, play.random);
         if self.speed_locked {
             play.hispeed = LOCKED_HISPEED;
             play.constant_speed = false;
@@ -375,13 +391,14 @@ impl CourseOverrides {
 
     /// Put the player's own value back into `play`, from `own` as the settings stood before the
     /// course began, of every setting [`CourseOverrides::apply_to`] narrowed, and of nothing else:
-    /// the arrangement when the course is a grade course, the hi-speed and the lane shades when it
+    /// the arrangement and the LANE OPTION when the course is a grade course, the hi-speed and the lane shades when it
     /// holds NO SPEED. What the course left to the player stays as the player set it during the
     /// course, as the reference applies a course's constraints to the run alone and, short of NO
     /// SPEED, saves the hi-speed and lane shades the player set (`BMSPlayer.saveConfig`, 831-847).
     pub(crate) fn put_back_into(&self, own: &PlayOptions, play: &mut PlayOptions) {
         if self.random != RandomLock::Free {
             play.random = own.random;
+            play.lane_option = own.lane_option;
         }
         if self.speed_locked {
             play.hispeed = own.hispeed;

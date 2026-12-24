@@ -67,6 +67,7 @@ fn run_of(chart: &[u8], options: SessionOptions) -> PlayState {
 /// A replay that presses nothing.
 fn idle_replay() -> rbms_store::Replay {
     rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: String::new(),

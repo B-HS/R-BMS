@@ -114,6 +114,7 @@ fn autoplay_a_replay_and_a_course_stage_settle_the_target_as_a_run_by_hand_does(
 
     let mut watched = app("replay");
     watched.shared.replay = Some(rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: recorded_model().md5,
         mode: recorded_model().mode.name.to_string(),
@@ -142,7 +143,6 @@ fn ghosts_of(app: &App) -> crate::ghost::RunGhosts {
     let sources = crate::ghost::ghost_sources(&app.shared, &model.md5, SCORE_LN_MODE_FROM_CHART);
     let job = crate::ghost::GhostJob {
         md5: model.md5.clone(),
-        mode: model.mode,
         model,
         bmson: None,
         replay_dir: app.shared.replay_dir.clone(),
@@ -287,6 +287,7 @@ const ELSEWHERE_SEED: u64 = 0x5EED;
 /// A replay of the recorded chart that no run of this machine kept, laid out on `random`.
 fn replay_from_elsewhere(random: rbms_chart::shuffle::NoteOption) -> rbms_store::Replay {
     rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: recorded_model().md5,
         mode: recorded_model().mode.name.to_string(),

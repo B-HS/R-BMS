@@ -14,6 +14,7 @@
 use std::path::{Path, PathBuf};
 
 use rbms_chart::shuffle::{NoteOption, lane_permutation, layout_of_permutation, layout_row_text, random_seed_limit};
+use rbms_config::LaneOption;
 use rbms_model::Mode;
 use serde::{Deserialize, Serialize};
 
@@ -96,6 +97,9 @@ pub(crate) enum CaptureRefusal {
     Replay,
     /// The run is a stage of a course or a practice slice.
     Course,
+    /// The chart was flipped or dealt to both sides before its lanes were arranged, which LAYOUT PICK
+    /// does not do to the charts it lays out. Named as the LANE OPTION row names it.
+    LaneOption(&'static str),
     /// The run was played on OFF, which has nothing to capture.
     Off,
     /// The arrangement lays the notes out one by one, named as a replay file names it.
@@ -112,6 +116,7 @@ impl CaptureRefusal {
             CaptureRefusal::Autoplay => notify_text(Level::Warn, CaptureText::RefusedAutoplay, &[]),
             CaptureRefusal::Replay => notify_text(Level::Warn, CaptureText::RefusedReplay, &[]),
             CaptureRefusal::Course => notify_text(Level::Warn, CaptureText::RefusedCourse, &[]),
+            CaptureRefusal::LaneOption(label) => notify_text(Level::Warn, CaptureText::RefusedLaneOption, &[label]),
             CaptureRefusal::Off => notify_text(Level::Warn, CaptureText::RefusedOff, &[]),
             CaptureRefusal::NoteByNote(label) => notify_text(Level::Warn, CaptureText::RefusedNoteByNote, &[label]),
             CaptureRefusal::Mode(name) => notify_text(Level::Warn, CaptureText::RefusedMode, &[name]),
@@ -134,6 +139,7 @@ pub(crate) struct CapturedRun<'a> {
     pub(crate) title: &'a str,
     pub(crate) subtitle: &'a str,
     pub(crate) mode: Mode,
+    pub(crate) lane_option: LaneOption,
     pub(crate) option: NoteOption,
     pub(crate) seed: u64,
     pub(crate) ex_score: u32,
@@ -152,6 +158,9 @@ impl CapturedRun<'_> {
         }
         if kind.course_or_practice {
             return Err(CaptureRefusal::Course);
+        }
+        if self.lane_option != LaneOption::Off {
+            return Err(CaptureRefusal::LaneOption(self.lane_option.label()));
         }
         if self.option == NoteOption::Off {
             return Err(CaptureRefusal::Off);

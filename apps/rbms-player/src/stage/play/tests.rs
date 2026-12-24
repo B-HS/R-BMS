@@ -54,6 +54,7 @@ fn replay_state(events: Vec<rbms_store::ReplayEvent>) -> PlayState {
     let mode = rbms_chart::detect_mode(&src, "t.bms");
     let model = rbms_chart::to_model(&src, mode);
     let replay = rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: mode.name.to_string(),
@@ -425,6 +426,7 @@ fn a_replay_being_scrubbed_does_not_end_on_a_failed_gauge() {
     let model = rbms_chart::to_model(&src, rbms_chart::detect_mode(&src, "t.bms"));
     let last_us = model.timelines.last().map(|t| t.time_us).unwrap_or(0);
     let replay = rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: String::new(),

@@ -329,6 +329,7 @@ fn the_number_is_held_at_the_tempo_the_fix_row_names_and_at_the_main_one_without
 fn a_replay_is_watched_at_the_watchers_own_number() {
     let mut app = app_on("replay", holding());
     let replay = rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: Mode::BEAT_7K.name.to_string(),
@@ -472,6 +473,7 @@ fn a_run_that_plays_itself_or_a_replay_moves_no_offset() {
     let mut watched = app_on("adjust-replay", adjusting(3));
     let events = vec![rbms_store::ReplayEvent { t: notes[0] - EARLY_BY_US, lane: FIRST_LANE, press: true, backward: false }];
     let replay = rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: Mode::BEAT_7K.name.to_string(),

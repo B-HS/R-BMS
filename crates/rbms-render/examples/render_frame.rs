@@ -2,7 +2,7 @@ use std::io::Write;
 
 use rbms_chart::{detect_mode, to_model};
 use rbms_model::NoteKind;
-use rbms_render::skin_render::frame::AUTO_LANE_NOTE;
+use rbms_render::skin_render::frame::{AUTO_LANE_NOTE, NoteDisplay};
 use rbms_render::{CpuCanvas, HudView, PlayfieldView, Skin, SkinConfig, render_hud, render_key_bomb, render_playfield_view};
 
 fn main() {
@@ -43,6 +43,7 @@ fn main() {
         legacy_note: false,
         auto_lanes: &[],
         auto_note: AUTO_LANE_NOTE,
+        show: NoteDisplay::default(),
     };
     render_playfield_view(&mut canvas, &skin, &field);
     let mut bomb = vec![(i64::MIN, 0u8); mode.key];

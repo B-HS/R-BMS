@@ -545,6 +545,7 @@ fn the_turntable_moves_nothing_on_a_run_the_player_is_not_playing() {
     auto.shared.config.play.autoplay = true;
     let mut replayed = app("replay", settings());
     replayed.shared.replay = Some(rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: Mode::BEAT_7K.name.to_string(),

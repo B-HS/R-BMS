@@ -277,10 +277,12 @@ START + 턴테이블의 세부
 | JUDGE | JUDGE POSITION Y, INDICATOR POSITION Y(기본 스킨의 오프셋) | `+0` | 1 / 10(스킨 문서 화소). 범위 ±2000. 문서를 다시 읽지 않고 다음 프레임의 미리보기에 반영된다 |
 | JUDGE | INDICATOR OPACITY(기본 스킨의 오프셋) | `100%` | 1% / 10%. 0% 면 인디케이터가 사라진다 |
 | INFO | SCORE DIFFERENCE, NPS DISPLAY, SCORE GRAPH(기본 스킨의 옵션. SCORE GRAPH 는 싱글만) | 항목 이름 | 한 항목. 미리보는 문서가 이 묶음에 둔 옵션이 없으면 묶음이 나오지 않는다 |
+| CHART | LANE OPTION | `OFF`·`FLIP`·`BATTLE`·`BATTLE AUTO-SC`. RANDOM 다음이다 | 한 항목. 뜻은 26절 |
+| CHART | NO MINE, BPM GUIDE, JUDGE AREA | `ON` / `OFF`. LEGACY NOTE 다음이다 | 뒤집기. 뜻은 26절 |
 | CHART | RANDOM, GAUGE, TARGET, TARGET FALLBACK, ESCAPE | 항목 이름. TARGET 은 점수를 이름으로 삼는 목표(LOCAL BEST·IR BEST·RIVAL)일 때 `LOCAL BEST > AAA` 처럼 점수가 없을 때 쓰는 것을 뒤에 붙인다(11절) | 한 항목 |
 | CHART | TARGET RATE | `85%` | 1% / 10%. 범위 1~100%. RATE CUSTOM 목표가 요구하는 몫(11절) |
 | CHART | LEGACY NOTE, AUTOPLAY, SCRATCH AUTO, AUTO REPLAY | `ON` / `OFF` | 뒤집기 |
-| CHART | PLAYBACK RATE | `100%`. 목록에서 RANDOM, GAUGE, LEGACY NOTE 다음이다 | 1% / 10%. 범위 50~200%. 0 키로 100%. 정보 패널의 설명은 "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다."(`RowDescriptionText::PlaybackRate`, 세 언어). 뜻은 18절 |
+| CHART | PLAYBACK RATE | `100%`. 목록에서 JUDGE AREA 다음이다 | 1% / 10%. 범위 50~200%. 0 키로 100%. 정보 패널의 설명은 "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다."(`RowDescriptionText::PlaybackRate`, 세 언어). 뜻은 18절 |
 | CHART | SCRATCH AUTO COLOR | 색 견본 사각형과 값. 저장한 색이 있으면 `#RRGGBBAA`, 없으면 `DEFAULT`(출하 `#30E050FF`). SCRATCH AUTO 가 꺼져 있어도 늘 보인다 | SKIN 메뉴의 색 행과 같다: ← → 로 프리셋 16색(알파 유지), Enter 로 16진 `RRGGBB`·`RRGGBBAA`, 0 키로 저장값 지움 |
 | CHART | 접이 `SCRATCH AUTO CHANNELS` | `HIDDEN` / `SHOWN`: 접힘 여부(든 행 4) | Enter·← →·클릭으로 펴고 접는다. 펴면 R, G, B, A 네 행(각 0~255, 한 칸 1, Shift 10)이 나오고 0 키는 그 채널만 출하 초록의 값으로 되돌린다. 닫힌 채로 열린다 |
 
@@ -288,7 +290,7 @@ START + 턴테이블의 세부
 - LANE COVER·LIFT·HIDDEN+ 는 0.1% 격자 위에서 움직인다(`rbms_config::set_number_steps` 가 값을 걸음 수로 세어 `걸음 / 1000` 을 저장한다. 더해 가지 않으므로 천 번 옮겨도 오차가 쌓이지 않는다). 30.0% 는 흰색 숫자 300 이고 한 칸이 흰색 숫자 1 이다. 저장값은 스킨이 천분율로 잘라 읽어도 한 칸 모자라게 읽히지 않는 쪽으로 고른다(25.1% 는 250 이 아니라 251). 플레이 중 미세 단계로 격자 밖에 둔 값은 가장 가까운 칸으로 읽히고, 한 칸 움직이면 거기서 한 칸 간 값이 된다. 선곡 옵션 패널과 스킨 이벤트의 한 칸은 전과 같은 1% 다(`rbms_config::adjust`).
 - 스킨의 생김새(테마, 노트·폭발 색, 색 행, 부위별 불투명도, 엔진 오프셋, 파일)는 2026-12-24 부터 SKIN 메뉴에만 있다. 그 전에는 플레이 스킨의 모든 행이 두 메뉴에 함께 나왔다. 저장 위치는 그대로라 맞춰 둔 값이 그대로 쓰인다. 나눈 기준은 [ADR](./acknowledge/2026-12-24-adr-play-and-skin-menu-rows.md).
 - 이름이 비슷한 세 가지는 다른 값이다. JUDGE 묶음의 `JUDGE OFFSET`(ms)은 판정 타이밍이다. 같은 묶음의 `JUDGE POSITION Y` 는 기본 스킨이 판정 글자·콤보·위 줄을 함께 옮기는 오프셋이다(8절). SKIN 메뉴의 `JUDGE OFFSET X/Y/W/H/ALPHA` 와 `JUDGE DETAIL OFFSET …` 은 엔진이 스킨과 무관하게 붙이는 오프셋으로, 판정 글자와 그 위 줄을 따로 옮긴다. 오프셋의 길이 성분은 모두 스킨 문서 단위이고 해상도와 무관하다(2026-11-19부터, 24절).
-- LANE OPTION 은 아직 플레이에 적용되지 않아 어디에도 보이지 않는다(값은 저장·복원된다).
+- LANE OPTION 은 2026-12-24 부터 플레이에 적용되고 보인다. 그 전에는 값만 저장했다.
 - 큰 단계가 범위를 넘으면 범위 끝까지만 간다(HI-SPEED 는 0.01~20.00).
 - JUDGE OFFSET 의 한 칸은 선곡 패널 3·플레이 중 키와 같은 1 ms 다(SETTINGS 의 옛 행은 5 ms 였다).
 
@@ -522,6 +524,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 | SCRATCH AUTO 를 켠 판(어시스트 1). 그 판의 턴테이블 레인에 노트가 하나라도 있을 때만 | 남는다. 턴테이블 노트를 뺀 집계 그대로(10.5) | 더 좋은 값이면 갱신. 손으로 친 판과 한 행을 같이 쓴다 | LIGHT ASSIST 램프(클리어한 게이지에 따라 ASSIST EASY ~ ASSIST EXHARD 등급이 붙는다. 10.13절), 횟수 +1 | 저장(`scratch_auto: true`) | 전송. `options.scratch_auto = true`, `options.assist = ["AUTO_SCRATCH"]` 를 싣는다. 서버(웨이브 20)는 이 판을 ranked 로 저장하고 일반 판과 따로 센 최고 기록에 넣는다. 웹 순위 목록은 기본으로 일반 판만 보이고 "SCRATCH AUTO 포함" 을 켜면 A-SCR 표지와 함께 보인다. 응답은 `flags: ["SCRATCH_AUTO"]` 이고 순위는 그 포함 목록 기준이라, 결과 화면은 `IR: RANK #n (SCRATCH AUTO)` 로 쓴다(`ir_outcome::SCRATCH_AUTO_RANK_MARK`. `ScoreFlag::ScratchAuto` 는 랭킹을 막는 사유가 아니다). AUTO UPLOAD REPLAY 의 리플레이도 올라간다. 곡 선택의 IR RANKING 패널은 기본 목록을 쓴다 | 원본은 턴테이블 노트를 배경음으로 옮기고(같다) 그 판을 최고 기록·리플레이·IR 에서 뺀다(`score = false`). 사용자의 결정으로 다른 판과 똑같이 남기고 보낸다. 램프를 낮추는 것은 원본대로 유지했다(사용자가 램프는 말하지 않았다) |
 | SCRATCH AUTO 를 켰지만 턴테이블 노트가 없는 차트, 턴테이블이 없는 모드(9키) | 손으로 친 판과 같다 | 손으로 친 판과 같다 | 손으로 친 판과 같다(램프를 낮추지 않는다) | 저장 | 전송 | 없음. 원본은 자동으로 친 레인에서 노트를 옮겼을 때만 어시스트를 올린다(`AutoplayModifier.modify`) |
 | JUDGE WIDTH 나 LN MARGIN 을 100% 넘게 넓힌 판(어시스트 2) | 남는다 | 바뀌지 않는다 | ASSIST 램프(등급 없음. 10.13절), 횟수 +1 | 저장 | 전송. `options.assist = ["CUSTOM_JUDGE"]`. AUTO UPLOAD REPLAY 로 리플레이를 올리는 것은 여섯 판정 폭이 한 값이고 LN MARGIN 이 기본일 때뿐이다: 올리는 형식이 폭 하나만 싣고 LN MARGIN 을 싣지 않아, 다른 판은 내려받으면 다른 판정으로 재생되기 때문이다(`ir_replay::wire_carries_judge`). 로컬 리플레이는 전부 싣는다 | 원본은 리플레이를 남기지 않고 보내지도 않는다(`BMSPlayer.java:208-214`). "서버로 저장되지 않는 기록은 없다"는 결정으로 남기고 보낸다. 최고 기록을 바꾸지 않는 것은 원본대로 유지했다: 넓힌 판정의 EX 는 같은 차트를 정상 판정으로 친 EX 와 같은 잣대가 아니고, 사용자는 이것을 말하지 않았다 |
+| BATTLE·BATTLE AUTO-SC 로 친 판, NO MINE 이 지뢰를 지운 판, 변속 차트를 BPM GUIDE 를 켜고 친 판(어시스트 3, 2026-12-24) | 남는다. BATTLE 판은 두 배가 된 노트 수와 더블 모드로 적힌다 | 바뀌지 않는다 | LIGHT ASSIST 램프(등급 없음), 횟수 +1 | 저장. `chart_options` 에 적고 재생은 적힌 값으로 한다. LANE OPTION 이나 NO MINE 이 걸린 판은 올리는 형식에 자리가 없어 AUTO UPLOAD REPLAY 로는 올리지 않는다 | 전송. `options.assist` 에 `BATTLE`·`NO_MINE`·`BPM_GUIDE` 중 해당하는 것. 서버는 `ASSIST` 로 unranked | 원본은 이 판을 최고 기록·리플레이·IR 에서 뺀다. 넓힌 판정과 같은 결정으로 남기고 보낸다(26절) |
 | TOTAL 을 직접 정한 판(JUDGE 탭의 TOTAL > 0, 어시스트 2) | 남는다 | 바뀌지 않는다 | ASSIST 램프(등급 없음. 10.13절), 횟수 +1. 결과 화면 `OWN TOTAL: SENT AND KEPT, BUT NO BEST SCORE` | 저장. 그 TOTAL 을 리플레이(`judge.total_override`)에 적고, 재생은 설정이 아니라 적힌 값으로 한다. 올리는 형식에 TOTAL 자리가 없어 AUTO UPLOAD REPLAY 로는 올리지 않는다 | 전송. `options.total_override` 와 `options.assist = ["CUSTOM_JUDGE"]`. 서버는 `TOTAL_OVERRIDE`·`ASSIST` 로 unranked. 이 스테이지가 낀 코스는 넓힌 판정 스테이지가 낀 코스와 같다 | 원본에는 이 설정이 없다(rbms 확장). 넓힌 판정과 같이 다룬다(사용자 결정 2026-10-15) |
 | 게이지 종류, GAUGE AUTO SHIFT | 위와 같다. 게이지는 램프와, SCRATCH AUTO 판이면 램프 안의 등급(10.13절)을 정한다. 자동 전환된 판은 끝난 게이지로 적힌다 | - | - | - | - | 원본은 전환된 판의 게이지를 -1 로 적는다(`BMSPlayer.java:884`) |
 | 코스의 각 스테이지 | 그 차트의 판으로 위 규칙대로 남는다(`enter_result` 가 다음 스테이지로 넘어가기 전에 적는다). 게이지는 설정의 게이지가 아니라 그 스테이지가 실제로 돈 코스 게이지(CLASS·EXCLASS·EXHARDCLASS. 시작 슬롯은 GAUGE 설정을 따른다. 10.14절)로 적히고 점수 본문의 `options.gauge` 도 그 이름을 싣는다(10.13절). 램프와 등급은 그 게이지로 정해진다 | 위와 같다 | 위와 같다 | 위와 같다 | 스테이지 점수는 위와 같다. 코스 점수도 어시스트 스테이지가 있든 없든 보낸다(사용자 결정 2026-10-14). 코스 전체로 접은 어시스트(`course_ir::CourseAssist`)를 단일 곡과 같은 어휘로 싣는다: SCRATCH AUTO 스테이지가 하나라도 있으면 `scratch_auto = true`, 태그는 `assist = ["AUTO_SCRATCH", "CUSTOM_JUDGE"]` 중 해당하는 것(각각 한 번). 어시스트가 없는 코스는 두 필드를 싣지 않아 전과 같은 본문이고, 두 필드를 모르는 옛 서버도 거절하지 않는다. 코스 최고 기록(코스 결과 화면의 "점수 저장" 여부, `course_ir::course_updates_score`)은 단일 곡 규칙과 같다: SCRATCH AUTO 스테이지만 낀 코스는 갱신하고, 넓힌 판정 스테이지가 낀 코스는 갱신하지 않는다. 서버(웨이브 20)는 SCRATCH AUTO 스테이지만 낀 코스를 단일 곡처럼 ranked 로 저장하고 SCRATCH AUTO 칸의 코스 베스트에 넣으며(웹 코스 순위는 토글을 켜야 보인다), 넓힌 판정 스테이지가 낀 코스는 unranked 로 저장하고 코스 순위와 코스 베스트에 넣지 않는다. 보낼 수 있는 코스(모든 스테이지가 사람이 친 판이고 공개 코스)는 끝날 때 점수 DB 의 `course_submission` 에 본문째 남기고, 로그인했으면 곧장 보내 답을 `course_sync` 에 적는다(메시지 `course sent` / `course rejected: …` / `course not sent yet (…): sent again on the next records sync`). 로그인하지 않았거나 서버가 답하지 않은 코스는 기록 동기화가 같은 본문(같은 `played_at`)으로 다시 보낸다. 서버는 (사용자, 코스 해시, `played_at`) 가 같으면 같은 코스로 본다 | 스테이지 램프를 원본과 대조하는 일은 하지 않았다(원본은 코스 중 스테이지 램프를 게이지로 정하지 않는다, `BMSPlayer.java:864-880`) |
@@ -945,13 +948,13 @@ TARGET 과 두 행은 같은 묶음 하나에만 둘 수 있어서(`SETTINGS` �
 
 | 칸 | 원본 | 지금 | 까닭 |
 | --- | --- | --- | --- |
-| 패널 1, 4번 | DP OPTION 다음 | GAUGE 이전 | 이 플레이어에는 DP OPTION 을 적용하는 곳이 없다. 값(`play.lane_option`)과 설정 행, 스킨 이벤트 54 와 인덱스 54 의 응답은 그대로다 |
+| 패널 1, 4번 | DP OPTION 다음 | GAUGE 이전 | 칸을 정한 2026-10-22 에는 DP OPTION 을 적용하는 곳이 없었다. 2026-12-24 부터 적용되지만 손에 익은 키를 바꾸지 않으려고 배치는 그대로 두었다. PLAY 메뉴의 LANE OPTION 행이나 스킨 이벤트 54 로 바꾼다 |
 | 패널 1, 6번 | 2P RANDOM 이전 | HI-SPEED FIX 이전 | 1P·2P 가 RANDOM 값 하나를 같이 쓰므로 2번 키와 같은 일이었다 |
 | 패널 1, 7번 | 2P RANDOM 다음 | 그대로(RANDOM 다음) | HI-SPEED FIX 이전이 6번에 생겨 비울 까닭이 없다. 동작하고, 원본·ModernChic 의 7번 라벨과 어긋나지 않는다 |
-| 패널 2, 3번 | JUDGE AREA | SCRATCH AUTO | 대응하는 설정이 없다 |
-| 패널 2, 5번 | MARK NOTE | KEEP GREEN NUMBER | 같다 |
-| 패널 2, 6번 | BPM GUIDE | LANE COVER 켬·끔 | 같다 |
-| 패널 2, 7번 | NO MINE | LIFT 켬·끔 | 같다 |
+| 패널 2, 3번 | JUDGE AREA | SCRATCH AUTO | 칸을 정할 때 대응하는 설정이 없었다. 2026-12-24 에 생겼고 배치는 그대로다(PLAY 메뉴에서 바꾼다) |
+| 패널 2, 5번 | MARK NOTE | KEEP GREEN NUMBER | 대응하는 설정이 없다 |
+| 패널 2, 6번 | BPM GUIDE | LANE COVER 켬·끔 | 3번과 같다 |
+| 패널 2, 7번 | NO MINE | LIFT 켬·끔 | 3번과 같다 |
 | 패널 2, 턴테이블 | 없음 | HIDDEN+ 켬·끔 | 어느 방향이든 한 번 뒤집는다 |
 | 패널 3, 턴테이블 | 없음 | JUDGE ALGORITHM 이전(정방향)·다음(역방향) | 패널 1 의 TARGET 과 같은 방향 관례 |
 
@@ -959,10 +962,11 @@ TARGET 과 두 행은 같은 묶음 하나에만 둘 수 있어서(`SETTINGS` �
 
 | 칸 | 선언 없는 스킨(원본 역할) |
 | --- | --- |
-| 패널 1, 4번 | DP OPTION 다음. 값(`play.lane_option`)은 저장되지만 플레이에 적용되지 않는 기존 차이는 그대로다 |
+| 패널 1, 4번 | DP OPTION 다음(26절) |
 | 패널 1, 6번 | RANDOM 이전(원본의 2P RANDOM 이전. 1P·2P 가 한 값을 쓴다) |
 | 패널 1, 7번 | RANDOM 다음 |
-| 패널 2, 3·5·6·7번 | JUDGE AREA·MARK NOTE·BPM GUIDE·NO MINE. 대응하는 설정이 없어 **죽은 칸**이다: 패널이 누름을 가져가고 아무 일도, 소리도 없다 |
+| 패널 2, 3·6·7번 | JUDGE AREA·BPM GUIDE·NO MINE 켬·끔(2026-12-24 부터. 26절) |
+| 패널 2, 5번 | MARK NOTE. 대응하는 설정이 없어 **죽은 칸**이다: 패널이 누름을 가져가고 아무 일도, 소리도 없다 |
 | 패널 2·3 의 턴테이블 | 역할 없음(패널 1 의 턴테이블은 TARGET) |
 
 - 선언 없는 스킨에서는 SCRATCH AUTO·KEEP GREEN NUMBER·LANE COVER·LIFT·HIDDEN+·JUDGE ALGORITHM 을 이 키로 바꾸지 않으므로, 화면에 변화가 없는데 OptionChange 소리와 함께 저장 설정이 바뀌는 일(다음 판이 SCRATCH AUTO 로 시작해 어시스트 램프가 되는 일)이 없다. 키 안내(`H`)의 패널 줄 중 `SELECT + TURNTABLE = HIDDEN+ ON/OFF`·`START+SELECT + TURNTABLE = JUDGE ALGORITHM` 두 줄은 재배정 표일 때만 보인다.
@@ -1333,3 +1337,28 @@ SETTINGS > DISPLAY 의 창 행 아래 두 행이다(사용자 요청 "추가 세
 노트 필드가 그려지는 위치는 이 설정과 상관없이 프레임이 속한 주사 시각의 곡 위치다(`apps/rbms-player/src/display_clock.rs`). 한 주사에 한 장씩 보이는 창 모드와 VSYNC ON 에서 노트가 주사마다 같은 거리를 움직인다. 전체 화면에서 한 주사에 여러 장을 그릴 때는 그리는 순간의 위치를 쓴다. 판정은 두 경우 모두 키가 들어온 순간의 곡 시각이다.
 
 macOS 에서는 창이 열려 있는 동안 정밀 타이머를 요청한다(`precise_timing.rs`). Game Mode 가 켜지지 않는 창 모드에서도 프레임 간격을 재는 잠이 제때 깬다.
+
+## 26. 차트를 바꾸거나 돕는 옵션(LANE OPTION, NO MINE, BPM GUIDE, JUDGE AREA, 2026-12-24)
+
+SETTINGS > PLAY 의 CHART 묶음에 있다. 사용자가 고른 추가 기능 "DP 옵션 FLIP·BATTLE", "보조 옵션"이다. 결정은 [ADR](./acknowledge/2026-12-24-adr-lane-option-and-note-assists.md).
+
+| 행 | 값 | 저장(`settings.ron`) | 플레이에서 하는 일 | 어시스트 |
+| --- | --- | --- | --- | --- |
+| LANE OPTION | OFF(기본) / FLIP / BATTLE / BATTLE AUTO-SC | `play.lane_option` | FLIP 은 더블(10키·14키) 차트의 왼쪽과 오른쪽을 통째로 바꾼다. BATTLE 은 싱글 5키·7키 차트를 두 필드에 똑같이 깐다. BATTLE AUTO-SC 는 BATTLE 에 양쪽 턴테이블을 저절로 치게 한다 | FLIP 없음, BATTLE 둘은 LIGHT ASSIST |
+| NO MINE | OFF(기본) / ON | `play.no_mine` | 지뢰를 지운다 | 지운 지뢰가 있을 때만 LIGHT ASSIST |
+| BPM GUIDE | OFF(기본) / ON | `play.bpm_guide` | BPM 이 바뀌는 자리에 초록 선과 새 BPM, STOP 자리에 노란 선과 멈추는 시간(ms)을 그린다. 글자는 노트에 가리지 않게 원본보다 조금 위에 쓴다 | BPM 이 바뀌는 차트에서만 LIGHT ASSIST |
+| JUDGE AREA | OFF(기본) / ON | `play.judge_area` | 판정선 위로 PG·GR·GD·BD·빈 POOR 의 이른 쪽 창을 색 띠로 그린다. 하이스피드와 커버를 따라 길이가 변하고, 턴테이블 레인은 자기 창으로 그린다 | 없음 |
+
+![왼쪽부터 모두 끔, BPM GUIDE, JUDGE AREA](./assets/2026-12-24-play-options/judge-area-and-bpm-guide.png)
+
+![같은 7키 차트, 왼쪽은 OFF, 오른쪽은 BATTLE](./assets/2026-12-24-play-options/battle.png)
+
+- 맞지 않는 차트에서는 옵션이 켜져 있어도 아무 일이 없고 어시스트로도 치지 않는다: 싱글 차트의 FLIP, 더블·9키 차트의 BATTLE, 지뢰 없는 차트의 NO MINE, 변속 없는 차트의 BPM GUIDE. 판이 시작될 때 실제로 한 일만 골라(`chart_options::ChartOptions::put_on`) 화면·기록·램프가 그 값을 읽는다.
+- 순서는 원본과 같다: 지뢰와 LANE OPTION 을 먼저, 그다음 RANDOM 이다. BATTLE 뒤의 RANDOM 은 양쪽을 따로 섞는다(왼쪽은 시드, 오른쪽은 시드+1. 9절의 더블 규칙과 같다).
+- BATTLE 은 노트 수가 두 배인 더블 판이다. TOTAL 이 없는 차트는 원래 노트 수로 정한 TOTAL 을 그대로 쓴다. 최고 기록은 바뀌지 않고 램프는 LIGHT ASSIST 다. 웹에는 싱글 모드의 원래 차트 점수로 가되 순위에는 들지 않는다(`web/.../score/submitted-chart.ts` 가 두 배가 된 노트 수를 원래 차트와 맞춘다).
+- 단위 코스에서는 코스의 배치 제약을 따른다. 배치를 고정한 코스는 LANE OPTION 을 쓰지 않고, MIRROR 를 허용하는 코스는 FLIP 까지, 제약이 없는 코스는 전부 쓴다(`RandomLock::clamp_lane_option`).
+- 리플레이는 `chart_options` 에 그 판이 실제로 받은 값을 적고, 재생·고스트·trace 소급이 그 값으로 차트를 다시 만든다. 옛 리플레이에는 필드가 없고 모두 끔으로 읽는다.
+- LAYOUT PICK 과 결과 화면의 배치 저장은 LANE OPTION 이 걸린 판을 받지 않는다. 레인 순서 하나로 두 필드를 말할 수 없어서다. 빌린 배치(PLAY THIS LAYOUT)는 빌린 판의 LANE OPTION 도 함께 쓴다.
+- 기본 스킨과 내장 필드가 모두 그린다. 외부 스킨은 스킨의 `note` 가 `bpm`·`stop`·`time` 선을 정했으면 그 모양으로, 없으면 BPM GUIDE 를 그리지 않는다.
+
+구현 위치: 차트 변형 `crates/rbms-chart/src/sides.rs`, 판의 옵션 `apps/rbms-player/src/chart_options.rs`, 어시스트와 태그 `crates/rbms-ir/src/mapping.rs`(`RunAssists`), 창 `stage/play/press_windows.rs`, 그리기 `crates/rbms-render/src/playfield.rs`(내장)·`skin_render/notes.rs`(스킨)·`assets/skins/rbms-default/lua/play/field.lua`.

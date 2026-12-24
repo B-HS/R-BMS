@@ -60,17 +60,16 @@ pub(super) enum SelectKey {
     LegacyNote,
     Constant,
     JudgeWindowUp,
-    /// The reference's assists this player has no setting for -- the judge area shown, processed
-    /// notes marked, the BPM guide and no mines -- on the second panel, where only the reference's
-    /// table ([`REFERENCE_BEAT_TABLE`]) has them on a key. The panel takes their presses and nothing
-    /// follows.
+    /// The reference's judge area shown, processed notes marked, BPM guide and no mines on the second
+    /// panel, where only the reference's table ([`REFERENCE_BEAT_TABLE`]) has them on a key. This
+    /// player has no setting for the processed notes: the panel takes that press and nothing follows.
     JudgeArea,
     MarkNote,
     BpmGuide,
     NoMine,
     /// This player's own: SCRATCH AUTO, KEEP GREEN NUMBER and the lane cover, the lift and the
     /// HIDDEN+ cover, each switched on or off, on the second panel's keys the reference gives to
-    /// assists this player has no setting for.
+    /// the judge area, the processed notes, the BPM guide and no mines.
     ScratchAuto,
     KeepGreenNumber,
     LaneCover,
@@ -104,14 +103,14 @@ type KeyTable = [&'static [SelectKey]; KEY_INDEX_COUNT];
 ///   six only stars the chart. A click on one of a skin's replay buttons plays the replay in that
 ///   button's slot and leaves the selected slot where it was.
 /// - On the first panel key four is the gauge before (`GAUGE_UP`) in place of the double option,
-///   which no run applies, and key six is the fixed tempo before (`HSFIX_UP`) in place of the second
+///   which is the LANE OPTION row's, and key six is the fixed tempo before (`HSFIX_UP`) in place of the second
 ///   side's random option going back: this player deals both sides by one random option, which keys
 ///   one and two already step both ways. Key seven keeps the second side's next random option.
 /// - On the second panel key one keeps the custom judge window and keys two and four keep the
 ///   constant speed and the legacy notes. Key three is SCRATCH AUTO in place of the judge area, key
 ///   five KEEP GREEN NUMBER in place of the processed note mark, and keys six and seven the lane
-///   cover and the lift switched on or off in place of the BPM guide and no mines, none of which
-///   this player has. The turntable switches the HIDDEN+ cover on or off.
+///   cover and the lift switched on or off in place of the BPM guide and no mines, which are rows of
+///   the settings. The turntable switches the HIDDEN+ cover on or off.
 /// - On the third panel the turntable steps the judge algorithm, the one before forwards and the one
 ///   after backwards, as it steps the target on the first.
 const BEAT_TABLE: KeyTable = [

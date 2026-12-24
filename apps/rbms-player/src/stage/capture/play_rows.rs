@@ -892,3 +892,4 @@ fn the_default_pack_writes_the_assists_of_a_run_under_its_options_line_only_wher
 }
 
 mod colours;
+mod note_options;

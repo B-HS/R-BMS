@@ -11,7 +11,7 @@ use rbms_judge::algorithm::JudgeAlgorithm;
 use rbms_judge::ln::LnMode;
 
 use crate::ir_map::{gauge_from_name, gauge_token, ir_gauge, ir_random};
-use crate::replay::{REPLAY_JUDGE_WIDTH_TIER_COUNT, Replay, ReplayEvent, ReplayJudge, ReplayOffsetStep};
+use crate::replay::{REPLAY_JUDGE_WIDTH_TIER_COUNT, REPLAY_NO_LANE_OPTION, Replay, ReplayChartOptions, ReplayEvent, ReplayJudge, ReplayOffsetStep};
 use crate::stage::StageId;
 
 /// Whether a finished replay download may still take over the app.
@@ -91,6 +91,14 @@ pub(crate) fn to_ir_replay(replay: &Replay, chart: &ChartId, constant: bool, lnt
     }
 }
 
+/// Whether the wire says everything `replay` was played under, so that it comes back judged and laid
+/// out as it was played: its judge settings ([`wire_carries_judge`]) and its chart. The wire has no
+/// place for LANE OPTION or NO MINE, so a run of a flipped, dealt out or mine-free chart is kept and
+/// played back from its local file alone.
+pub(crate) fn wire_carries(replay: &Replay) -> bool {
+    wire_carries_judge(&replay.judge) && replay.chart_options.lane_option == REPLAY_NO_LANE_OPTION && !replay.chart_options.no_mine
+}
+
 /// Whether the upload states every judge width, the LN MARGIN and the TOTAL a run was played under,
 /// so that the replay comes back from the wire judged as it was played ([`from_ir_replay`]).
 ///
@@ -98,7 +106,7 @@ pub(crate) fn to_ir_replay(replay: &Replay, chart: &ChartId, constant: bool, lnt
 /// number, whose margin is the stock one and which was played on the chart's own TOTAL is carried
 /// whole, and any other is not. Such a run is still kept and played back from its local file, which
 /// records all of them.
-pub(crate) fn wire_carries_judge(judge: &ReplayJudge) -> bool {
+fn wire_carries_judge(judge: &ReplayJudge) -> bool {
     let uploaded = judge.judge_rate_key[UPLOADED_JUDGE_WIDTH_TIER];
     judge.judge_rate_key.iter().chain(&judge.judge_rate_scratch).all(|rate| *rate == uploaded)
         && judge.longnote_margin_rate == ReplayJudge::default().longnote_margin_rate
@@ -118,6 +126,7 @@ pub(crate) fn wire_carries_judge(judge: &ReplayJudge) -> bool {
 /// only; a back-spin scratch it contained will play back as a re-grab of the same direction.
 pub(crate) fn from_ir_replay(data: &ReplayData, chart_path: &str, md5: &str) -> Replay {
     Replay {
+        chart_options: ReplayChartOptions::default(),
         chart_path: chart_path.to_string(),
         md5: md5.to_string(),
         mode: data.mode.clone(),
@@ -197,6 +206,7 @@ mod tests {
 
     fn sample() -> Replay {
         Replay {
+            chart_options: Default::default(),
             chart_path: "/songs/a.bms".into(),
             md5: "DEADBEEF".into(),
             mode: "BEAT_7K".into(),
@@ -315,6 +325,19 @@ mod tests {
         assert!(wire_carries_judge(&uniform(WIDENED_PERCENT)), "a judge widened on every tier alike is carried");
         assert!(!wire_carries_judge(&sample().judge), "keys narrowed and the turntable left is not");
         assert!(!wire_carries_judge(&own_total), "a TOTAL of the player's own is not, the wire having no place for it");
+    }
+
+    /// The wire has no place for a chart flipped, dealt out or cleared of its mines, so a run of one
+    /// is not uploaded; what the run was shown changes nothing of it.
+    #[test]
+    fn a_run_of_a_chart_the_wire_cannot_describe_is_not_carried() {
+        let plain = Replay { judge: ReplayJudge::default(), ..sample() };
+        assert!(wire_carries(&plain));
+        let with = |chart_options| Replay { chart_options, ..plain.clone() };
+        let none = ReplayChartOptions::default;
+        assert!(!wire_carries(&with(ReplayChartOptions { lane_option: "FLIP".into(), ..none() })));
+        assert!(!wire_carries(&with(ReplayChartOptions { no_mine: true, ..none() })));
+        assert!(wire_carries(&with(ReplayChartOptions { bpm_guide: true, ..none() })));
     }
 
     #[test]

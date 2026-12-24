@@ -18,12 +18,12 @@ use rbms_chart::default_total_for_mode;
 use rbms_chart::shuffle::NoteOption;
 use rbms_chart::to_model;
 use rbms_config::{
-    Config, HISPEED_MAX, HISPEED_MIN, LANE_SHADE_MAX, LANE_SHADE_MIN, LANE_SHADE_STEP, PLAY_ESCAPE_DOUBLE_MS, PLAY_ESCAPE_HOLD_MS, PlayEscape, SortMode,
-    TableSource, algorithm_token, gauge_auto_shift_token, gauge_from_name, gauge_set_token, gauge_token, ln_mode_token,
+    Config, HISPEED_MAX, HISPEED_MIN, LANE_SHADE_MAX, LANE_SHADE_MIN, LANE_SHADE_STEP, LaneOption, PLAY_ESCAPE_DOUBLE_MS, PLAY_ESCAPE_HOLD_MS, PlayEscape,
+    SortMode, TableSource, algorithm_token, gauge_auto_shift_token, gauge_from_name, gauge_set_token, gauge_token, ln_mode_token,
 };
 #[cfg(test)]
 use rbms_ir::ChartId;
-use rbms_ir::mapping::{LIGHT_ASSIST, NO_ASSIST, assist_flags, assist_level, combo_breaks, ir_clear, ir_gauge, ir_random};
+use rbms_ir::mapping::{LIGHT_ASSIST, LIGHT_CHART_ASSIST, NO_ASSIST, RunAssists, combo_breaks, ir_clear, ir_gauge, ir_random};
 use rbms_ir::{
     API_VERSION, IrError, JudgeBreakdown, PlayOptions, PlayerId, PlayerProfile, ReplayData, ScoreServer, ScoreSubmission, SettingsBlob, SettingsPutResult,
     SubmitOutcome,
@@ -60,6 +60,7 @@ mod app_result;
 mod assets;
 mod borrowed_layout;
 mod captured_layouts;
+mod chart_options;
 mod command_line;
 mod course_ir;
 mod course_ui;
@@ -124,7 +125,7 @@ mod window_mode;
 use app_network::build_server;
 use app_play::schedule_poll_interval_us;
 pub(crate) use assets::{DecodedImage, bundled_skin, decode_bga_image, install_default_pack, keysound_jobs, load_theme, resolve_file, spawn_keysound_decode};
-use course_ir::{CourseAssist, CourseFacts, UNRELEASED_COURSE_REASON, build_course_submission};
+use course_ir::{CourseFacts, UNRELEASED_COURSE_REASON, build_course_submission};
 use course_ui::{CourseEntry, CourseList, CourseOverrides, SelectTab, courses_dir, library_index, stage_label};
 use favorites::{Favorites, favorites_path};
 use format::{
@@ -295,7 +296,7 @@ fn start_course(shared: &mut AppShared, entry: &CourseEntry) -> Transition {
     shared.course_settings_backup = Some(shared.config.play.clone());
     overrides.apply_to(&mut shared.config.play);
     shared.course_stage_reasons.clear();
-    shared.course_assist = CourseAssist::NONE;
+    shared.course_assist = RunAssists::NONE;
     shared.course_facts = CourseFacts::starting(shared.config.judge.course_gauge);
     let set = shared.config.judge.course_gauge.gauge_set(&Mode::BEAT_7K);
     let start = set.course_gauge_for(shared.config.play.gauge);
@@ -339,7 +340,7 @@ fn end_course(shared: &mut AppShared) -> Transition {
     shared.course_run = None;
     shared.course_overrides = None;
     shared.course_stage_reasons.clear();
-    shared.course_assist = CourseAssist::NONE;
+    shared.course_assist = RunAssists::NONE;
     shared.course_facts = CourseFacts::default();
     Transition::Back
 }
@@ -364,12 +365,14 @@ fn ir_submission_block_reason(autoplay: bool, replay: bool, practice: bool, chan
 }
 
 /// Whether this run may update the stored bests (EX / judgements / combo / BP): a run the player
-/// played by hand, unless its judge window or long-note margin was widened past the chart's
-/// (`BMSPlayer.java:208-214` clears the `score` flag for it, `ScoreData.java:548,566,572,578` gate
-/// the bests on that flag). A SCRATCH AUTO run sets bests like any other: its turntable notes are
-/// not in the chart it was judged on, so it is scored out of the notes it was played on.
-fn updates_score(autoplay: bool, replay: bool, custom_judge: bool, practice: bool, changed_rate: Option<i32>) -> bool {
-    ir_submission_block_reason(autoplay, replay, practice, changed_rate).is_none() && !custom_judge
+/// played by hand, unless an assist that costs it the best was on ([`RunAssists::sets_best`]): a
+/// judge window or long-note margin widened past the chart's, BATTLE, the BPM GUIDE on a chart whose
+/// tempo changes or NO MINE on a chart with mines (`BMSPlayer.java:202-253` clears the `score` flag
+/// for each, `ScoreData.java:548,566,572,578` gate the bests on that flag). A SCRATCH AUTO run sets
+/// bests like any other: its turntable notes are not in the chart it was judged on, so it is scored
+/// out of the notes it was played on.
+fn updates_score(autoplay: bool, replay: bool, assists: RunAssists, practice: bool, changed_rate: Option<i32>) -> bool {
+    ir_submission_block_reason(autoplay, replay, practice, changed_rate).is_none() && assists.sets_best()
 }
 
 /// The TOTAL a run is judged on in place of the chart's: the one a replay being watched recorded, or
@@ -396,12 +399,13 @@ fn judged_wider(setup: &rbms_play::JudgeSetup, total_override: f64) -> bool {
 
 /// The lamp a run at this assist level is awarded: the reference demotes any assisted clear to
 /// `LightAssistEasy` or `AssistEasy` and so puts the full-combo lamps out of reach
-/// (`BMSPlayer.java:866` reads `assist == 1 ? LightAssistEasy : AssistEasy`, so only the single
-/// light assist takes the higher lamp and anything stronger takes the lower one).
+/// (`BMSPlayer.java:866` reads `assist == 1 ? LightAssistEasy : AssistEasy`, so only a light assist
+/// -- SCRATCH AUTO's level or the one of an eased chart -- takes the higher lamp and anything
+/// stronger takes the lower one).
 fn assisted_lamp(lamp: ClearType, assist: u8) -> ClearType {
     let level = match assist {
         NO_ASSIST => AssistLevel::None,
-        LIGHT_ASSIST => AssistLevel::Light,
+        LIGHT_ASSIST | LIGHT_CHART_ASSIST => AssistLevel::Light,
         _ => AssistLevel::Full,
     };
     assist_downgrade(lamp, level)
@@ -826,7 +830,7 @@ struct AppShared {
     course_stage_reasons: Vec<Option<String>>,
     /// The assists the finished stages were played with, taken over the course so far: what the
     /// course submission states, and whether the course may set a best.
-    course_assist: CourseAssist,
+    course_assist: RunAssists,
     /// The COURSE GAUGE rule the course is played under, as the settings held it when the course
     /// started, and how each finished stage was played: what the course submission and the course
     /// result state of it.
@@ -850,6 +854,10 @@ struct AppShared {
     /// The layout borrowed from a replay that the runs of its chart are laid out with, while it is
     /// held ([`AppShared::borrow_layout`]).
     borrowed_layout: Option<borrowed_layout::Borrowing>,
+    /// What the chart in hand had done to it, or shown over it, as the run of it was laid out: the
+    /// options that did something there ([`chart_options::ChartOptions::put_on`]). Set by every load
+    /// and by every practice slice, which has none.
+    run_options: chart_options::ChartOptions,
     /// The layout last written on LAYOUT PICK for each mode, held while the app runs and written to
     /// no file.
     picked_layouts: stage::layout_pick::PickedLayouts,
@@ -1208,13 +1216,14 @@ impl App {
                 course_run: None,
                 course_overrides: None,
                 course_stage_reasons: Vec::new(),
-                course_assist: CourseAssist::NONE,
+                course_assist: RunAssists::NONE,
                 course_facts: CourseFacts::default(),
                 run_records: Vec::new(),
                 retry_seed: None,
                 course_settings_backup: None,
                 own_play_options: None,
                 borrowed_layout: None,
+                run_options: chart_options::ChartOptions::default(),
                 picked_layouts: stage::layout_pick::PickedLayouts::default(),
                 captured_layouts,
                 kc_edit_mode: MODE,

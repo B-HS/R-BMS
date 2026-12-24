@@ -170,20 +170,25 @@ const LABEL_SCALE: f32 = 2.1;
 /// How far above its line a label's top edge sits.
 const LABEL_RISE: f32 = 20.0;
 
+/// How far above their line the tempo and stop labels are written. The reference writes them as low
+/// as the others, where the notes of a chart, which mostly stand on the line a tempo changes at,
+/// are drawn over them.
+const GUIDE_LABEL_RISE: f32 = 44.0;
+
 /// How far in from the left of a lane group a time label starts.
 const TIME_LABEL_INSET: f32 = 4.0;
 
 /// The colours of the time, tempo and stop labels (`40c0c0`, `00c000` and `c0c000`).
 const TIME_LABEL_COLOR: Color = Color { r: 0x40, g: 0xc0, b: 0xc0, a: 255 };
-const BPM_LABEL_COLOR: Color = Color { r: 0x00, g: 0xc0, b: 0x00, a: 255 };
-const STOP_LABEL_COLOR: Color = Color { r: 0xc0, g: 0xc0, b: 0x00, a: 255 };
+pub(crate) const BPM_LABEL_COLOR: Color = Color { r: 0x00, g: 0xc0, b: 0x00, a: 255 };
+pub(crate) const STOP_LABEL_COLOR: Color = Color { r: 0xc0, g: 0xc0, b: 0x00, a: 255 };
 
 /// How many judgement windows the judgement area overlay draws.
 pub const JUDGE_AREA_WINDOWS: usize = 5;
 
 /// The colours of those windows, best first (`0000ff20`, `00ff0020`, `ffff0020`, `ff800020` and
 /// `ff000020`).
-const JUDGE_AREA_COLORS: [Color; JUDGE_AREA_WINDOWS] = [
+pub(crate) const JUDGE_AREA_COLORS: [Color; JUDGE_AREA_WINDOWS] = [
     Color { r: 0x00, g: 0x00, b: 0xff, a: 0x20 },
     Color { r: 0x00, g: 0xff, b: 0x00, a: 0x20 },
     Color { r: 0xff, g: 0xff, b: 0x00, a: 0x20 },
@@ -1214,7 +1219,11 @@ impl Field<'_> {
             Some(previous) => (previous.section, previous.scroll, previous.time_us + previous.stop_us),
             None => (0.0, 1.0, 0),
         };
-        let rate = (timeline.section - section) * scroll * self.rxhs / (timeline.time_us - since) as f64;
+        let ahead_us = timeline.time_us - since;
+        if ahead_us <= 0 {
+            return false;
+        }
+        let rate = (timeline.section - section) * scroll * self.rxhs / ahead_us as f64;
         let mut drawn = false;
         for (lane_index, lane) in self.lanes.iter().enumerate() {
             let windows = if area.scratch_lanes.get(lane_index).copied().unwrap_or_default() { &area.scratch_us } else { &area.key_us };
@@ -1396,13 +1405,15 @@ impl Lines<'_, '_> {
     }
 
     /// Writes `text` beside a line, once for each lane group. `at` is the line's row and whether
-    /// the text starts from the group's middle rather than just inside its left edge.
+    /// the text is a tempo or a stop, which starts from the group's middle and stands clear of the
+    /// notes, rather than just inside its left edge.
     fn label<R: Renderer>(&mut self, r: &mut R, groups: &[SkinRect], text: &str, at: (f64, bool), color: Color) {
         let (y, from_middle) = at;
         for group in groups {
             let region = self.out.scaled(*group);
             let x = if from_middle { region.x + region.w / 2.0 } else { region.x + TIME_LABEL_INSET };
-            let top = self.out.height - (y as f32 + LABEL_RISE);
+            let rise = if from_middle { GUIDE_LABEL_RISE } else { LABEL_RISE };
+            let top = self.out.height - (y as f32 + rise);
             if x.is_finite() && top.is_finite() {
                 self.ctx.draw_text(r, x, top, LABEL_SCALE, color, text);
             }

@@ -57,6 +57,7 @@ const COURSE_OPENING_GAUGE: f32 = 100.0;
 /// A replay of the first chart recorded on the arrangement `random` names, from `seed`.
 fn a_replay(random: &str, seed: u64) -> Replay {
     Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: FIRST_CHART.to_string(),
         mode: String::new(),
@@ -126,7 +127,10 @@ fn the_layout_key_of_the_record_modal_plays_the_chart_on_the_layout_of_the_repla
     let asked = browser.key(layout_key(&browser));
     assert!(starts_a_chart(&asked), "the key did not start the chart");
     assert!(browser.state.record_modal.is_none(), "the modal is still up over the run");
-    assert_eq!(borrowed(&browser), Some(BorrowedLayout { random: NoteOption::Random, seed: REPLAY_SEED, source: fmt_datetime(KEPT_AT) }));
+    assert_eq!(
+        borrowed(&browser),
+        Some(BorrowedLayout { random: NoteOption::Random, seed: REPLAY_SEED, lane_option: LaneOption::Off, source: fmt_datetime(KEPT_AT) })
+    );
     let (_, kept) = browser.app.shared.borrowed_kept_run(FIRST_CHART).expect("the run on the layout is not held against the run it was borrowed from");
     assert_eq!(kept.ex, KEPT_EX);
     assert_eq!(browser.app.shared.layout_to_load(FIRST_CHART, None), (NoteOption::Random, REPLAY_SEED), "the chart is not laid out as the replay was");
@@ -313,7 +317,10 @@ fn a_replay_that_comes_for_a_layout_starts_the_chart_on_it_and_closes_the_panel(
     let asked = deliver(&mut browser, Ok(downloaded(Some(RandomOption::Spiral), Some(REPLAY_SEED), FIRST_CHART)));
     assert!(starts_a_chart(&asked), "the chart was not started");
     assert!(!browser.state.ranking_open, "the panel is still up over the run");
-    assert_eq!(borrowed(&browser), Some(BorrowedLayout { random: NoteOption::Rotate, seed: REPLAY_SEED, source: PLAYER.to_string() }));
+    assert_eq!(
+        borrowed(&browser),
+        Some(BorrowedLayout { random: NoteOption::Rotate, seed: REPLAY_SEED, lane_option: LaneOption::Off, source: PLAYER.to_string() })
+    );
     assert!(browser.app.shared.borrowed_kept_run(FIRST_CHART).is_none(), "a replay from a server was taken for a run of this machine");
     assert_eq!(browser.state.layout_download, None);
 }

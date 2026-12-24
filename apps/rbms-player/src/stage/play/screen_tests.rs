@@ -692,6 +692,7 @@ fn a_failed_replay_is_not_started_again() {
     let mut pixels = canvas();
     with_the_chart_in_the_library(&mut app);
     let replay = rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: String::new(),
@@ -835,6 +836,7 @@ fn a_replay_under_analysis_carries_the_scene_clock_with_it() {
     let mut app = app_with_play_skin("analysis");
     let mut pixels = canvas();
     let replay = rbms_store::Replay {
+        chart_options: Default::default(),
         chart_path: String::new(),
         md5: String::new(),
         mode: String::new(),
