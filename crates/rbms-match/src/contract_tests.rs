@@ -160,3 +160,14 @@ fn what_a_client_says_is_what_the_contract_holds() {
 fn what_the_server_says_is_what_the_contract_holds() {
     hold_against("server-messages.json", server_messages());
 }
+
+/// The site signs `ticket.json` in its own tests and the match server checks it in its own; what is
+/// held here is that both speak of these claims.
+#[test]
+fn the_claims_of_the_model_ticket_are_the_ones_of_this_crate() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../contract/match/ticket.json");
+    let model: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let claims: TicketClaims = serde_json::from_value(model["claims"].clone()).unwrap();
+    assert_eq!(serde_json::to_value(&claims).unwrap(), model["claims"]);
+    assert_eq!((claims.v, claims.exp - claims.iat), (TICKET_VERSION, TICKET_LIFETIME_S));
+}

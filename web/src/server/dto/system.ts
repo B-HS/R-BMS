@@ -12,6 +12,7 @@ export const serverCapabilitiesSchema = z.object({
     accounts: z.boolean().default(false),
     lr2ir_compat: z.boolean().default(false),
     traces: z.boolean().default(false),
+    online_match: z.boolean().default(false),
 })
 
 export const serverInfoSchema = z.object({

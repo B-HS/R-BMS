@@ -14,7 +14,7 @@
 
 - 2026-12-24 온라인 대전(ONLINE MATCH). 사용자 요청과 답의 원문, 결정은 [ADR](acknowledge/2026-12-24-adr-online-match.md), 설계는 [plan/2026-12-24-online-match.md](plan/2026-12-24-online-match.md). `dev` 로 가는 PR 로 나누어 올리고 병합은 사용자가 한다. 서버는 비공개 저장소 `r-bms-server` 다.
   - [x] I1. 약속: `crates/rbms-match` 와 `contract/match`(브랜치 `feat/online-match-protocol`)
-  - [ ] I2. 웹의 입장권(`feat/online-match-ticket`)
+  - [x] I2. 웹의 입장권: `POST /api/match/ticket`, `online_match` 기능 표시(브랜치 `feat/online-match-ticket`). 환경 변수 둘이 비어 있는 동안은 꺼져 있다
   - [ ] I3. 통신, 방, 공개방 목록, 랜덤 매칭, 차트가 없을 때의 안내
   - [ ] I4. 같은 시각의 시작, 방 규칙, 플레이 중 순위, 결과 화면
   - [ ] I5. 사용자 실기
