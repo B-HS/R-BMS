@@ -63,12 +63,14 @@ impl App {
 }
 
 impl AppShared {
-    /// Have the chart at `index` be the room's song: the room's rules are in force, and RANDOM is laid
-    /// out from the room's seed when the rules share it.
+    /// Have the chart at `index` be the room's song: the set of play settings the player has for the chart
+    /// is taken up, the room's rules are in force over it, and RANDOM is laid out from the room's seed
+    /// when the rules share it.
     fn begin_the_match_song(&mut self, index: usize) {
         self.save_settings();
         self.end_replay();
         self.release_play_audio();
+        self.follow_preset_of_song(index);
         let Some(song) = self.online.song.as_mut() else {
             return;
         };

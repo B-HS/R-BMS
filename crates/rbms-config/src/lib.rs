@@ -21,6 +21,7 @@ mod language;
 mod legacy;
 mod number;
 mod options;
+mod presets;
 mod schema;
 mod settings;
 mod sort;
@@ -51,6 +52,10 @@ pub use number::NumberSpec;
 pub use options::{
     FIX_HISPEED_COUNT, FixHiSpeed, GRADE_GAUGE_COUNT, GradeGauge, LANE_OPTION_COUNT, LaneOption, PLAY_ESCAPE_COUNT, PLAY_ESCAPE_DOUBLE_MS, PLAY_ESCAPE_HOLD_MS,
     PlayEscape,
+};
+pub use presets::{
+    PRESET_BPM_MAX, PRESET_COUNT_MAX, PRESET_KEYS, PRESET_LEVEL_MAX, PRESET_NAME_CHARS, Preset, PresetChart, PresetCodeError, PresetOptions, PresetValues,
+    preset_from_code,
 };
 pub use rbms_store::write_atomic;
 pub use schema::{

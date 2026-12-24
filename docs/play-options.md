@@ -276,6 +276,7 @@ START + 턴테이블의 세부
 | JUDGE | JUDGE OFFSET | `+5 MS` | 1 ms / 10 ms. 범위 -200~+200 ms |
 | JUDGE | AUTO ADJUST | `ON` / `OFF` | 뒤집기 |
 | JUDGE | OFFSET PER CHART | `ON` / `OFF` | 뒤집기. 뜻은 37절 |
+| PREVIEW | PRESET | 프리셋 이름. PREVIEW BPM 다음이다 | 한 항목. Enter 는 목록을 연다. 0 은 기본. 뜻은 38절 |
 | SPEED | SPEED PER CHART | `ON` / `OFF`. SPEED FIX 다음이다 | 뒤집기. 뜻은 37절 |
 | JUDGE | FAST-SLOW DISPLAY, JUDGE DETAIL, JUDGE DISPLAY(기본 스킨의 옵션) | 항목 이름 | 한 항목. 뜻은 8절 |
 | JUDGE | JUDGE POSITION Y, INDICATOR POSITION Y(기본 스킨의 오프셋) | `+0` | 1 / 10(스킨 문서 화소). 범위 ±2000. 문서를 다시 읽지 않고 다음 프레임의 미리보기에 반영된다 |
@@ -1625,3 +1626,42 @@ PLAY 메뉴 > CHART 의 GRADE GAUGE 를 켜면 한 곡을 GAUGE 대신 코스가
 키 설정의 PLAY 묶음에 **HI-SPEED 절반**과 **HI-SPEED 두 배**가 생겼다. 도중에 BPM 이 두 배나 절반이 되는 차트에서 한 번에 맞추는 키다. 기본 키는 없다. GREEN NUMBER 를 유지하는 판에서는 그 숫자를 두 배, 절반으로 바꾼다. 범위를 벗어나는 배속이 되면 아무 일도 하지 않으므로, 절반을 눌렀다가 두 배를 누르면 언제나 제자리다.
 
 구현 위치: `apps/rbms-player/src/chart_memory.rs`, `apps/rbms-player/src/app_input.rs`(`scale_hispeed`), `apps/rbms-player/src/stage/play/controls.rs`(`scale_held_travel`).
+
+## 38. 설정 프리셋 (2026-12-24)
+
+배속, 커버, 게이지, 배치를 한 묶음으로 저장해 두고 키 모드나 차트에 맞춰 자동으로 바꾼다. 선곡 화면의 **P** 키나 PLAY 메뉴의 PRESET 행(Enter)으로 연다. 키는 키 설정에서 바꾼다(`presets`). 결정은 [ADR](./acknowledge/2026-12-24-adr-presets.md).
+
+![프리셋 목록](./assets/2026-12-24-presets/list.png)
+
+![PLAY 메뉴의 PRESET 행](./assets/2026-12-24-presets/row.png)
+
+| 프리셋에 들어가는 값 |
+| --- |
+| HI-SPEED, KEEP GREEN NUMBER, GREEN NUMBER, HI-SPEED FIX, SPEED FIX |
+| LANE COVER, LIFT, HIDDEN+ 의 높이와 켜짐 |
+| GAUGE, RANDOM, LANE OPTION |
+
+- **사용 중인 프리셋에는 어느 화면에서 바꾼 값이든 그대로 남는다.** 플레이 중에 옮긴 배속도, 옵션 패널에서 바꾼 게이지도 그렇다. 따로 저장하지 않는다.
+- 프리셋마다 키 모드(5K, 7K, 9K, 10K, 14K), 시작 BPM 의 범위, 레벨의 범위를 줄 수 있다. 커서가 차트에 서면 목록의 위에서부터 처음 맞는 프리셋으로 바뀐다. 그래서 옵션 패널과 PLAY 메뉴에 보이는 값이 곧 그 차트를 칠 값이다.
+- 조건이 없는 프리셋은 직접 고를 때만 쓴다. 직접 고른 프리셋은 조건에 맞는 프리셋이 없는 차트에도 쓴다(목록의 "나머지 차트" 표시).
+- 프리셋을 만들기 전부터 쓰던 값은 **기본**으로 남는다. 지울 수 없다.
+- 레벨은 숫자로 시작하는 것만 본다(`10+` 는 10). 레벨 조건이 있는 프리셋은 레벨이 숫자가 아닌 차트에 맞지 않는다.
+- 코스는 첫 곡의 프리셋으로 끝까지 친다. 리플레이 보기는 프리셋을 바꾸지 않는다.
+- 차트가 기억한 배속(37절)이 있으면 프리셋보다 앞선다.
+
+| 키 | 목록에서 | 조건에서 |
+| --- | --- | --- |
+| ↑ ↓ | 이동 | 이동 |
+| ← → | → 는 조건 편집으로 | 값 바꾸기(Shift 는 10칸) |
+| Enter | 그 프리셋을 쓴다 | 이름 입력, 그 밖에는 한 칸 |
+| N / Del | 지금 설정으로 새로 만들기 / 지우기(두 번 누른다) | 없음 |
+| PgUp PgDn | 순서 옮기기 | 없음 |
+| C / V | 코드 복사 / 클립보드의 코드로 추가 | 없음 |
+| 0 | 없음 | 그 조건을 지운다 |
+| Esc | 저장하고 나간다 | 목록으로 |
+
+**공유 코드**는 `RBMS1-` 로 시작하는 한 줄이다. 이름, 조건, 설정값이 모두 들어 있고 끝에 검사값이 있어서 잘린 코드는 추가되지 않는다. 대소문자와 띄어쓰기는 상관없고, 헷갈리는 글자(I, L, O, U)는 쓰지 않는다. 형식의 순서는 바꾸지 않는다(`crates/rbms-config/src/presets/code.rs`, 시험이 옛 코드를 붙들고 있다).
+
+**설정 동기화**: 프리셋도 계정에 함께 올라간다. 저장 형식의 번호는 올리지 않았다. 그래서 옛 버전도 새 설정을 받을 수 있고, 그때 쓰는 값은 올린 쪽이 사용하던 프리셋의 값이다. 옛 버전이 올린 설정을 받으면 이 컴퓨터의 프리셋은 그대로 두고 받은 값은 기본 프리셋이 된다. 다만 옛 버전으로 설정 파일을 한 번 저장하면 그 파일에서는 프리셋이 사라진다.
+
+구현 위치: `crates/rbms-config/src/presets.rs`(묶음과 고르는 법), `apps/rbms-player/src/preset_pick.rs`(언제 바꾸는지), `apps/rbms-player/src/stage/presets.rs`(화면), `apps/rbms-player/src/ir_sync.rs`(`blob_states_presets`).

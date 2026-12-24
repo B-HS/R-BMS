@@ -689,6 +689,13 @@ impl AppShared {
         {
             notify_text(Level::Warn, NoticeText::ChartMd5Mismatch, &[&rp.md5, &decoded.md5]);
         }
+        if self.replay.is_none() && self.course_run.is_none() {
+            self.put_back_own_play_options();
+            let level = crate::preset_pick::level_of(&decoded.model.meta.play_level);
+            let chart = rbms_config::PresetChart { keys: crate::keyconfig::mode_config_key(mode), bpm: decoded.model.init_bpm, level };
+            self.follow_preset(&decoded.md5, &chart);
+            self.say_preset();
+        }
         self.take_up_chart_values(&decoded.md5);
         let (random, seed) = self.layout_to_load(&decoded.md5, carried_seed);
         let (mut judge_setup, course_stage) = self.stage_judge_setup(&mode);

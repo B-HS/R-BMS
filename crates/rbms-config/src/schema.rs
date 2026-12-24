@@ -14,6 +14,7 @@ use crate::audio::AudioOptions;
 use crate::judge::ScoreTarget;
 use crate::language::LanguageChoice;
 use crate::options::{FixHiSpeed, GradeGauge, LaneOption, PlayEscape};
+use crate::presets::PresetOptions;
 use crate::sort::SortMode;
 use crate::window::{FpsDisplay, WindowMode, WindowResolution};
 
@@ -484,6 +485,8 @@ pub struct Config {
     pub network: NetworkOptions,
     pub library: LibraryOptions,
     pub skin: SkinOptions,
+    /// The sets of play settings the player switches between ([`crate::presets`]).
+    pub presets: PresetOptions,
 }
 
 impl Config {
@@ -519,6 +522,7 @@ impl Default for Config {
             network: NetworkOptions::default(),
             library: LibraryOptions::default(),
             skin: SkinOptions::default(),
+            presets: PresetOptions::default(),
         }
     }
 }
@@ -555,6 +559,7 @@ impl Config {
         self.display.skin = if self.display.skin.trim().is_empty() { DEFAULT_SKIN.to_string() } else { self.display.skin.to_ascii_uppercase() };
         self.audio.sanitise();
         self.skin.sanitise();
+        self.presets.sanitise();
         self.network.ir_profiles.retain(|profile| !profile.base_url.trim().is_empty());
     }
 }
@@ -1046,7 +1051,7 @@ impl LibraryOptions {
 
 /// Stores the gauge as its settings token rather than as a Rust variant name, so the file stays
 /// readable and the account sync blob keeps the vocabulary the score server already speaks.
-mod gauge_kind_token {
+pub(crate) mod gauge_kind_token {
     use rbms_judge::GaugeKind;
     use serde::{Deserialize, Deserializer, Serializer};
 
@@ -1062,7 +1067,7 @@ mod gauge_kind_token {
 
 /// Stores the note option as the label the settings row shows, which is also what the pre-migration
 /// file held.
-mod note_option_token {
+pub(crate) mod note_option_token {
     use rbms_chart::shuffle::NoteOption;
     use serde::{Deserialize, Deserializer, Serializer};
 

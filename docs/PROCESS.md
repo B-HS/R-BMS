@@ -35,7 +35,7 @@
   - [x] I4. 오늘의 요약(브랜치 `feat/today-summary`). [ADR](acknowledge/2026-12-24-adr-today.md), [play-options.md](play-options.md) 35절
   - [x] I5. 단위 게이지로 한 곡(브랜치 `feat/grade-gauge`). [ADR](acknowledge/2026-12-24-adr-grade-gauge.md), [play-options.md](play-options.md) 36절
   - [x] I6-1. 차트별 오프셋과 배속, 배속 절반과 두 배 키(브랜치 `feat/chart-memory`). [ADR](acknowledge/2026-12-24-adr-chart-memory.md), [play-options.md](play-options.md) 37절
-  - [ ] I6-2. 설정 프리셋
+  - [x] I6-2. 설정 프리셋(브랜치 `feat/setting-presets`). [ADR](acknowledge/2026-12-24-adr-presets.md), [play-options.md](play-options.md) 38절
   - [ ] I6-3. 설정 검색
   - [ ] I7. 차트별 음량 맞추기
   - [ ] I8. 사용자 실기

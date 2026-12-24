@@ -814,6 +814,8 @@ pub enum Shortcut {
     KeyConfig,
     Folders,
     Tables,
+    /// The sets of play settings.
+    Presets,
     /// What today's play came to.
     Today,
     RefMode,
@@ -841,7 +843,7 @@ pub enum Shortcut {
 
 impl Shortcut {
     /// Every shortcut, group by group, in the order the key editor and the key guide list them.
-    pub const ALL: [Shortcut; 37] = [
+    pub const ALL: [Shortcut; 38] = [
         Shortcut::Search,
         Shortcut::Filter,
         Shortcut::Sort,
@@ -860,6 +862,7 @@ impl Shortcut {
         Shortcut::KeyConfig,
         Shortcut::Folders,
         Shortcut::Tables,
+        Shortcut::Presets,
         Shortcut::Today,
         Shortcut::RefMode,
         Shortcut::RefSort,
@@ -895,9 +898,14 @@ impl Shortcut {
             | Shortcut::OnlineMatch
             | Shortcut::OptionsPin
             | Shortcut::OptionsHold => ShortcutGroup::Browser,
-            Shortcut::Settings | Shortcut::SkinMenu | Shortcut::PlayMenu | Shortcut::KeyConfig | Shortcut::Folders | Shortcut::Tables | Shortcut::Today => {
-                ShortcutGroup::Screens
-            }
+            Shortcut::Settings
+            | Shortcut::SkinMenu
+            | Shortcut::PlayMenu
+            | Shortcut::KeyConfig
+            | Shortcut::Folders
+            | Shortcut::Tables
+            | Shortcut::Presets
+            | Shortcut::Today => ShortcutGroup::Screens,
             Shortcut::RefMode
             | Shortcut::RefSort
             | Shortcut::RefLnMode
@@ -944,6 +952,7 @@ impl Shortcut {
             Shortcut::KeyConfig | Shortcut::RefKeyConfig => ShortcutLabelText::KeyConfig,
             Shortcut::Folders => ShortcutLabelText::Folders,
             Shortcut::Tables => ShortcutLabelText::Tables,
+            Shortcut::Presets => ShortcutLabelText::Presets,
             Shortcut::Today => ShortcutLabelText::Today,
             Shortcut::RefMode => ShortcutLabelText::ModeFilter,
             Shortcut::RefSort => ShortcutLabelText::SortOrder,
@@ -987,6 +996,7 @@ impl Shortcut {
             Shortcut::KeyConfig => "key_config",
             Shortcut::Folders => "folders",
             Shortcut::Tables => "tables",
+            Shortcut::Presets => "presets",
             Shortcut::Today => "today",
             Shortcut::RefMode => "number_mode",
             Shortcut::RefSort => "number_sort",
@@ -1039,6 +1049,7 @@ impl Shortcut {
             Shortcut::KeyConfig => KeyCode::F5,
             Shortcut::Folders => KeyCode::KeyO,
             Shortcut::Tables => KeyCode::KeyT,
+            Shortcut::Presets => KeyCode::KeyP,
             Shortcut::Today => KeyCode::KeyU,
             Shortcut::RefMode => KeyCode::Digit1,
             Shortcut::RefSort => KeyCode::Digit2,

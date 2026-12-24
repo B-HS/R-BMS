@@ -399,6 +399,7 @@ fn check_shortcut(browser: &mut Browser, shortcut: Shortcut, code: KeyCode) {
     match shortcut {
         Shortcut::Folders => assert!(matches!(browser.key(code), Transition::Open(Stage::Folders(_))), "{shortcut:?}"),
         Shortcut::Tables => assert!(matches!(browser.key(code), Transition::Open(Stage::Tables(_))), "{shortcut:?}"),
+        Shortcut::Presets => assert!(matches!(browser.key(code), Transition::Open(Stage::Presets(_))), "{shortcut:?}"),
         Shortcut::Today => assert!(matches!(browser.key(code), Transition::Open(Stage::Today(_))), "{shortcut:?}"),
         Shortcut::Records => {
             browser.key(code);

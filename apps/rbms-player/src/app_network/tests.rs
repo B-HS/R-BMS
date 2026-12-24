@@ -522,3 +522,35 @@ fn a_key_configuration_downloaded_is_read_as_its_file_is_and_keeps_the_keys_held
     let broke = f.shared.keyconfig.held.chord_event().cloned();
     assert_eq!(broke, Some(ChordEvent { code: KeyCode::KeyQ, pressed: false, chords: vec![escape], keeps_lanes: true }), "ESC did not come up");
 }
+
+/// The settings half of a blob as a build from before there were sets of play settings wrote it.
+fn without_presets(mut blob: rbms_ir::SettingsBlob) -> rbms_ir::SettingsBlob {
+    let from = blob.content.find("        presets: (").expect("this build writes the sets");
+    let end = blob.content[from..].find("\n        ),\n").expect("the group is closed") + "\n        ),\n".len();
+    blob.content.replace_range(from..from + end, "");
+    blob
+}
+
+/// A copy from a build that knows nothing of sets brings its play settings as the default set's, and no
+/// set of this machine's is lost to it or changed. A copy that does know them brings its own, none among
+/// them included.
+#[test]
+fn a_copy_from_before_there_were_sets_leaves_the_sets_of_this_machine() {
+    const SET_SPEED: f64 = 3.5;
+    const SENT_SPEED: f64 = 1.75;
+    let mut f = Fixture::signed_in("download-presets");
+    let mut sent = f.shared.config.clone();
+    sent.play.hispeed = SENT_SPEED;
+    let blob = build_blob(&SyncPayload { settings: sent, keyconfig: f.shared.keyconfig.clone() }, LOCK_STAMP, None).expect("a blob");
+    f.shared.config.add_preset(rbms_config::Preset { keys: "7K".to_owned(), ..Default::default() });
+    f.shared.config.use_preset(Some(0));
+    f.shared.config.play.hispeed = SET_SPEED;
+
+    f.shared.apply_downloaded_settings(&without_presets(blob.clone()));
+    let config = &f.shared.config;
+    assert_eq!((config.presets.in_use, config.play.hispeed), (None, SENT_SPEED));
+    assert_eq!(config.preset_values(Some(0)).hispeed, SET_SPEED);
+
+    f.shared.apply_downloaded_settings(&blob);
+    assert!(f.shared.config.presets.sets.is_empty(), "a player who deleted every set elsewhere still has them here");
+}

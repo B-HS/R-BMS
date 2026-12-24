@@ -1237,7 +1237,7 @@ mod tests {
         assert_eq!(keys.clash(mode, Bindable::Lane(0), KeyCode::KeyA), Some(Clash::With(start)), "a lane onto START's key");
         assert!(keys.clash(mode, Bindable::ScratchReverse(7), KeyCode::KeyW).is_some(), "a reverse key onto SELECT's key");
         assert_eq!(keys.clash(mode, start, KeyCode::KeyA), None, "START onto its own key");
-        assert_eq!(keys.clash(mode, start, KeyCode::KeyP), None, "START onto a free key");
+        assert_eq!(keys.clash(mode, start, KeyCode::Semicolon), None, "START onto a free key");
     }
 
     /// The editor lists START and SELECT among the control rows, on the keyboard and on the pad, so

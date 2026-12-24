@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use rbms_config::LaneOption;
+use rbms_config::{LaneOption, Preset, PresetChart, PresetValues};
 use rbms_library::Library;
 use rbms_match::{LiveScore, LiveState, LoadOrder, ServerMessage, StandingRow};
 
@@ -193,6 +193,32 @@ fn a_song_starts_when_the_server_says_and_leaves_the_settings_as_they_were() {
     app.follow_match();
     assert_eq!(app.stage.id(), StageId::Online);
     assert_eq!(app.shared.config.play, own);
+}
+
+/// The song is played on the set the player has for its chart, and what the room rules out goes into
+/// no set.
+#[test]
+fn a_song_takes_up_the_set_of_its_chart_and_leaves_the_rules_out_of_it() {
+    let (mut app, md5) = app_with_the_chart("preset");
+    let values = PresetValues { hispeed: 3.0, lane_option: LaneOption::Battle, ..PresetValues::default() };
+    app.shared.config.add_preset(Preset { keys: "7K".to_owned(), values, ..Preset::default() });
+    let far_end = FarEnd::of(&mut app);
+    far_end.say(&mut app, ServerMessage::Room { room: room(RoomKind::Private, ME, vec![player(ME, "ME"), player(OTHER, "OTHER")], Some(chart(&md5))) });
+    far_end.say(&mut app, ServerMessage::Load { order: load_order(&md5, RoomRules::default(), vec![ME, OTHER]) });
+    let mut pixels = HeadlessCanvas::new(CW / 4, CH / 4);
+    let mut now = Instant::now();
+    while app.stage.id() != StageId::Play {
+        now += FRAME;
+        frame(&mut app, &mut pixels, now);
+    }
+    let play = &app.shared.config.play;
+    assert_eq!((app.shared.config.presets.in_use, play.hispeed, play.lane_option), (Some(0), 3.0, LaneOption::Off));
+    app.shared.follow_preset("another", &PresetChart { keys: "14K", bpm: 150.0, level: None });
+    assert_eq!(app.shared.config.presets.in_use, Some(0), "the set stands for as long as the song does");
+    app.switch(Transition::Back);
+    app.follow_match();
+    app.shared.config.use_preset(None);
+    assert_eq!(app.shared.config.presets.sets[0].values, values);
 }
 
 #[test]
