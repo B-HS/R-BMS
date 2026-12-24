@@ -29,6 +29,7 @@ pub(crate) mod loading;
 pub(crate) mod play;
 pub(crate) mod play_menu;
 pub(crate) mod practice;
+pub(crate) mod presets;
 pub(crate) mod preview_menu;
 #[cfg(test)]
 mod render_tests;
@@ -62,6 +63,7 @@ pub(crate) use loading::{KeysoundLoad, LoadingState};
 pub(crate) use play::PlayState;
 pub(crate) use play_menu::PlayMenuState;
 pub(crate) use practice::PracticeState;
+pub(crate) use presets::PresetsState;
 pub(crate) use result::ResultState;
 pub(crate) use select::SelectState;
 pub(crate) use settings::SettingsState;
@@ -83,6 +85,7 @@ pub(crate) enum Stage {
     KeyConfig(KeyConfigState),
     Tables(TablesState),
     Folders(FoldersState),
+    Presets(PresetsState),
     Today(TodayState),
     Decide(Box<DecideState>),
     Loading(LoadingState),
@@ -105,6 +108,7 @@ pub(crate) enum StageId {
     KeyConfig,
     Tables,
     Folders,
+    Presets,
     Today,
     Decide,
     Loading,
@@ -255,6 +259,7 @@ impl StageId {
             StageId::KeyConfig => "KeyConfig",
             StageId::Tables => "Tables",
             StageId::Folders => "Folders",
+            StageId::Presets => "Presets",
             StageId::Today => "Today",
             StageId::Decide => "Decide",
             StageId::Loading => "Loading",
@@ -268,7 +273,7 @@ impl StageId {
 
     /// Every screen, for the tests that have to cover all of them.
     #[cfg(test)]
-    pub(crate) const ALL: [StageId; 15] = [
+    pub(crate) const ALL: [StageId; 16] = [
         StageId::Select,
         StageId::Settings,
         StageId::SkinMenu,
@@ -276,6 +281,7 @@ impl StageId {
         StageId::KeyConfig,
         StageId::Tables,
         StageId::Folders,
+        StageId::Presets,
         StageId::Today,
         StageId::Decide,
         StageId::Loading,
@@ -297,6 +303,7 @@ impl Stage {
             Stage::KeyConfig(_) => StageId::KeyConfig,
             Stage::Tables(_) => StageId::Tables,
             Stage::Folders(_) => StageId::Folders,
+            Stage::Presets(_) => StageId::Presets,
             Stage::Today(_) => StageId::Today,
             Stage::Decide(_) => StageId::Decide,
             Stage::Loading(_) => StageId::Loading,
@@ -318,6 +325,7 @@ impl Stage {
             Stage::KeyConfig(s) => s,
             Stage::Tables(s) => s,
             Stage::Folders(s) => s,
+            Stage::Presets(s) => s,
             Stage::Today(s) => s,
             Stage::Decide(s) => s.as_mut(),
             Stage::Loading(s) => s,
@@ -338,6 +346,7 @@ impl Stage {
             Stage::KeyConfig(s) => s,
             Stage::Tables(s) => s,
             Stage::Folders(s) => s,
+            Stage::Presets(s) => s,
             Stage::Today(s) => s,
             Stage::Decide(s) => s.as_ref(),
             Stage::Loading(s) => s,
@@ -472,7 +481,11 @@ impl Stage {
 
     /// Whether the screen that is up is typing a line an input method may compose into.
     pub(crate) fn takes_composed_text(&self, shared: &AppShared) -> bool {
-        matches!(self, Stage::Select(_)) && shared.searching
+        match self {
+            Stage::Select(_) => shared.searching,
+            Stage::Presets(screen) => screen.is_typing(),
+            _ => false,
+        }
     }
 
     /// Route one mouse event to the screen that is up, unless the option overlay is over it.

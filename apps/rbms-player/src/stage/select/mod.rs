@@ -1150,6 +1150,7 @@ impl SelectState {
             Shortcut::RefKeyConfig => return self.run_event(shared, BUTTON_KEYCONFIG, 0),
             Shortcut::Folders => return Transition::Open(Stage::Folders(FoldersState::new())),
             Shortcut::Tables => return Transition::Open(Stage::Tables(TablesState::new())),
+            Shortcut::Presets => return Transition::Open(Stage::Presets(crate::stage::PresetsState::new(shared))),
             Shortcut::Today => return Transition::Open(Stage::Today(TodayState::new(shared))),
             Shortcut::RefMode => self.mode_event(shared, true),
             Shortcut::RefLnMode => self.ln_mode_event(shared, true),
@@ -1285,6 +1286,9 @@ impl StageHandler for SelectState {
             self.rebuild(ctx.shared);
         }
         self.refresh_focused_detail(ctx.shared, ctx.now);
+        if let Some(song) = ctx.shared.focused_song_index() {
+            ctx.shared.follow_preset_of_song(song);
+        }
         self.analysis.follow(ctx.shared, self.focused_detail_si.filter(|_| self.tab == SelectTab::Songs));
         self.refresh_bars(ctx.shared);
         if skin == SkinStatus::Ready {

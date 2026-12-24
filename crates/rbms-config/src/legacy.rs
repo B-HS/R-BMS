@@ -114,6 +114,7 @@ impl Default for LegacyV0 {
 impl From<LegacyV0> for Config {
     fn from(old: LegacyV0) -> Config {
         Config {
+            presets: crate::presets::PresetOptions::default(),
             schema_version: CURRENT_SCHEMA_VERSION,
             play: PlayOptions {
                 autoplay: old.autoplay,

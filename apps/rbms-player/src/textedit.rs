@@ -117,9 +117,8 @@ impl TextEdit {
     /// nothing text-shaped on it — is reported rather than silently doing nothing, because from the
     /// keyboard the two look identical.
     pub(crate) fn paste(&mut self) {
-        match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) {
-            Ok(text) => self.insert(&text),
-            Err(e) => notify_text(Level::Warn, NoticeText::PasteFailed, &[&e]),
+        if let Some(text) = pasted_text() {
+            self.insert(&text);
         }
     }
 
@@ -230,6 +229,19 @@ impl ImeEdit {
             Ime::Enabled => false,
         }
     }
+}
+
+/// The text on the clipboard, or `None` for a clipboard that cannot be read, which is reported.
+pub(crate) fn pasted_text() -> Option<String> {
+    arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get_text()).map_err(|error| notify_text(Level::Warn, NoticeText::PasteFailed, &[&error])).ok()
+}
+
+/// Put `text` on the clipboard, and answer whether it is there. A failure is reported.
+pub(crate) fn copy_text(text: String) -> bool {
+    arboard::Clipboard::new()
+        .and_then(|mut clipboard| clipboard.set_text(text))
+        .map_err(|error| notify_text(Level::Warn, NoticeText::CopyFailed, &[&error]))
+        .is_ok()
 }
 
 /// Apply one keystroke to an open editor: the caret keys, the two deletes, a paste, or a typed

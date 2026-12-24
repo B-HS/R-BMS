@@ -1050,8 +1050,12 @@ fn the_layout_pick_key_ships_on_a_free_key_and_an_earlier_file_reads_as_it_did()
 /// player had put another key of the browser on it.
 #[test]
 fn the_key_to_the_days_records_ships_on_a_free_key_and_leaves_an_earlier_file_as_it_was() {
-    let (shortcut, key) = (Shortcut::Today, KeyCode::KeyU);
-    assert_eq!((shortcut.default_key(), shortcut.config_key()), (key, "today"));
+    ships_on_a_free_key(Shortcut::Today, KeyCode::KeyU, "today");
+    ships_on_a_free_key(Shortcut::Presets, KeyCode::KeyP, "presets");
+}
+
+fn ships_on_a_free_key(shortcut: Shortcut, key: KeyCode, stored_as: &str) {
+    assert_eq!((shortcut.default_key(), shortcut.config_key()), (key, stored_as));
     assert_eq!((shortcut.group(), shortcut.screen()), (crate::keyconfig::ShortcutGroup::Screens, ShortcutScreen::Browser));
     let fresh = KeyConfig::default();
     assert_eq!(fresh.shortcut_on(ShortcutScreen::Browser, key), Some(shortcut));

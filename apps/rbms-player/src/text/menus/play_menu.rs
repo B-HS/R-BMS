@@ -14,6 +14,14 @@ rbms_model::translations! {
             "UP DOWN 移動   LEFT RIGHT 変更   SHIFT x10   ENTER 次へ／入力   0 初期値   A すべての画面   スライダーをドラッグ   TAB モード   ホイールでスクロール   右クリックで戻る   ESC 保存",
         ),
 
+        /// The row of the set of play settings in use, and what is said of it.
+        Preset => ("PRESET", "프리셋", "プリセット"),
+        PresetHelp => (
+            "The set of settings in use. What you change here is kept in it. ENTER opens the list, where a preset can be given key modes, tempos and levels.",
+            "지금 쓰는 설정 묶음입니다. 여기서 바꾼 값은 그 묶음에 남습니다. ENTER로 목록을 열어 키 모드, BPM, 레벨에 맞춰 자동으로 바뀌게 할 수 있습니다.",
+            "使用中の設定のまとまりです。ここで変えた値はそのまとまりに残ります。ENTERで一覧を開き、キーモード、BPM、レベルに合わせて自動で切り替えられます。",
+        ),
+
         /// The name of the figure for how long a note is on show.
         FigureTravel => ("TRAVEL", "이동 시간", "移動時間"),
         /// What is written after the tempo while the field scrolls at one tempo of its own.

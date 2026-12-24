@@ -552,6 +552,16 @@ rbms_model::translations! {
             "붙여넣지 못했습니다: {0}",
             "貼り付けに失敗しました: {0}",
         ),
+        CopyFailed => (
+            "copy failed: {0}",
+            "복사하지 못했습니다: {0}",
+            "コピーに失敗しました: {0}",
+        ),
+        PresetInUse => (
+            "preset: {0}",
+            "프리셋: {0}",
+            "プリセット: {0}",
+        ),
         CourseNotKept => (
             "course not kept: {0}",
             "코스를 보관하지 못했습니다: {0}",
@@ -1144,6 +1154,8 @@ mod tests {
             (NoticeText::LibraryScanFailed, vec![&"denied"], "library scan failed: denied"),
             (NoticeText::BrowserNotOpened, vec![&"xdg-open exited with 1"], "could not open the browser: xdg-open exited with 1"),
             (NoticeText::PasteFailed, vec![&"no display"], "paste failed: no display"),
+            (NoticeText::CopyFailed, vec![&"no display"], "copy failed: no display"),
+            (NoticeText::PresetInUse, vec![&"SP"], "preset: SP"),
             (NoticeText::CourseNotKept, vec![&"locked"], "course not kept: locked"),
             (NoticeText::CourseRejected, vec![&"bad hash"], "course rejected: bad hash"),
             (NoticeText::CourseNotSentYet, vec![&"timeout"], "course not sent yet (timeout): sent again on the next records sync"),

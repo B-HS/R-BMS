@@ -133,6 +133,15 @@ pub(crate) struct PlayMenuState {
     numbers: NumberInput<Row>,
 }
 
+/// Take up the set of play settings `by` places on from the one in use, the default one standing before
+/// the first, and answer whether that was another.
+fn step_preset(shared: &mut AppShared, by: i32) -> bool {
+    let places = shared.config.presets.sets.len() as i32 + 1;
+    let at = shared.config.presets.in_use.map_or(0, |at| at as i32 + 1);
+    let next = (at + by).rem_euclid(places);
+    shared.pick_preset((next > 0).then(|| next as usize - 1))
+}
+
 impl PlayMenuState {
     pub(crate) fn new() -> PlayMenuState {
         let (mode, bpm) = (0, OPENING_BPM);
@@ -197,7 +206,7 @@ impl PlayMenuState {
     fn refresh(&mut self, shared: &AppShared) {
         let focused = self.focused();
         self.rows = listed(shared, self.target().screen, self.channels_open);
-        if let Some(row @ (Row::PreviewBpm | Row::Setting(_) | Row::AutoColor | Row::AutoChannels | Row::AutoChannel(_))) = focused
+        if let Some(row @ (Row::PreviewBpm | Row::Preset | Row::Setting(_) | Row::AutoColor | Row::AutoChannels | Row::AutoChannel(_))) = focused
             && let Some(at) = self.rows.iter().position(|entry| *entry == row)
         {
             self.sel = at;
@@ -288,7 +297,7 @@ impl PlayMenuState {
                 }
                 false
             }
-            Row::Group(_) | Row::PreviewBpm | Row::AutoColor | Row::AutoChannels => false,
+            Row::Group(_) | Row::PreviewBpm | Row::Preset | Row::AutoColor | Row::AutoChannels => false,
         };
         if moved {
             self.preview.settings_changed(ctx.shared);
@@ -397,6 +406,7 @@ impl PlayMenuState {
                 self.step_bpm(delta);
                 false
             }
+            Row::Preset => step_preset(ctx.shared, delta),
             Row::Setting(id) => step_setting(&mut ctx.shared.config, id, delta, wide),
             Row::Skin(skin_row) => self.step_skin_row(ctx.shared, skin_row, delta, wide),
             Row::AutoChannels => {
@@ -464,6 +474,7 @@ impl PlayMenuState {
                 self.retarget(self.mode, OPENING_BPM);
                 false
             }
+            Row::Preset => ctx.shared.pick_preset(None),
             Row::Setting(id) => reset_setting(&mut ctx.shared.config, id),
             Row::Skin(SkinRow::Property(at)) => {
                 let moved = ctx.shared.skins.reset_property_for(&mut ctx.shared.config, self.target().screen, at);
@@ -555,6 +566,10 @@ impl PlayMenuState {
         match row {
             Row::Group(name) => Line { label: name.to_string(), value: String::new(), look: RowLook::Heading },
             Row::PreviewBpm => Line { label: preview_bpm_label().to_string(), value: bpm_value(self.target().bpm), look },
+            Row::Preset => {
+                let name = shared.preset_name(shared.config.presets.in_use);
+                Line { label: PlayMenuText::Preset.get(language()).to_string(), value: name, look }
+            }
             Row::Setting(id) => Line { label: shared.setting_line(id).0.to_string(), value: setting_value(shared, readout, id), look },
             Row::Skin(option) => {
                 let (label, value) = shared.skins.line_for(&shared.config, self.target().screen, option);
@@ -599,6 +614,9 @@ impl PlayMenuState {
             KeyCode::PageDown => self.focus(self.sel + VISIBLE_ROWS, ROW_STEP_FORWARD),
             KeyCode::ArrowLeft => self.step_focused(ctx, ROW_STEP_BACK, self.shift_held),
             KeyCode::ArrowRight => self.step_focused(ctx, ROW_STEP_FORWARD, self.shift_held),
+            KeyCode::Enter | KeyCode::NumpadEnter if self.focused() == Some(Row::Preset) => {
+                return Transition::Open(Stage::Presets(crate::stage::PresetsState::new(ctx.shared)));
+            }
             KeyCode::Enter | KeyCode::NumpadEnter => self.enter_focused(ctx),
             KeyCode::Digit0 | KeyCode::Numpad0 => self.reset_focused(ctx),
             code if code == APPLY_TO_ALL_KEY => self.apply_focused_to_all(ctx),

@@ -99,6 +99,8 @@ pub(super) enum Row {
     Group(&'static str),
     /// The tempo of the sample chart.
     PreviewBpm,
+    /// The set of play settings in use ([`rbms_config::PresetOptions`]).
+    Preset,
     /// A row of the settings table.
     Setting(SettingId),
     /// A row the play skin of the previewed mode declares for this menu: an option, or one of its
@@ -134,7 +136,7 @@ pub(super) struct Line {
 ///
 /// A group with neither is not listed.
 pub(super) fn listed(shared: &AppShared, screen: i32, channels_open: bool) -> Vec<Row> {
-    let mut rows = vec![Row::Group(group_preview()), Row::PreviewBpm];
+    let mut rows = vec![Row::Group(group_preview()), Row::PreviewBpm, Row::Preset];
     for tab in SettingTab::PLAY_MENU {
         let mut held: Vec<Row> = tab_rows(tab, &shared.config).into_iter().map(Row::Setting).collect();
         if tab == SCRATCH_AUTO_COLOR_GROUP {
@@ -214,6 +216,7 @@ pub(super) fn help(play: &PlayOptions, row: Row, kind: Option<SkinRowKind>) -> &
     match row {
         Row::Group(_) => "",
         Row::PreviewBpm => PlayMenuText::PreviewBpmHelp.get(language()),
+        Row::Preset => PlayMenuText::PresetHelp.get(language()),
         Row::Setting(SettingId::HiSpeed) if play.keep_green_number => PlayMenuText::HispeedWorkedOutHelp.get(language()),
         Row::Setting(SettingId::GreenNumber) if !play.keep_green_number => PlayMenuText::GreenNumberWorkedOutHelp.get(language()),
         Row::Setting(SettingId::PlaybackRate) => RowDescriptionText::PlaybackRate.get(language()),
@@ -267,7 +270,7 @@ pub(super) fn number_of(shared: &AppShared, readout: &SpeedReadout, screen: i32,
             let held = scratch_auto_color(&shared.config.play);
             Some(NumberValue::of(CHANNEL_STEPS, i64::from(channel.get(held)), i64::from(channel.get(SCRATCH_AUTO_SHIPPED_COLOR))))
         }
-        Row::Group(_) | Row::PreviewBpm | Row::AutoColor | Row::AutoChannels => None,
+        Row::Group(_) | Row::PreviewBpm | Row::Preset | Row::AutoColor | Row::AutoChannels => None,
     }
 }
 

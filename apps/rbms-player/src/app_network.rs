@@ -16,7 +16,8 @@ use rbms_ir::{AuthRequest, AuthResponse, IrError, NullScoreServer, PlayerId, Sco
 use crate::ir_panel::*;
 use crate::ir_session::{AuthAction, GUEST_PLAYER_ID, auth_request, run_auth, run_revoke};
 use crate::ir_sync::{
-    SETTINGS_BLOB_NAME, SyncOutcome, SyncPayload, build_blob, merge_downloaded, parse_blob, sanitise_for_upload, sync_error_message, upload_outcome,
+    SETTINGS_BLOB_NAME, SyncOutcome, SyncPayload, blob_states_presets, build_blob, merge_downloaded, parse_blob, sanitise_for_upload, sync_error_message,
+    upload_outcome,
 };
 use crate::notify::notify_text;
 use crate::text::notices::{NoticeText, StatusText, installed, installed_with};
@@ -406,6 +407,9 @@ impl AppShared {
             }
         };
         let mut merged = merge_downloaded(&self.config, payload.settings);
+        if !blob_states_presets(blob) {
+            merged.presets = self.config.presets_without_the_options();
+        }
         merged.sanitise();
         self.config = merged;
         self.keyconfig.take_bindings_of(payload.keyconfig);
