@@ -46,9 +46,13 @@ fn snapshot_of(input: ResultInput) -> ResultSnapshot {
     ResultSnapshot::of(input)
 }
 
+/// How far the run leaned on its keys and on its turntables, in hundredths of a millisecond.
+const KEY_LEAN: i32 = 312;
+const TURNTABLE_LEAN: i32 = -980;
+
 /// The screen with the graph on the normal gauge and nothing saved.
 fn scene() -> ResultScene {
-    ResultScene { gauge_type: GaugeIndex::Normal.index(), ..ResultScene::default() }
+    ResultScene { gauge_type: GaugeIndex::Normal.index(), key_lean: Some(KEY_LEAN), turntable_lean: Some(TURNTABLE_LEAN), ..ResultScene::default() }
 }
 
 /// The finished run on the screen, with the graph on the normal gauge.
@@ -300,6 +304,19 @@ fn without_a_snapshot_nothing_is_answered() {
     assert_eq!(state.image_index(INDEX_CLEAR), None);
     assert_eq!(state.float(FLOAT_DURATION_AVERAGE), None);
     assert_eq!(state.text(STRING_COURSE1_TITLE), None);
+}
+
+/// The second page of graphs is read with an option of its own, its two averages are of the kinds of
+/// lane apart, and a run that never touched a turntable has none for it.
+#[test]
+fn a_skin_reads_which_graphs_are_up_and_what_the_second_page_says() {
+    let snapshot = snapshot_of(improved());
+    let shown = ResultScene { second_graphs: true, paced_evenly: true, turntable_lean: None, ..scene() };
+    let [first, second] = [scene(), shown].map(|scene| ResultState::of(FinishedRun::new(&snapshot, scene)));
+    let options = |state: &ResultState<'_>| [RBMS_OPTION_SECOND_RESULT_GRAPHS, RBMS_OPTION_PACED_EVENLY].map(|id| state.boolean(id));
+    assert_eq!((options(&first), options(&second)), ([Some(false); 2], [Some(true); 2]));
+    let leans = |state: &ResultState<'_>| [RBMS_NUMBER_KEY_LEAN, RBMS_NUMBER_SCRATCH_LEAN].map(|id| state.integer(id));
+    assert_eq!((leans(&first), leans(&second)), ([Some(KEY_LEAN), Some(TURNTABLE_LEAN)], [Some(KEY_LEAN), None]));
 }
 
 /// Whether the cluster answers an id of one of the spaces it is routed in.

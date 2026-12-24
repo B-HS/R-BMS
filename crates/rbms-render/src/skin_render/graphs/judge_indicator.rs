@@ -24,7 +24,7 @@ use super::super::SkinFrame;
 use super::super::draw::Placement;
 use super::super::object::Body;
 use super::pixmap::Rgba;
-use super::{TIMING_JUDGE_AREAS, plot_of, visualizer_color};
+use super::{TIMING_JUDGE_AREAS, fill, plot_of, tinted, visualizer_color};
 use crate::ctx::RenderCtx;
 use crate::{Color, Rect, Renderer};
 
@@ -199,9 +199,7 @@ impl Layout {
 
     /// `color` under the destination's tint, with `share` of its alpha.
     fn colored(&self, color: Rgba, share: f32) -> Color {
-        let over = |channel: u8, tint: u8| (u32::from(channel) * u32::from(tint) / u32::from(u8::MAX)) as u8;
-        let alpha = f32::from(over(color[3], self.tint.a)) * share.clamp(0.0, 1.0);
-        Color { r: over(color[0], self.tint.r), g: over(color[1], self.tint.g), b: over(color[2], self.tint.b), a: alpha.round() as u8 }
+        tinted(color, self.tint, share)
     }
 
     /// The screen column `windows` from the middle.
@@ -214,13 +212,6 @@ impl Layout {
     fn bar(&self, x: f32, (thick, reach): (f32, f32)) -> Rect {
         let (width, reach) = ((thick * self.unit).max(1.0), reach * self.unit);
         Rect::new(x - width / 2.0, self.centre.1 - reach, width, reach * 2.0)
-    }
-}
-
-/// Fills `rect`, unless what it is filled with cannot be seen.
-fn fill<R: Renderer>(r: &mut R, rect: Rect, color: Color) {
-    if color.a > 0 {
-        r.fill_rect(rect, color);
     }
 }
 

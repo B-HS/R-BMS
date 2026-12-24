@@ -132,7 +132,7 @@ fn a_reset_trace_takes_the_run_in_afresh_and_shows_no_judgement() {
     let mut trace = looking_at(&engine);
     engine.press(lane, first);
     let seen = trace.take_judgements(&engine);
-    trace.note_judgement(seen[0], 8, 1, 0);
+    trace.note_judgement(seen[0], false, 8, 1, 0);
     assert!(trace.regions().region(0).is_some());
 
     trace.reset();
@@ -162,18 +162,18 @@ fn a_judgement_is_noted_in_the_region_of_its_lane() {
     let late = Seen { lane: 12, judge: Judge::Great, fast_us: LATE_US, combo: 7 };
 
     let mut single = RunTrace::new();
-    single.note_judgement(late, DOUBLE_LANES, 1, 5_000);
+    single.note_judgement(late, true, DOUBLE_LANES, 1, 5_000);
     assert_eq!(single.regions().region(0), Some(JudgeHit { judgement: 1, combo: 7, at_us: 5_000 }));
-    assert_eq!(single.sides()[0], Some(ShownJudgement { judge: 1, timing_ms: -12 }), "the timing is cut towards zero to whole milliseconds");
+    assert_eq!(single.sides()[0], Some(ShownJudgement { judge: 1, timing_ms: -12, called: true }), "the timing is cut towards zero to whole milliseconds");
 
     let mut double = RunTrace::new();
-    double.note_judgement(late, DOUBLE_LANES, 2, 5_000);
+    double.note_judgement(late, true, DOUBLE_LANES, 2, 5_000);
     assert!(double.regions().region(0).is_none(), "a judgement in the right-hand field was shown in the left");
     assert!(double.regions().region(1).is_some());
     assert_eq!(double.sides()[1].map(|side| side.judge), Some(1));
 
     let mut none = RunTrace::new();
-    none.note_judgement(late, DOUBLE_LANES, 0, 5_000);
+    none.note_judgement(late, true, DOUBLE_LANES, 0, 5_000);
     assert_eq!(none.sides(), [None; PLAYER_SIDES], "a skin with no judge object has no region to show a judgement in");
 }
 
@@ -194,7 +194,7 @@ fn the_judgements_of_one_frame_keep_their_order_and_their_own_combos() {
 
     const DOUBLE_LANES: usize = 2;
     for judgement in seen {
-        trace.note_judgement(Seen { lane: judgement.lane - lane, ..judgement }, DOUBLE_LANES, DOUBLE_LANES, 0);
+        trace.note_judgement(Seen { lane: judgement.lane - lane, ..judgement }, false, DOUBLE_LANES, DOUBLE_LANES, 0);
     }
     let shown = |region: i32| trace.regions().region(region).map(|hit| hit.combo);
     assert_eq!((shown(0), shown(1)), (Some(2), Some(1)), "the two regions show the combo of the frame rather than their own");

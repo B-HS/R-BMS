@@ -1,5 +1,6 @@
 //! The graphs and visualisers a document draws instead of the built-in panels: the gauge history,
-//! the judgement spread, the tempo timeline, the timing distribution and the running hit error.
+//! the judgement spread, the tempo timeline, the timing distribution, the running hit error, and this
+//! player's own judgement indicator, pace graph and timing dots.
 //!
 //! Each kind lives in a file of its own, together with the series it reads: a property id answers
 //! one value and none of these is one value, so each graph names the shape of what it plots and a
@@ -34,9 +35,11 @@ mod judge_indicator;
 #[cfg(test)]
 mod limit_tests;
 mod notes_dist;
+mod pace;
 mod pixmap;
 mod radar;
 mod timing_dist;
+mod timing_dots;
 mod timing_vis;
 
 use std::ops::Range;
@@ -51,7 +54,7 @@ use super::object::Body;
 use super::text::Fonts;
 use super::textures::Source;
 use crate::font::BLOCK_MAX_PIXELS;
-use crate::{Rect, Renderer, TexelRect, TextureFilter, TextureId, UvRect};
+use crate::{Color, Rect, Renderer, TexelRect, TextureFilter, TextureId, UvRect};
 use pixmap::{Pixmap, Rgba};
 
 pub use bpm::BpmTimeline;
@@ -63,9 +66,13 @@ pub use judge_indicator::{INDICATOR_WINDOWS, IndicatorHit, IndicatorScale, MARK_
 pub(crate) use judge_indicator::{JudgeIndicatorBody, draw_judge_indicator};
 pub use notes_dist::{EARLY_LATE_BUCKETS, JUDGEMENTS, NOTE_KINDS, NoteDistribution, PlayCursor};
 pub(crate) use notes_dist::{JudgeGraphBody, draw_judge_graph};
+pub(crate) use pace::{PaceGraphBody, draw_pace_graph};
+pub use pace::{PaceLoss, PacePoint, PaceSeries};
 pub(crate) use radar::{RadarImage, RadarValues};
 pub use timing_dist::{TIMING_JUDGE_AREAS, TimingHistogram};
 pub(crate) use timing_dist::{TimingDistributionBody, draw_timing_distribution};
+pub use timing_dots::{TimingDot, TimingDots};
+pub(crate) use timing_dots::{TimingDotsBody, draw_timing_dots};
 pub use timing_vis::RecentHits;
 pub(crate) use timing_vis::{TimingVisualizerBody, draw_timing_visualizer};
 
@@ -181,6 +188,25 @@ fn paintable<R: Renderer>(r: &R, width: i64, height: i64) -> bool {
 fn plot_of(place: &Placement<'_>, rect: SkinRect) -> Option<Rect> {
     let dst = place.viewport.place(rect);
     (dst.w > 0.0 && dst.h > 0.0).then_some(dst)
+}
+
+/// `color` under the destination's `tint`, with `share` of its alpha.
+fn tinted(color: Rgba, tint: Color, share: f32) -> Color {
+    let over = |channel: u8, tint: u8| (u32::from(channel) * u32::from(tint) / u32::from(u8::MAX)) as u8;
+    let alpha = f32::from(over(color[3], tint.a)) * share.clamp(0.0, 1.0);
+    Color { r: over(color[0], tint.r), g: over(color[1], tint.g), b: over(color[2], tint.b), a: alpha.round() as u8 }
+}
+
+/// Fills `rect`, unless what it is filled with cannot be seen.
+fn fill<R: Renderer>(r: &mut R, rect: Rect, color: Color) {
+    if color.a > 0 {
+        r.fill_rect(rect, color);
+    }
+}
+
+/// The screen column of a plot of a chart `length_us` long that its moment `at_us` is drawn at.
+fn column_of(plot: Rect, at_us: i64, length_us: i64) -> f32 {
+    plot.x + (at_us as f64 / length_us as f64).clamp(0.0, 1.0) as f32 * plot.w
 }
 
 /// The screen rectangle a visualiser lays itself over, which keeps the sign of the destination's
@@ -333,6 +359,8 @@ pub(crate) fn build_graph(
     bpm::build(def, id, warnings)
         .or_else(|| hit_error::build(def, id, warnings))
         .or_else(|| judge_indicator::build(def, id, warnings))
+        .or_else(|| pace::build(def, id, warnings))
+        .or_else(|| timing_dots::build(def, id, warnings))
         .or_else(|| timing_vis::build(def, id, warnings))
         .or_else(|| timing_dist::build(def, id, warnings))
         .or(distribution)

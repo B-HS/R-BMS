@@ -14,7 +14,7 @@
 use rbms_judge::gauge::GaugeIndex;
 use rbms_judge::{ClearType, assist_grade};
 use rbms_model::Mode;
-use rbms_play::{GaugeLog, PlayRecord, TIMING_DISTRIBUTION_RANGE_MS};
+use rbms_play::{GaugeLog, PlayRecord, TIMING_DISTRIBUTION_RANGE_MS, TimedSides};
 use rbms_render::result::TargetView;
 use rbms_store::scoredb::ImportedBest;
 use rbms_store::{ScoreBook, ScoreRecord};
@@ -160,6 +160,10 @@ pub struct ResultInput {
     pub assist_grade: u8,
     pub gauge: GaugeEnds,
     pub timing: TimingFigures,
+    /// The judgements worse than a PGREAT by the way they went, on the keys and on the turntables. A
+    /// course, which is made of its stages' scores, has none.
+    pub keys: TimedSides,
+    pub turntables: TimedSides,
     pub previous: PreviousScore,
     /// What the run was paced against, when it was paced against anything.
     pub target: Option<TargetView>,
@@ -187,6 +191,8 @@ impl Default for ResultInput {
             assist_grade: 0,
             gauge: GaugeEnds::default(),
             timing: TimingFigures::default(),
+            keys: TimedSides::default(),
+            turntables: TimedSides::default(),
             previous: PreviousScore::default(),
             target: None,
             options: PlayedOptions::default(),
@@ -209,6 +215,8 @@ impl ResultInput {
             assist_grade: assist_grade(clear, Some(record.finished_gauge)).id(),
             gauge: GaugeEnds::of_log(&record.gauge_log),
             timing: TimingFigures::of_record(record),
+            keys: record.keys,
+            turntables: record.turntables,
             ..ResultInput::default()
         }
     }
@@ -224,6 +232,9 @@ pub struct ResultSnapshot {
     pub previous: PreviousScore,
     pub gauge: GaugeEnds,
     pub timing: TimingFigures,
+    /// The judgements worse than a PGREAT on each kind of lane ([`ResultInput::keys`]).
+    pub keys: TimedSides,
+    pub turntables: TimedSides,
     pub options: PlayedOptions,
     /// Whether the song and the chart are starred, which the screen writes as the player stars one.
     pub favorite_song: Option<bool>,
@@ -253,6 +264,8 @@ impl ResultSnapshot {
             previous: input.previous,
             gauge: input.gauge,
             timing: input.timing,
+            keys: input.keys,
+            turntables: input.turntables,
             options: input.options,
             favorite_song: input.favorite_song,
             favorite_chart: input.favorite_chart,

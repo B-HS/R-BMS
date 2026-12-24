@@ -45,6 +45,34 @@ fn a_record_gives_its_sheet_its_gauges_and_its_timing() {
     assert!(input.updates_score && input.target.is_none() && input.course_titles.is_empty());
 }
 
+/// Two GREATs on a key, one early and one late, and a scratch note let go by: the record tells the
+/// lanes apart, the two kinds add up to its totals, and a snapshot carries them to the skin.
+#[test]
+fn the_ways_judgements_went_are_told_apart_by_the_kind_of_lane() {
+    const KEYS_AND_SCRATCH: &[u8] = b"#BPM 120\r\n#RANK 3\r\n#WAV01 a.wav\r\n#00111:01000100\r\n#00116:00000001\r\n";
+    const GREAT_OFF_US: i64 = 40_000;
+    let model = rbms_chart::to_model(&rbms_parser::parse(KEYS_AND_SCRATCH), Mode::BEAT_7K);
+    let mut session = PlaySession::new(model, SessionOptions::default());
+    let mut frame_us = 0;
+    for hit_us in [2_000_000 - GREAT_OFF_US, 3_000_000 + GREAT_OFF_US] {
+        while frame_us < hit_us {
+            session.tick(SessionClock::at(frame_us), &mut NullSink);
+            frame_us += FRAME_US;
+        }
+        session.press(0, hit_us, &mut NullSink);
+        session.release(0, hit_us);
+    }
+    while frame_us <= RUN_US {
+        session.tick(SessionClock::at(frame_us), &mut NullSink);
+        frame_us += FRAME_US;
+    }
+    let record = session.record();
+    assert_eq!((record.keys, record.turntables), (TimedSides { early: 1, late: 1 }, TimedSides { early: 0, late: 1 }));
+    assert_eq!((record.keys.early + record.turntables.early, record.keys.late + record.turntables.late), (record.total_early(), record.total_late()));
+    let snapshot = ResultSnapshot::of(ResultInput::from_record(&record, Mode::BEAT_7K, ClearType::Failed));
+    assert_eq!((snapshot.keys, snapshot.turntables), (record.keys, record.turntables));
+}
+
 #[test]
 fn a_snapshot_holds_the_run_against_the_best_and_the_target_it_was_given() {
     let record = autoplayed_record();

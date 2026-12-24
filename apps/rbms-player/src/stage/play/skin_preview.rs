@@ -73,6 +73,7 @@ use crate::skin_screen::preview::{PreviewDrawn, PreviewFrame, PreviewScene};
 use crate::stage::Canvas;
 use crate::stage::result::judge_area;
 use crate::target::{self, TargetContext};
+use crate::timing_calls::TimingCalls;
 
 /// What the sample chart says of itself. All of it is invented.
 const SAMPLE_TITLE: &str = "SAMPLE TRACK 01";
@@ -626,6 +627,7 @@ impl PlaySample {
         let timers = &mut shared.skin_timers;
         self.feed.driver_mut().apply(timers, now_us, SceneEvent::Seeked { chart_us: from_us });
         let down = self.lanes_down();
+        self.feed.call(TimingCalls::of(&shared.config.judge));
         self.feed.frame(timers, &self.session, &down, standing);
         self.feed.driver_mut().apply(timers, now_us, SceneEvent::Started { start_offset_us: from_us });
         if from_us == CHART_START_US {
@@ -686,6 +688,7 @@ impl PlaySample {
         let step = self.scene.step(self.feed.driver_mut(), &mut shared.skin_timers, &facts);
         let down = self.lanes_down();
         let standing = self.held_against(&shared.config, now_us);
+        self.feed.call(TimingCalls::of(&shared.config.judge));
         self.feed.frame(&mut shared.skin_timers, &self.session, &down, standing);
         if matches!(step, SceneStep::Leave(_)) { SampleStep::Over } else { SampleStep::Running }
     }

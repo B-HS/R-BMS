@@ -1183,6 +1183,7 @@ impl SelectState {
             | Shortcut::Retry
             | Shortcut::NextSong
             | Shortcut::CaptureLayout
+            | Shortcut::ResultGraphs
             | Shortcut::ReplayPause
             | Shortcut::ReplayFaster
             | Shortcut::ReplaySlower

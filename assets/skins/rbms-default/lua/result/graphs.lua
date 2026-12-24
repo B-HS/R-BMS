@@ -4,6 +4,7 @@ local ui = require("lua.ui")
 local parts = require("lua.parts")
 local layout = require("lua.result.layout")
 local i18n = require("lua.i18n")
+local run_graphs = require("lua.result.run_graphs")
 
 local graphs = {}
 
@@ -87,6 +88,13 @@ local TIMING = {
 local TIMING_LINES = { graphColor = theme.color.text, averageColor = theme.color.accent, devColor = theme.color.muted }
 local TIMING_BANDS = { "PGColor", "GRColor", "GDColor", "BDColor", "PRColor" }
 
+local PAGE = {
+    top = 984,
+    each = {
+        { op = -props.extension.SECOND_RESULT_GRAPHS, text = i18n.t("result_graphs_first") },
+        { op = props.extension.SECOND_RESULT_GRAPHS, text = i18n.t("result_graphs_second") },
+    },
+}
 local STAGES = { caption_gap = 32, pitch = 36, size = theme.type.label, title_offset = 48, gauge_height = 386 }
 
 local function section(right, block, height)
@@ -94,7 +102,7 @@ local function section(right, block, height)
 end
 
 local function appear(opts)
-    return layout.appear(layout.order.graphs, opts)
+    return layout.on_page(-props.extension.SECOND_RESULT_GRAPHS, opts)
 end
 
 local function caption(s, right, block, label)
@@ -220,6 +228,14 @@ local function timing(s, main_state, right)
     s:object("timingdistributiongraph", colors, box, appear())
 end
 
+local function page_number(s, right)
+    local box = { x = right.x, top = PAGE.top, w = right.w }
+    for _, page in ipairs(PAGE.each) do
+        local shown = layout.on_page(page.op, { color = theme.color.muted })
+        s:text({ text = page.text, size = theme.type.caption, align = "right" }, box, shown)
+    end
+end
+
 local function stages(s, right, top, titles)
     if #titles == 0 then
         return
@@ -248,6 +264,8 @@ function graphs.build(s, main_state, course)
     timeline(s, right)
     sides(s, right)
     timing(s, main_state, right)
+    run_graphs.build(s, main_state)
+    page_number(s, right)
 end
 
 return graphs

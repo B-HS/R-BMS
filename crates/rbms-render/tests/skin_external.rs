@@ -1326,8 +1326,7 @@ impl Stage<'_> {
             timing: Some(TimingHistogram::new(self.timing).with_judge_area(RESULT_JUDGE_AREA)),
             bpm: Some(tempo),
             notes: Some(run),
-            recent_hits: None,
-            judge_indicator: None,
+            ..FrameSeries::default()
         };
         let ended = GaugeFrame::finished(RESULT_GAUGE_TYPE, RESULT_GAUGE_END, SEVEN_KEY_GAUGES);
         let samples = self.gauges.first().map_or(0, Vec::len);

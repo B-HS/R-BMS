@@ -806,6 +806,8 @@ pub enum Shortcut {
     NextSong,
     /// Keep the layout the run on the result screen was played on, for LAYOUT PICK to play again.
     CaptureLayout,
+    /// Turn the graphs of a result skin to their other page.
+    ResultGraphs,
     ReplayPause,
     ReplayFaster,
     ReplaySlower,
@@ -817,7 +819,7 @@ pub enum Shortcut {
 
 impl Shortcut {
     /// Every shortcut, group by group, in the order the key editor and the key guide list them.
-    pub const ALL: [Shortcut; 35] = [
+    pub const ALL: [Shortcut; 36] = [
         Shortcut::Search,
         Shortcut::Filter,
         Shortcut::Sort,
@@ -847,6 +849,7 @@ impl Shortcut {
         Shortcut::Retry,
         Shortcut::NextSong,
         Shortcut::CaptureLayout,
+        Shortcut::ResultGraphs,
         Shortcut::ReplayPause,
         Shortcut::ReplayFaster,
         Shortcut::ReplaySlower,
@@ -878,7 +881,7 @@ impl Shortcut {
             | Shortcut::RefKeyConfig
             | Shortcut::RefSearch
             | Shortcut::RefFavourite => ShortcutGroup::SkinBrowser,
-            Shortcut::Retry | Shortcut::NextSong | Shortcut::CaptureLayout => ShortcutGroup::Result,
+            Shortcut::Retry | Shortcut::NextSong | Shortcut::CaptureLayout | Shortcut::ResultGraphs => ShortcutGroup::Result,
             Shortcut::ReplayPause
             | Shortcut::ReplayFaster
             | Shortcut::ReplaySlower
@@ -923,6 +926,7 @@ impl Shortcut {
             Shortcut::RefDetail => ShortcutLabelText::DetailOptions,
             Shortcut::Retry => ShortcutLabelText::Retry,
             Shortcut::NextSong => ShortcutLabelText::NextSong,
+            Shortcut::ResultGraphs => ShortcutLabelText::ResultGraphs,
             Shortcut::ReplayPause => ShortcutLabelText::ReplayPause,
             Shortcut::ReplayFaster => ShortcutLabelText::ReplayFaster,
             Shortcut::ReplaySlower => ShortcutLabelText::ReplaySlower,
@@ -968,6 +972,7 @@ impl Shortcut {
             Shortcut::Retry => "result_retry",
             Shortcut::NextSong => "result_next",
             Shortcut::CaptureLayout => "result_capture_layout",
+            Shortcut::ResultGraphs => "result_graphs",
             Shortcut::ReplayPause => "replay_pause",
             Shortcut::ReplayFaster => "replay_faster",
             Shortcut::ReplaySlower => "replay_slower",
@@ -985,7 +990,8 @@ impl Shortcut {
     /// analysis is read from. The key to LAYOUT PICK ships on a letter no shipped layout plays a lane
     /// on and nothing else of the browser is read from. The key that captures a result's layout does
     /// too: a result screen reads every lane key as a key of the reference's table, and the fifth
-    /// key, which ships on C, runs the chart again on a new arrangement.
+    /// key, which ships on C, runs the chart again on a new arrangement. The key that turns a result's
+    /// graphs is on another such letter.
     pub fn default_key(self) -> KeyCode {
         match self {
             Shortcut::Search => KeyCode::Slash,
@@ -1017,6 +1023,7 @@ impl Shortcut {
             Shortcut::Retry => KeyCode::KeyR,
             Shortcut::NextSong => KeyCode::KeyN,
             Shortcut::CaptureLayout => KeyCode::KeyP,
+            Shortcut::ResultGraphs => KeyCode::KeyT,
             Shortcut::ReplayPause => KeyCode::Space,
             Shortcut::ReplayFaster => KeyCode::Equal,
             Shortcut::ReplaySlower => KeyCode::Minus,

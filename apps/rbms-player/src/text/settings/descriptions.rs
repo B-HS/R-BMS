@@ -333,6 +333,16 @@ rbms_model::translations! {
             "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다.",
             "譜面を再生する速度で、音の高さも一緒に変わります。100%以外のプレーは保存・リプレイ・送信されません。"
         ),
+        FastSlowKeyFrom => (
+            "Says FAST or SLOW of a PGREAT on a key too, from this many ms off. OFF says it of none. Scores and FAST-SLOW counts do not change.",
+            "건반의 PGREAT도 이 값(ms) 이상 어긋나면 FAST 또는 SLOW로 표시합니다. OFF는 표시하지 않습니다. 스코어와 FAST-SLOW 개수는 그대로입니다.",
+            "鍵盤のPGREATも、この値（ms）以上ずれるとFASTまたはSLOWと表示します。OFFは表示しません。スコアとFAST-SLOWの数は変わりません。"
+        ),
+        FastSlowScratchFrom => (
+            "The same for the turntable: from how many ms off a PGREAT on it is called FAST or SLOW. OFF says it of none.",
+            "스크래치의 PGREAT를 몇 ms 이상 어긋났을 때 FAST 또는 SLOW로 표시할지 정합니다. OFF는 표시하지 않습니다.",
+            "スクラッチのPGREATを、何ms以上のずれでFASTまたはSLOWと表示するかを決めます。OFFは表示しません。"
+        ),
         MasterVolume => (
             "The volume of everything the player sounds, applied after the three below are mixed.",
             "플레이어가 내는 모든 소리의 볼륨으로, 아래 세 가지를 섞은 뒤에 적용됩니다.",

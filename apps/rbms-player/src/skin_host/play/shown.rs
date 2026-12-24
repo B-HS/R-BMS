@@ -75,6 +75,9 @@ pub struct Judgement {
     /// How far ahead of the note the input came, in whole milliseconds cut towards zero
     /// (`mfast / 1000`). Early is positive and late is negative.
     pub timing_ms: i64,
+    /// Whether it is called FAST or SLOW: every judgement but a PGREAT a whole millisecond off, and a
+    /// PGREAT as far off as the player asked to be told of one from.
+    pub called: bool,
 }
 
 /// The lane covers and the scroll speed as the player has them set (`PlayConfig`, read through

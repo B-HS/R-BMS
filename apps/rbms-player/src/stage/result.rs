@@ -34,6 +34,10 @@
 //! A skin written for the reference offers four replay slots to save into. A run here is saved by
 //! itself when it ends, so the save events do nothing, and the first slot reports what became of
 //! this run's own replay ([`ReplaySlot`]).
+//!
+//! A skin has two pages of graphs to show of a run of one chart, and a key of this player's own
+//! ([`Shortcut::ResultGraphs`]) turns from one to the other at any time of the scene. Which page was
+//! up last is the one the next result opens on.
 
 use std::path::Path;
 
@@ -47,7 +51,7 @@ use rbms_render::result::{ResultExtras, TargetView};
 use rbms_render::skin_render::frame::{GAUGE_TYPES, GaugeScale};
 use rbms_render::skin_render::graphs::{EARLY_LATE_BUCKETS, JUDGEMENTS, TIMING_JUDGE_AREAS};
 use rbms_render::text::language;
-use rbms_render::{BpmTimeline, FrameData, FrameSeries, GaugeFrame, GaugeHistory, NoteDistribution, ReferenceImages, TimingHistogram};
+use rbms_render::{BpmTimeline, FrameData, FrameSeries, GaugeFrame, GaugeHistory, NoteDistribution, PaceSeries, ReferenceImages, TimingDots, TimingHistogram};
 use rbms_skin::property::generated::{BUTTON_FAVORITTE_CHART, BUTTON_REPLAY, BUTTON_REPLAY2, BUTTON_REPLAY3, BUTTON_REPLAY4, RATE_RANKING_POSITION};
 use rbms_skin::timer::{MICROS_PER_MILLI, TimerState, timer_id};
 use winit::keyboard::KeyCode;
@@ -71,6 +75,10 @@ use crate::{
     AppShared, CW, Color, DecodedImage, IR_RESULT_LINE_H, IR_RESULT_SCALE, IR_RESULT_X, IR_RESULT_Y, IrStatus, Rect, Renderer, ResultView, SKIN_TYPE_RESULT,
     decode_bga_image, draw_text, draw_text_right, ir_line_color, is_custom_judge, render_result_with_palette, text_width, updates_score,
 };
+
+pub(crate) mod charts;
+
+use charts::{PacedBy, RunCharts};
 
 /// What a lane key does on the result screen (`ResultKeyProperty.ResultKey`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -684,6 +692,8 @@ pub(crate) struct ResultRun {
     /// and the target, the settings it was played with and whether the chart is starred
     /// (`MusicResult.updateScoreDatabase`).
     snapshot: ResultSnapshot,
+    /// The second page of graphs. A run nothing was measured of for it has empty ones.
+    charts: RunCharts,
 }
 
 impl ResultRun {
@@ -779,7 +789,20 @@ impl ResultRun {
             timing_std_dev: record.timing.std_dev(),
             by_judge: record.seconds.by_judge.clone(),
             by_timing: record.seconds.by_timing.clone(),
+            charts: RunCharts::default(),
         }
+    }
+
+    /// The same run with the second page of graphs measured from `session`, the one it was read from,
+    /// against `target`.
+    pub(crate) fn charted(mut self, session: &PlaySession, target: PacedBy<'_>) -> ResultRun {
+        self.charts = RunCharts::of(session, target, self.length_us());
+        self
+    }
+
+    /// The length of the chart, in microseconds.
+    fn length_us(&self) -> i64 {
+        i64::from(self.chart.length_ms) * MICROS_PER_MILLI
     }
 
     /// The gauge numbered `gauge_type` as the run left it, for the gauge bar and the gauge graph.
@@ -805,8 +828,9 @@ impl ResultRun {
                 popn: chart.mode == Some(Mode::POPN_9K),
                 playing: None,
             }),
-            recent_hits: None,
-            judge_indicator: None,
+            pace: Some(PaceSeries { points: &self.charts.pace, length_us: self.length_us(), loss: self.charts.loss }),
+            timing_dots: Some(TimingDots { dots: &self.charts.dots, length_us: self.length_us(), reach_ms: self.charts.reach_ms, judge_area: self.judge_area }),
+            ..FrameSeries::default()
         }
     }
 }
@@ -985,8 +1009,7 @@ impl ResultState {
                 timing: Some(TimingHistogram::new(&self.view.timing_hist)),
                 bpm: Some(BpmTimeline::new(&self.bpm_points)),
                 notes: Some(NoteDistribution::of_judgements(&self.view.judge_dist)),
-                recent_hits: None,
-                judge_indicator: None,
+                ..FrameSeries::default()
             },
         }
     }
@@ -996,7 +1019,17 @@ impl ResultState {
     pub(crate) fn scene_facts(&self, shared: &AppShared) -> SceneFacts {
         let mut replay = [ReplaySlot::Missing; REPLAY_SLOT_COUNT];
         replay[0] = self.run.as_ref().map_or(ReplaySlot::Missing, |run| run.replay);
-        SceneFacts { gauge_type: self.stage.scene.gauge_type, replay, ranking_offset: self.stage.ranking_offset, ranking_total: self.ranking_total(shared) }
+        let charts = self.run.as_ref().map(|run| &run.charts);
+        SceneFacts {
+            gauge_type: self.stage.scene.gauge_type,
+            replay,
+            ranking_offset: self.stage.ranking_offset,
+            ranking_total: self.ranking_total(shared),
+            second_graphs: charts.is_some() && shared.second_result_graphs,
+            paced_evenly: charts.is_some_and(|charts| charts.paced_evenly),
+            key_lean: charts.and_then(|charts| charts.key_lean),
+            turntable_lean: charts.and_then(|charts| charts.turntable_lean),
+        }
     }
 
     /// How many players the ranking of the chart holds, as far as the browser's ranking cache has
@@ -1055,6 +1088,16 @@ impl ResultState {
         run.snapshot.favorite_chart = Some(shared.favorites.toggle(&run.chart.md5));
         shared.favorites.save(&shared.favorites_path);
         shared.select_gen = shared.select_gen.wrapping_add(1);
+    }
+
+    /// Carry `shortcut` out when it is one that waits for no part of the scene, and say whether it was.
+    fn at_once(&self, shared: &mut AppShared, shortcut: Shortcut) -> bool {
+        match shortcut {
+            Shortcut::CaptureLayout => self.capture_layout(shared),
+            Shortcut::ResultGraphs => shared.second_result_graphs = !shared.second_result_graphs,
+            _ => return false,
+        }
+        true
     }
 
     /// Keep the layout the run was played on for LAYOUT PICK, or say why it is not kept. The key
@@ -1289,11 +1332,13 @@ impl StageHandler for ResultState {
     }
 
     /// Keys on the result screen. A skin's scene keeps them until it listens; the built-in screen
-    /// acts on them at once; and a screen still waiting for its skin takes Escape alone. The key
-    /// that captures the run's layout acts at once on all three.
+    /// acts on them at once; and a screen still waiting for its skin takes Escape alone. The keys
+    /// that capture the run's layout and turn the graphs act at once on all three.
     fn handle_key(&mut self, ctx: &mut FrameCtx<'_>, key: KeyInput<'_>) -> Transition {
-        if key.pressed && ctx.shared.shortcut_for(ShortcutScreen::Result, key.code) == Some(Shortcut::CaptureLayout) {
-            self.capture_layout(ctx.shared);
+        let asked = ctx.shared.shortcut_for(ShortcutScreen::Result, key.code).filter(|_| key.pressed);
+        if let Some(asked) = asked
+            && self.at_once(ctx.shared, asked)
+        {
             return Transition::Stay;
         }
         match self.stage.skin {
@@ -1313,13 +1358,12 @@ impl StageHandler for ResultState {
 
     /// A controller button bound to the run-again or the next-chart shortcut does what its key
     /// does: at once on the built-in screen, through the scene on a skin's, and nothing while the
-    /// skin is still being read. One bound to the capture of the layout captures it at once.
+    /// skin is still being read. One bound to a shortcut that acts at once does so here too.
     fn handle_pad(&mut self, ctx: &mut FrameCtx<'_>, event: crate::gamepad::PadEvent) -> Transition {
         let crate::gamepad::PadEvent::Shortcut(shortcut) = event else {
             return Transition::Stay;
         };
-        if shortcut == Shortcut::CaptureLayout {
-            self.capture_layout(ctx.shared);
+        if self.at_once(ctx.shared, shortcut) {
             return Transition::Stay;
         }
         match (self.stage.skin, shortcut) {

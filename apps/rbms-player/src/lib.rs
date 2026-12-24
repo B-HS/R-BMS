@@ -122,6 +122,7 @@ pub mod target;
 mod text;
 mod textedit;
 mod timing;
+mod timing_calls;
 mod toast;
 mod trace_backfill;
 mod user_folders;
@@ -943,6 +944,9 @@ struct AppShared {
     /// IR ranking panel caches: the per-chart board, the generation that lets a stale fetch be
     /// dropped, and the fetch in flight. They outlive the panel so reopening it is instant.
     ranking_cache: RankingCache,
+    /// Whether a result screen's skin shows the second page of its graphs. It stays as the player left
+    /// it from one result to the next while the application runs.
+    second_result_graphs: bool,
     ranking_generation: u64,
     ranking_requested: Option<String>,
     ranking_rx: Option<Receiver<Result<RankingFetch, IrError>>>,
@@ -1276,6 +1280,7 @@ impl App {
                 sync_lock: SyncLock::default(),
                 rivals_rx: None,
                 ranking_cache: RankingCache::new(RANKING_CACHE_CAPACITY),
+                second_result_graphs: false,
                 ranking_generation: 0,
                 ranking_requested: None,
                 ranking_rx: None,

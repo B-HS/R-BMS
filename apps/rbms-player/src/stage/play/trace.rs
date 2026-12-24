@@ -296,16 +296,17 @@ impl RunTrace {
 
     /// Notes a judgement as the last one of its region, as the judge manager does
     /// (`JudgeManager.java:677-690`): the judgement and the combo it left for the judge object, and
-    /// the judgement and its timing for the options and the numbers. A skin with no judge object
+    /// the judgement, its timing and whether it is `called` FAST or SLOW for the options and the
+    /// numbers. A skin with no judge object
     /// has no region to note it in.
-    pub(crate) fn note_judgement(&mut self, seen: Seen, lane_count: usize, regions: usize, now_us: i64) {
+    pub(crate) fn note_judgement(&mut self, seen: Seen, called: bool, lane_count: usize, regions: usize, now_us: i64) {
         let Some(region) = judge_region(seen.lane, lane_count, regions) else {
             return;
         };
         let judgement = seen.judge as usize;
         self.regions = self.regions.with_region(region, JudgeHit { judgement, combo: i32::try_from(seen.combo).unwrap_or(i32::MAX), at_us: now_us });
         if let Some(side) = self.sides.get_mut(region) {
-            *side = Some(ShownJudgement { judge: judgement, timing_ms: seen.fast_us / MICROS_PER_MILLI });
+            *side = Some(ShownJudgement { judge: judgement, timing_ms: seen.fast_us / MICROS_PER_MILLI, called });
         }
     }
 

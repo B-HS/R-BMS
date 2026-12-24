@@ -461,6 +461,30 @@ pub struct PlayRecord {
     /// `ScoreData.totalDuration`: the sum the average is taken from.
     pub total_duration_us: i64,
     pub seconds: JudgeSeconds,
+    /// The judgements worse than a PGREAT the run was given on its keys, by the way they went, and the
+    /// ones it was given on its turntables. Together they are what [`PlayRecord::total_early`] and
+    /// [`PlayRecord::total_late`] count of a run played to its end.
+    pub keys: TimedSides,
+    pub turntables: TimedSides,
+}
+
+/// How many judgements worse than a PGREAT came early on one kind of lane, and how many late.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TimedSides {
+    pub early: u32,
+    pub late: u32,
+}
+
+impl TimedSides {
+    /// The sides of the judgements of `judge` on the lanes `on` picks, a judgement at its note being
+    /// early as the engine's own tally has it (`score.addJudgeCount(judge, mfast >= 0, 1)`).
+    fn of(judge: &JudgeEngine, on: impl Fn(usize) -> bool) -> TimedSides {
+        let timed = judge.judged().iter().filter(|given| given.judge as usize >= FIRST_TIMED_TOTAL_JUDGE && on(given.lane));
+        timed.fold(TimedSides::default(), |sides, given| match given.delta_us >= 0 {
+            true => TimedSides { early: sides.early + 1, ..sides },
+            false => TimedSides { late: sides.late + 1, ..sides },
+        })
+    }
 }
 
 impl PlayRecord {
@@ -485,6 +509,8 @@ impl PlayRecord {
             avg_duration_us,
             total_duration_us,
             seconds: JudgeSeconds::of(&marks, last_event_time_ms(model)),
+            keys: TimedSides::of(judge, |lane| !model.mode.is_scratch(lane)),
+            turntables: TimedSides::of(judge, |lane| model.mode.is_scratch(lane)),
         }
     }
 

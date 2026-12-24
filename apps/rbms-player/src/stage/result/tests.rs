@@ -1613,6 +1613,41 @@ fn the_capture_key_acts_at_once_on_a_skins_scene_and_from_a_controller() {
     assert!(!app.shared.skin_timers.is_on(timer_id::FADEOUT));
 }
 
+/// The key that turns the graphs does so at once on a skin's scene, before the scene listens and
+/// without closing it, a controller button bound to it turns them back, and the next result opens on
+/// the page that was left up. A screen with no run of one chart on it has no second page.
+#[test]
+fn the_graphs_turn_at_once_and_stay_turned_for_the_next_result() {
+    let (mut app, _pixels) = result_of_a_run("graphs", true);
+    let second = |app: &App| result(app).scene_facts(&app.shared).second_graphs;
+    assert!(!second(&app), "a result opens on the first page");
+    assert!(matches!(key(&mut app, press(Shortcut::ResultGraphs.default_key())), Transition::Stay));
+    assert!(second(&app) && !app.shared.skin_timers.is_on(timer_id::FADEOUT), "the key closed the result");
+    let mut next = played_out(true);
+    let entered = enter_result(&mut next, &mut app.shared);
+    app.switch(entered);
+    assert!(second(&app), "the next result opens on the page left up");
+    assert!(!state().scene_facts(&app.shared).second_graphs, "a screen with no run has no second page");
+    let asked = app.stage.handle_marked_pad(
+        &mut FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: 0.0 },
+        crate::gamepad::PadEvent::Shortcut(Shortcut::ResultGraphs),
+        crate::gamepad::PadMark::default(),
+    );
+    assert!(matches!(asked, Transition::Stay) && !second(&app));
+}
+
+/// A finished run is measured note by note for the second page: the last point of the pace graph is
+/// the score difference the screen itself reports, and there is a dot for every note.
+#[test]
+fn the_second_page_ends_on_the_score_difference_the_screen_reports() {
+    let (app, _pixels) = result_of_a_run("graph-ends", true);
+    let run = result(&app).run.as_ref().expect("the screen was built from a run");
+    let standing = &run.snapshot.score.standing;
+    assert_eq!(run.charts.pace.last().map(|point| i64::from(point.lead)), Some(i64::from(standing.now_ex) - i64::from(standing.rival_score)));
+    assert_eq!(run.charts.dots.len() as u32, result(&app).view().total_notes);
+    assert!(run.charts.paced_evenly && run.charts.dots.iter().all(|dot| dot.early_us.is_some()));
+}
+
 /// A run captured on its result is played again from LAYOUT PICK on the same arrangement and the
 /// same seed: the list of the chart's captures opens on it, and START borrows it as it was.
 #[test]

@@ -36,8 +36,9 @@ use rbms_skin::property::generated::*;
 use rbms_config::PLAYBACK_RATE_UNCHANGED_PERCENT;
 
 use super::extension::{
-    RBMS_NUMBER_PLAYBACK_PERCENT, RBMS_OPTION_PLAYBACK_RATE_CHANGED, RBMS_OPTION_RESULT_ASSIST_GRADE_FIRST, RBMS_OPTION_RESULT_PREVIOUS_ASSIST_GRADE_FIRST,
-    assist_grade_asked,
+    RBMS_NUMBER_KEY_FAST, RBMS_NUMBER_KEY_LEAN, RBMS_NUMBER_KEY_SLOW, RBMS_NUMBER_PLAYBACK_PERCENT, RBMS_NUMBER_SCRATCH_FAST, RBMS_NUMBER_SCRATCH_LEAN,
+    RBMS_NUMBER_SCRATCH_SLOW, RBMS_OPTION_PACED_EVENLY, RBMS_OPTION_PLAYBACK_RATE_CHANGED, RBMS_OPTION_RESULT_ASSIST_GRADE_FIRST,
+    RBMS_OPTION_RESULT_PREVIOUS_ASSIST_GRADE_FIRST, RBMS_OPTION_SECOND_RESULT_GRAPHS, assist_grade_asked,
 };
 use super::score::whole;
 use super::{ClusterState, INDEX_CLEAR, INDEX_TARGET_CLEAR};
@@ -148,12 +149,14 @@ impl ClusterState for ResultState<'_> {
             OPTION_GAUGE_HARD => gauge >= FIRST_HARD_GAUGE,
             OPTION_GAUGE_EX => EX_RATE_GAUGES.contains(&gauge),
             RBMS_OPTION_PLAYBACK_RATE_CHANGED => run.changed_playback_percent.is_some(),
+            RBMS_OPTION_SECOND_RESULT_GRAPHS => finished.scene.second_graphs,
+            RBMS_OPTION_PACED_EVENLY => finished.scene.paced_evenly,
             _ => return None,
         })
     }
 
     fn integer(&self, id: i32) -> Option<i32> {
-        let run = self.run?.snapshot;
+        let FinishedRun { snapshot: run, scene } = self.run?;
         let new = &run.score.sheet;
         let old = &run.previous;
         let new_miss = whole(new.min_bp);
@@ -162,6 +165,12 @@ impl ClusterState for ResultState<'_> {
         Some(match id {
             NUMBER_MISSCOUNT | NUMBER_MISSCOUNT2 => new_miss,
             RBMS_NUMBER_PLAYBACK_PERCENT => run.changed_playback_percent.unwrap_or(PLAYBACK_RATE_UNCHANGED_PERCENT),
+            RBMS_NUMBER_KEY_FAST => whole(run.keys.early),
+            RBMS_NUMBER_KEY_SLOW => whole(run.keys.late),
+            RBMS_NUMBER_SCRATCH_FAST => whole(run.turntables.early),
+            RBMS_NUMBER_SCRATCH_SLOW => whole(run.turntables.late),
+            RBMS_NUMBER_KEY_LEAN => scene.key_lean?,
+            RBMS_NUMBER_SCRATCH_LEAN => scene.turntable_lean?,
             NUMBER_TARGET_MAXCOMBO if old.max_combo > 0 => whole(old.max_combo),
             NUMBER_DIFF_MAXCOMBO if old.max_combo > 0 => whole(new.max_combo) - whole(old.max_combo),
             NUMBER_TARGET_MAXCOMBO | NUMBER_DIFF_MAXCOMBO => INTEGER_ABSENT,

@@ -33,13 +33,14 @@ use crate::language::{LANGUAGE_LABELS, LanguageChoice};
 use crate::number::NumberSpec;
 use crate::options;
 use crate::schema::{
-    Config, DEFAULT_PAD_DEBOUNCE_MS, DEFAULT_PLAYER_ID, HISPEED_MAX, HISPEED_MIN, HISPEED_STEP, HISPEED_STEP_MAX, HISPEED_STEP_MIN, HISPEED_STEP_STEP,
-    JUDGE_OFFSET_MAX_MS, JUDGE_OFFSET_MIN_MS, JUDGE_OFFSET_STEP_MS, JUDGE_RATE_MAX_PERCENT, JUDGE_RATE_MIN_PERCENT, JUDGE_RATE_STEP_PERCENT, JUDGE_TEXT_Y_MAX,
-    JUDGE_TEXT_Y_MIN, JUDGE_TEXT_Y_STEP, KEY_DEBOUNCE_MAX_MS, KEY_DEBOUNCE_MIN_MS, KEY_DEBOUNCE_STEP_MS, LANE_SHADE_FINE_STEP_MAX, LANE_SHADE_FINE_STEP_MIN,
-    LANE_SHADE_FINE_STEP_STEP, LANE_SHADE_MAX, LANE_SHADE_MIN, LANE_SHADE_STEP, LN_MARGIN_MAX_PERCENT, LN_MARGIN_MIN_PERCENT, LN_MARGIN_STEP_PERCENT,
-    PAD_DEBOUNCE_MAX_MS, PAD_DEBOUNCE_MIN_MS, PAD_DEBOUNCE_STEP_MS, PLAYBACK_RATE_MAX_PERCENT, PLAYBACK_RATE_MIN_PERCENT, PLAYBACK_RATE_STEP_PERCENT,
-    PREVIEW_FADE_MAX_MS, PREVIEW_FADE_MIN_MS, PREVIEW_FADE_STEP_MS, PREVIEW_VOLUME_MAX, PREVIEW_VOLUME_MIN, PREVIEW_VOLUME_STEP, SKIN_SCREEN_LABELS,
-    TARGET_RATE_MAX_PERCENT, TARGET_RATE_MIN_PERCENT, TARGET_RATE_STEP_PERCENT, TOTAL_FROM_CHART, TOTAL_STEP, skin_screen_label,
+    Config, DEFAULT_PAD_DEBOUNCE_MS, DEFAULT_PLAYER_ID, FAST_SLOW_FROM_MAX_MS, FAST_SLOW_FROM_OFF_MS, FAST_SLOW_FROM_STEP_MS, HISPEED_MAX, HISPEED_MIN,
+    HISPEED_STEP, HISPEED_STEP_MAX, HISPEED_STEP_MIN, HISPEED_STEP_STEP, JUDGE_OFFSET_MAX_MS, JUDGE_OFFSET_MIN_MS, JUDGE_OFFSET_STEP_MS,
+    JUDGE_RATE_MAX_PERCENT, JUDGE_RATE_MIN_PERCENT, JUDGE_RATE_STEP_PERCENT, JUDGE_TEXT_Y_MAX, JUDGE_TEXT_Y_MIN, JUDGE_TEXT_Y_STEP, KEY_DEBOUNCE_MAX_MS,
+    KEY_DEBOUNCE_MIN_MS, KEY_DEBOUNCE_STEP_MS, LANE_SHADE_FINE_STEP_MAX, LANE_SHADE_FINE_STEP_MIN, LANE_SHADE_FINE_STEP_STEP, LANE_SHADE_MAX, LANE_SHADE_MIN,
+    LANE_SHADE_STEP, LN_MARGIN_MAX_PERCENT, LN_MARGIN_MIN_PERCENT, LN_MARGIN_STEP_PERCENT, PAD_DEBOUNCE_MAX_MS, PAD_DEBOUNCE_MIN_MS, PAD_DEBOUNCE_STEP_MS,
+    PLAYBACK_RATE_MAX_PERCENT, PLAYBACK_RATE_MIN_PERCENT, PLAYBACK_RATE_STEP_PERCENT, PREVIEW_FADE_MAX_MS, PREVIEW_FADE_MIN_MS, PREVIEW_FADE_STEP_MS,
+    PREVIEW_VOLUME_MAX, PREVIEW_VOLUME_MIN, PREVIEW_VOLUME_STEP, SKIN_SCREEN_LABELS, TARGET_RATE_MAX_PERCENT, TARGET_RATE_MIN_PERCENT,
+    TARGET_RATE_STEP_PERCENT, TOTAL_FROM_CHART, TOTAL_STEP, skin_screen_label,
 };
 use crate::sort::SortMode;
 use crate::speed::{GREEN_NUMBER_MAX, GREEN_NUMBER_MIN, duration_of_green, duration_stepped_by_green, green_of_duration};
@@ -170,6 +171,10 @@ const SKIN_DOCUMENT_LABELS: &[&str] = &[DEFAULT_VALUE];
 const AUDIO_BUFFER_LABELS: &[&str] = &[AUTO_VALUE, "128", "192", "256", "384", "512", "768", "1024", "2048"];
 const AUDIO_SAMPLE_RATE_LABELS: &[&str] = &[AUTO_VALUE, "44100", "48000", "88200", "96000"];
 
+/// What the two FAST-SLOW FROM rows hold.
+const FAST_SLOW_FROM_KIND: SettingKind =
+    SettingKind::IntRange { min: FAST_SLOW_FROM_OFF_MS, max: FAST_SLOW_FROM_MAX_MS, step: FAST_SLOW_FROM_STEP_MS, unit: MILLISECOND_UNIT };
+
 /// What the OUTPUT LATENCY row shows: compensating for the device's own delay, or not.
 const OUTPUT_LATENCY_LABELS: &[&str] = &[AUTO_VALUE, OFF_VALUE];
 
@@ -294,10 +299,14 @@ pub enum SettingId {
     DiscordStatus,
     PlaybackRate,
     OutputLatency,
+    /// From how many milliseconds off a PGREAT on a key is called FAST or SLOW.
+    FastSlowKeyFrom,
+    /// The same for a PGREAT on a turntable.
+    FastSlowScratchFrom,
 }
 
 /// Rows the settings screen has.
-pub const SETTING_COUNT: usize = 111;
+pub const SETTING_COUNT: usize = 113;
 
 impl SettingId {
     /// Every row, in declaration order.
@@ -413,6 +422,8 @@ impl SettingId {
         SettingId::DiscordStatus,
         SettingId::PlaybackRate,
         SettingId::OutputLatency,
+        SettingId::FastSlowKeyFrom,
+        SettingId::FastSlowScratchFrom,
     ];
 
     /// Position of the row in the whole settings list, which is also its index in [`SettingId::ALL`].
@@ -679,6 +690,14 @@ pub const SETTINGS: &[SettingDescriptor] = &[
         SettingKind::Toggle,
         "Move JUDGE OFFSET a little after every hit that lands early or late, so the notes come to where you hit them",
     ),
+    row(
+        SettingId::FastSlowKeyFrom,
+        SettingTab::PlayJudge,
+        "FAST-SLOW KEYS FROM",
+        FAST_SLOW_FROM_KIND,
+        "Say FAST or SLOW of a PGREAT on a key too, from this many ms off; OFF says it of no PGREAT. The counts and the score do not change",
+    ),
+    row(SettingId::FastSlowScratchFrom, SettingTab::PlayJudge, "FAST-SLOW SCR FROM", FAST_SLOW_FROM_KIND, "The same for a PGREAT on the turntable"),
     row(SettingId::Random, SettingTab::PlayChart, "RANDOM", SettingKind::Cycle { values: RANDOM_LABELS }, "How the lanes are shuffled"),
     row(
         SettingId::LaneOption,
@@ -1090,6 +1109,11 @@ fn shade_value(fraction: f32, id: SettingId) -> String {
     format!("{}{}", (fraction * PERCENT_SCALE).round() as i32, unit_of(id))
 }
 
+/// What a FAST-SLOW FROM row reads: the milliseconds it holds, or that it is off.
+fn fast_slow_from_value(from_ms: i32, id: SettingId) -> String {
+    if from_ms <= FAST_SLOW_FROM_OFF_MS { OFF_VALUE.to_string() } else { format!("{from_ms}{}", unit_of(id)) }
+}
+
 fn gain_value(gain: f32, id: SettingId) -> String {
     format!("{}{}", volume_percent(gain), unit_of(id))
 }
@@ -1211,6 +1235,8 @@ pub fn display_value(config: &Config, id: SettingId) -> String {
         }
         SettingId::Skin => config.display.skin.clone(),
         SettingId::AutoCal => on_off(config.judge.auto_offset),
+        SettingId::FastSlowKeyFrom => fast_slow_from_value(config.judge.fast_slow_key_ms, id),
+        SettingId::FastSlowScratchFrom => fast_slow_from_value(config.judge.fast_slow_scratch_ms, id),
         SettingId::AutoReplay => on_off(config.play.auto_replay),
         SettingId::DebugMode => on_off(config.display.debug),
         SettingId::Font => {
@@ -1304,6 +1330,10 @@ fn stepped(at: usize, len: usize, delta: i32) -> usize {
     (at as i32 + delta).rem_euclid(len as i32) as usize
 }
 
+fn stepped_fast_slow_from(from_ms: i32, delta: i32) -> i32 {
+    (from_ms + delta * FAST_SLOW_FROM_STEP_MS).clamp(FAST_SLOW_FROM_OFF_MS, FAST_SLOW_FROM_MAX_MS)
+}
+
 fn reopen(config: &mut Config, outcome: AdjustOutcome) -> AdjustOutcome {
     if outcome == AdjustOutcome::Changed {
         config.audio.mark_reopen_pending();
@@ -1369,6 +1399,14 @@ pub fn adjust(config: &mut Config, id: SettingId, delta: i32) -> AdjustOutcome {
         SettingId::JudgeOffset => {
             let next = (config.judge.offset_ms + delta * JUDGE_OFFSET_STEP_MS).clamp(JUDGE_OFFSET_MIN_MS, JUDGE_OFFSET_MAX_MS);
             store(&mut config.judge.offset_ms, next)
+        }
+        SettingId::FastSlowKeyFrom => {
+            let next = stepped_fast_slow_from(config.judge.fast_slow_key_ms, delta);
+            store(&mut config.judge.fast_slow_key_ms, next)
+        }
+        SettingId::FastSlowScratchFrom => {
+            let next = stepped_fast_slow_from(config.judge.fast_slow_scratch_ms, delta);
+            store(&mut config.judge.fast_slow_scratch_ms, next)
         }
         SettingId::Bga => toggle(&mut config.display.bga),
         SettingId::JudgeWidthKeyPGreat
@@ -1661,6 +1699,9 @@ pub fn number_spec(id: SettingId) -> Option<NumberSpec> {
             NO_UNIT,
         ),
         SettingId::JudgeOffset => NumberSpec::whole(i64::from(JUDGE_OFFSET_MIN_MS), i64::from(JUDGE_OFFSET_MAX_MS), MILLISECOND_UNIT).with_sign(),
+        SettingId::FastSlowKeyFrom | SettingId::FastSlowScratchFrom => {
+            NumberSpec::whole(i64::from(FAST_SLOW_FROM_OFF_MS), i64::from(FAST_SLOW_FROM_MAX_MS), MILLISECOND_UNIT)
+        }
         SettingId::JudgeWidthKeyPGreat
         | SettingId::JudgeWidthKeyGreat
         | SettingId::JudgeWidthKeyGood
@@ -1711,6 +1752,8 @@ pub fn number_steps(config: &Config, id: SettingId) -> Option<i64> {
         SettingId::Hidden => counted(f64::from(config.play.hidden), SHADE_STEPS_PER_LANE),
         SettingId::LaneCoverFineStep => counted(f64::from(config.play.lanecover_step_fine), SHADE_FINE_STEPS_PER_ONE),
         SettingId::JudgeOffset => i64::from(config.judge.offset_ms),
+        SettingId::FastSlowKeyFrom => i64::from(config.judge.fast_slow_key_ms),
+        SettingId::FastSlowScratchFrom => i64::from(config.judge.fast_slow_scratch_ms),
         SettingId::LongNoteMargin => i64::from(config.judge.longnote_margin_rate),
         SettingId::TargetRate => i64::from(config.judge.target_rate_percent),
         SettingId::PlaybackRate => i64::from(config.play.playback_percent),
@@ -1755,6 +1798,8 @@ pub fn set_number_steps(config: &mut Config, id: SettingId, steps: i64) -> Adjus
         SettingId::Hidden => store(&mut config.play.hidden, shade_of(steps)),
         SettingId::LaneCoverFineStep => store(&mut config.play.lanecover_step_fine, share_of(steps, SHADE_FINE_STEPS_PER_ONE)),
         SettingId::JudgeOffset => store(&mut config.judge.offset_ms, whole),
+        SettingId::FastSlowKeyFrom => store(&mut config.judge.fast_slow_key_ms, whole),
+        SettingId::FastSlowScratchFrom => store(&mut config.judge.fast_slow_scratch_ms, whole),
         SettingId::LongNoteMargin => store(&mut config.judge.longnote_margin_rate, whole),
         SettingId::TargetRate => store(&mut config.judge.target_rate_percent, whole),
         SettingId::PlaybackRate => store(&mut config.play.playback_percent, whole),
@@ -1996,6 +2041,8 @@ mod tests {
             SettingId::HiSpeedStep => config.play.hispeed_step,
             SettingId::Total => config.play.total_override,
             SettingId::JudgeOffset => f64::from(config.judge.offset_ms),
+            SettingId::FastSlowKeyFrom => f64::from(config.judge.fast_slow_key_ms),
+            SettingId::FastSlowScratchFrom => f64::from(config.judge.fast_slow_scratch_ms),
             SettingId::GreenNumber => f64::from(green_of_duration(config.play.duration_ms)),
             SettingId::LongNoteMargin => f64::from(config.judge.longnote_margin_rate),
             SettingId::TargetRate => f64::from(config.judge.target_rate_percent),
@@ -2444,7 +2491,10 @@ mod tests {
                 SettingId::LaneCoverFineStep,
             ]
         );
-        assert_eq!(tab_rows(SettingTab::PlayJudge, &config), vec![SettingId::JudgeOffset, SettingId::AutoCal]);
+        assert_eq!(
+            tab_rows(SettingTab::PlayJudge, &config),
+            vec![SettingId::JudgeOffset, SettingId::AutoCal, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom]
+        );
         assert_eq!(
             tab_rows(SettingTab::PlayChart, &config),
             vec![
@@ -2571,7 +2621,7 @@ mod tests {
 
     /// Every row that holds a number, with the smallest change it can hold as it is shown and the
     /// two ends of the row as they are shown.
-    const NUMBER_ROWS: [(SettingId, &str, &str, &str); 27] = [
+    const NUMBER_ROWS: [(SettingId, &str, &str, &str); 29] = [
         (SettingId::GreenNumber, "1", "1", "6000"),
         (SettingId::HiSpeed, "0.01", "0.01", "20.00"),
         (SettingId::HiSpeedStep, "0.01", "0.01", "1.00"),
@@ -2580,6 +2630,8 @@ mod tests {
         (SettingId::Hidden, "0.1%", "0.0%", "100.0%"),
         (SettingId::LaneCoverFineStep, "0.0001", "0.0001", "0.0100"),
         (SettingId::JudgeOffset, "+1 MS", "-200 MS", "+200 MS"),
+        (SettingId::FastSlowKeyFrom, "1 MS", "0 MS", "50 MS"),
+        (SettingId::FastSlowScratchFrom, "1 MS", "0 MS", "50 MS"),
         (SettingId::JudgeWidthKeyPGreat, "1%", "50%", "200%"),
         (SettingId::JudgeWidthKeyGreat, "1%", "50%", "200%"),
         (SettingId::JudgeWidthKeyGood, "1%", "50%", "200%"),

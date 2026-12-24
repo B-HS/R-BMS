@@ -80,7 +80,7 @@ const LANE_ROWS: [SettingId; 7] = [
     SettingId::Hidden,
     SettingId::LaneCoverFineStep,
 ];
-const JUDGE_ROWS: [SettingId; 2] = [SettingId::JudgeOffset, SettingId::AutoCal];
+const JUDGE_ROWS: [SettingId; 4] = [SettingId::JudgeOffset, SettingId::AutoCal, SettingId::FastSlowKeyFrom, SettingId::FastSlowScratchFrom];
 const CHART_ROWS: [SettingId; 15] = [
     SettingId::Random,
     SettingId::LaneOption,
@@ -396,9 +396,9 @@ fn the_list_is_the_tempo_row_and_the_four_groups_under_their_names() {
         ["PREVIEW", "PREVIEW BPM", "SPEED", "KEEP GREEN NUMBER", "GREEN NUMBER", "HI-SPEED", "HI-SPEED STEP", "HI-SPEED FIX", "SPEED FIX"]
     );
     assert_eq!(&labels[9..17], ["LANE", "LANE COVER ON", "LANE COVER", "LIFT ON", "LIFT", "HIDDEN+ ON", "HIDDEN+", "COVER FINE STEP"]);
-    assert_eq!(&labels[17..20], ["JUDGE", "JUDGE OFFSET", "AUTO ADJUST"]);
+    assert_eq!(&labels[17..22], ["JUDGE", "JUDGE OFFSET", "AUTO ADJUST", "FAST-SLOW KEYS FROM", "FAST-SLOW SCR FROM"]);
     assert_eq!(
-        &labels[20..],
+        &labels[22..],
         [
             "CHART",
             "RANDOM",
@@ -951,6 +951,8 @@ fn shift_moves_a_number_ten_steps_at_a_time_and_nothing_else() {
             SettingId::Hidden,
             SettingId::LaneCoverFineStep,
             SettingId::JudgeOffset,
+            SettingId::FastSlowKeyFrom,
+            SettingId::FastSlowScratchFrom,
             SettingId::PlaybackRate,
             SettingId::TargetRate
         ]
@@ -1055,16 +1057,21 @@ fn the_cursor_steps_over_the_names_of_the_groups_and_stays_on_show() {
     assert_eq!(visited, rows, "a row was stepped over on the way down");
     assert_eq!((menu.state.sel, menu.state.top), (last, last_top(menu.state.rows.len())));
 
+    let lands_on_a_name = |from: &usize| menu.state.rows[from - VISIBLE_ROWS].is_heading() && !menu.state.rows[*from].is_heading();
+    let from = (VISIBLE_ROWS + 1..=last).rev().find(lands_on_a_name).expect("a page up lands on the name of a group from some row");
+    menu.state.focus(from, ROW_STEP_BACK);
     menu.key(KeyCode::PageUp);
-    let page_up = last - VISIBLE_ROWS;
-    assert!(menu.state.rows[page_up].is_heading(), "the page up lands on a row, so nothing here steps off a name");
-    assert_eq!(menu.state.sel, page_up - 1, "a page up onto the name of a group did not go on to the row above it");
-    menu.key(KeyCode::PageUp);
+    assert_eq!(menu.state.sel, from - VISIBLE_ROWS - 1, "a page up onto the name of a group did not go on to the row above it");
+    let pages = menu.state.rows.len().div_ceil(VISIBLE_ROWS);
+    for _ in 0..pages {
+        menu.key(KeyCode::PageUp);
+    }
     assert_eq!((menu.state.sel, menu.state.top), (1, 0), "a page up from near the top did not land on the first row with its group's name on show");
     menu.key(KeyCode::PageDown);
     assert_eq!(menu.state.sel, 1 + VISIBLE_ROWS);
-    menu.key(KeyCode::PageDown);
-    menu.key(KeyCode::PageDown);
+    for _ in 0..pages {
+        menu.key(KeyCode::PageDown);
+    }
     assert_eq!(menu.state.sel, last, "a page down past the end did not stop on the last row");
 
     let judge = menu.at(Row::Group("JUDGE"));
@@ -1237,6 +1244,8 @@ fn what_the_menu_changed_survives_the_settings_file() {
         SettingId::Hidden,
         SettingId::JudgeOffset,
         SettingId::AutoCal,
+        SettingId::FastSlowKeyFrom,
+        SettingId::FastSlowScratchFrom,
         SettingId::Random,
         SettingId::Gauge,
         SettingId::Target,
@@ -1458,3 +1467,15 @@ mod scratch_auto_color;
 mod shared;
 mod skin_offsets;
 mod target;
+
+/// The rows that ask for FAST and SLOW inside a PGREAT, as they are looked at: off as they ship, and
+/// asking for each kind of lane its own milliseconds.
+#[test]
+fn the_fast_slow_rows_can_be_captured() {
+    let mut menu = Menu::over(app_with_shipped_pack("fast-slow-capture"));
+    menu.focus_setting(SettingId::FastSlowKeyFrom);
+    assert_eq!(menu.value(SettingId::FastSlowKeyFrom), "OFF");
+    (0..8).for_each(|_| drop(menu.key(KeyCode::ArrowRight)));
+    assert_eq!((menu.value(SettingId::FastSlowKeyFrom), menu.value(SettingId::FastSlowScratchFrom)), ("8 MS".to_string(), "OFF".to_string()));
+    assert_eq!(menu.capture_at("fast-slow-play-menu", RUN_SECONDS), PreviewStatus::Drawn);
+}
