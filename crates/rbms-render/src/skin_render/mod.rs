@@ -60,7 +60,7 @@ pub use bga::BgaFrame;
 pub use color::parse_hex_color;
 pub use frame::{FrameData, FrameSeries, PreparedFrame, SkinFrame};
 pub use gauge::GaugeFrame;
-pub use graphs::{BpmTimeline, GaugeHistory, NoteDistribution, RecentHits, TimingHistogram};
+pub use graphs::{BpmTimeline, GaugeHistory, IndicatorHit, IndicatorScale, NoteDistribution, RecentHits, TimingHistogram};
 pub use input::{SkinAction, SkinEvent, SkinInputMap, SkinPointer, SkinPointerButton, SkinWriter};
 pub use object::SkinObjectKind;
 pub use refs::{ReferenceImage, ReferenceImages};

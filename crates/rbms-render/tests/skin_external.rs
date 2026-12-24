@@ -1327,6 +1327,7 @@ impl Stage<'_> {
             bpm: Some(tempo),
             notes: Some(run),
             recent_hits: None,
+            judge_indicator: None,
         };
         let ended = GaugeFrame::finished(RESULT_GAUGE_TYPE, RESULT_GAUGE_END, SEVEN_KEY_GAUGES);
         let samples = self.gauges.first().map_or(0, Vec::len);

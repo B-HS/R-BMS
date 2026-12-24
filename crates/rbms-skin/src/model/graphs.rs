@@ -206,6 +206,45 @@ impl Default for HitErrorVisualizer {
     }
 }
 
+/// The judgement indicator: a scale of judgement windows, all as wide as each other, with a mark for
+/// each recent hit where it landed in the window it was judged in.
+///
+/// This is an R-BMS extension; the reference ignores the `judgeindicator` list. The scale shows
+/// fewer windows as the run plays closer to the middle, which the game decides and not the
+/// document: the document says where the scale is, how big, and in which colours.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct JudgeIndicator {
+    pub id: String,
+    /// Which judgement region's hits it marks, numbered as the `index` of a judge object is.
+    pub index: i32,
+    #[serde(rename = "PGColor")]
+    pub pgreat_color: String,
+    #[serde(rename = "GRColor")]
+    pub great_color: String,
+    #[serde(rename = "GDColor")]
+    pub good_color: String,
+    #[serde(rename = "BDColor")]
+    pub bad_color: String,
+    /// The colour of the arrowheads past the two ends of the scale.
+    #[serde(rename = "arrowColor")]
+    pub arrow_color: String,
+}
+
+impl Default for JudgeIndicator {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            index: 0,
+            pgreat_color: "FFD84A".to_owned(),
+            great_color: "5FD08C".to_owned(),
+            good_color: "5AA8E0".to_owned(),
+            bad_color: "A0A0A0".to_owned(),
+            arrow_color: "777777".to_owned(),
+        }
+    }
+}
+
 /// The judge-window ruler drawn behind the hit-error strip.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]

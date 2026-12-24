@@ -370,6 +370,7 @@ pub fn automatic_offsets(skin_type: i32) -> Vec<OffsetDef> {
             h: *h,
             r: *r,
             a: *a,
+            play: String::new(),
         })
         .collect()
 }
