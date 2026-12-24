@@ -196,10 +196,14 @@ pub(crate) struct RivalRun {
     row: RankingRow,
 }
 
+/// How many machines rivals have played on, which tells the folder of one from another's: tests run
+/// side by side, and two on one folder would take each other's database away while it is open.
+static RIVAL_MACHINES: AtomicUsize = AtomicUsize::new(0);
+
 /// Have [`RIVAL`] play the recorded chart, on a machine of their own, and put their best on the
 /// board `app` holds, with the replay the score server got of it when it `has_replay`.
 pub(crate) fn a_rival_played(app: &mut App, has_replay: bool) -> RivalRun {
-    let mut machine = self::app("rival-machine", ScoreTarget::LocalBest);
+    let mut machine = self::app(&format!("rival-machine-{}", RIVAL_MACHINES.fetch_add(1, Ordering::Relaxed)), ScoreTarget::LocalBest);
     let session = played_by_hand(&HAND_OFFSETS_US, false);
     let pace = GhostPace::of_judges(session.judge().vanished(), session.judge().total_notes());
     end_run(&mut machine.shared, session);
