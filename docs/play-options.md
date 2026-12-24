@@ -445,6 +445,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 | START | 동작 | — | — | — | 없던 행 | — |
 | START TIME | 숫자(시각) | 0:00.0 ~ 마지막 타임라인 2초 전(0.1초로 내림. **차트마다 다름**) | 0.1초 | 1초 | 0.1초 / 2.5초 | 0:00.0 |
 | END TIME | 숫자(시각) | START TIME + 1초(0.1초로 내림. **START TIME 에 따라 다름**) ~ 마지막 타임라인 1초 뒤(**차트마다 다름**) | 0.1초 | 1초 | 0.1초 / 2.5초 | 차트 끝(상한) |
+| LOOP | 고르기(OFF·켬) | 켜면 되풀이할 마디(`BARS 32 - 39`). [34절](#34-구간-반복loop-2026-12-24) | 한 칸 | 한 칸 | 없던 행 | 움직이지 않음 |
 | GAUGE TYPE | 고르기(9종, 돌아감) | ASSIST EASY ~ EXHARD GRADE | 한 칸 | 한 칸 | 그대로 | 움직이지 않음 |
 | GAUGE CATEGORY | 고르기(6종, 돌아감) | 5KEYS 7KEYS PMS KEYBOARD LR2 IIDX | 한 칸 | 한 칸 | 그대로 | 움직이지 않음 |
 | GAUGE VALUE | 숫자 | 1 ~ 고른 게이지의 상한(**GAUGE TYPE 과 GAUGE CATEGORY 에 따라 다름**. 예: 7KEYS NORMAL 100, PMS NORMAL 120) | 1 | 10 | 1 / 10 | 20 |
@@ -453,7 +454,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 | FREQUENCY | 숫자 | 50 ~ 200(재생 속도 %) | 1 | 10 | 5 / 25 | 100 |
 | OPTION-1P | 고르기(돌아감) | OFF ~ ALL-SCRATCH(스크래치 없는 모드는 ALL-SCRATCH 제외) | 한 칸 | 한 칸 | 그대로 | 움직이지 않음 |
 
-- 켬·끔 행은 없다. 원본의 OPTION-2P, OPTION-DP, GRAPHTYPE 행은 이 플레이어에 읽는 곳이 없어 두지 않았다(전과 같다).
+- 켬·끔 행은 LOOP 하나다. 원본의 OPTION-2P, OPTION-DP, GRAPHTYPE 행은 이 플레이어에 읽는 곳이 없어 두지 않았다(전과 같다).
 - 시각은 `분:초.십분의 일초` 로 보인다(`1:05.5`). 원본과 같이 0.1초 격자다(`TIME_ROUND_MS` 100).
 - 값 사이의 제약은 키·끌기·직접 입력 어느 길로 움직여도 같다. END TIME 은 START TIME + 1초 아래로 내려가지 않고 거기서 멈춘다(슬라이더를 더 끌어도, 더 작은 수를 쳐도 그 값). START TIME 을 올려 END TIME 에 닿으면 END TIME 을 1초 간격으로 밀고 올라간다. 범위 밖의 수를 치면 가까운 끝값이 된다.
 - START TIME 이 민 END TIME 이 돌아오는지는 조작에 따라 다르다. **키와 직접 입력**은 원본대로다: 한 번 밀린 END TIME 은 START TIME 을 다시 내려도 밀린 자리에 남는다(원본의 비대칭). **슬라이더를 끄는 동안**에는 남지 않는다: END TIME 은 슬라이더를 잡았을 때의 값과 START TIME + 1초 가운데 큰 쪽이고, START TIME 이 그 아래로 돌아오면 잡았을 때의 값으로 돌아온다. 끌기는 지나가는 자리를 전부 값으로 쓰므로, 포인터가 한 번 지나친 것만으로 맞춰 둔 구간 끝이 사라지지 않게 한 것이다. 버튼을 뗀 자리의 값은 그대로 남고, 다음 끌기는 그 값에서 시작한다(트랙의 END TIME 오른쪽을 눌렀다 떼면 END TIME 은 밀린 채다).
@@ -484,7 +485,7 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 
 | 항목 | 내용 |
 | --- | --- |
-| 저장 위치 | 설정 파일이 아니라 그 옆의 `practice.ron`(차트 md5 별). 형식은 그대로다(밀리초·정수·`total` 실수). 이전 파일이 그대로 읽힌다 |
+| 저장 위치 | 설정 파일이 아니라 그 옆의 `practice.ron`(차트 md5 별). 형식은 그대로다(밀리초·정수·`total` 실수). 이전 파일이 그대로 읽힌다. LOOP 가 `looped` 로 더해졌고, 없는 파일은 꺼진 것으로 읽는다 |
 | 언제 쓰나 | 패널을 떠날 때 한 번(구간을 시작할 때와 Esc 로 나갈 때). 끌기나 입력 한 번마다 쓰지 않는다. 패널에 떠 있는 값은 그 방문의 상태다 |
 | 플레이에 반영 | 구간을 시작하는 순간의 값으로 구간을 자른다(`PracticePanel::start` → `PracticeSession`: 구간 시작·끝, 게이지와 시작량, 판정 폭, 재생 속도, TOTAL, 배치). 돌고 있는 구간에는 반영되지 않고 다음 시작부터다. 반영 경로는 전과 같다 |
 | 기록 | 연습은 기록·IR 전송을 하지 않는다(전과 같다) |
@@ -1532,3 +1533,27 @@ PLAY 메뉴의 JUDGE 묶음. PGREAT 안에서도 정한 ms 이상 어긋나면 F
 - 코스 결과와 스킨 없는 내장 결과 화면에는 두 번째 장이 없다.
 
 구현 위치: `apps/rbms-player/src/stage/result/charts.rs`(셈), `crates/rbms-render/src/skin_render/graphs/pace.rs`·`timing_dots.rs`(그림), 기본 스킨 `lua/result/run_graphs.lua`.
+
+## 34. 구간 반복(LOOP, 2026-12-24)
+
+연습 패널의 LOOP 를 켜면 START TIME 과 END TIME 사이를 멈추지 않고 되풀이한다. 두 시각은 가장 가까운 마디의 처음으로 맞춰지고, 행에 그 마디가 적힌다. 화면으로 돌아오지 않고 끝에서 처음으로 이어진다. 그만두려면 Esc 를 누른다. 결정은 [ADR](./acknowledge/2026-12-24-adr-practice-loop.md).
+
+![구간을 되풀이하는 화면](./assets/2026-12-24-practice-loop/loop.png)
+
+| 표시 | 읽는 법 |
+| --- | --- |
+| 마디와 번째, 막대 | 되풀이하는 마디, 몇 번째인지, 이번 번의 어디쯤인지 |
+| 평균 | 이번 번에 친 노트가 평균 몇 ms 빨랐거나 느렸는지 |
+| 흔들림 | 평균에서 흩어진 정도(표준편차). 작을수록 고르게 쳤다 |
+| EX / BP | 이번 번의 EX 비율과 놓치거나 BAD 가 난 수 |
+| 아래 칸 여섯 | 끝난 번들. 가운데 선이 노트의 시각, 세로 막대가 평균, 띠가 흔들림이다. 왼쪽이 빠른 쪽이다 |
+
+- 키음은 누른 대로 끝까지 울린다. 배경음은 끝에서 끊기고, 처음에 이미 울리던 배경음은 차트에서 와 있던 자리부터 이어 울린다. 돌아가는 순간은 소리 장치의 시각에 미리 예약하므로 화면의 프레임과 상관없다.
+- 배치는 시작할 때 한 번 정해지고 되풀이하는 동안 같다.
+- 30분이 지나거나 줄 60,000개가 되면 끝난다. 어느 쪽이든 하던 번의 끝까지 친다.
+- 노트마다의 게이지 변화가 한 번만 칠 때와 같도록 TOTAL 을 번 수만큼 곱한다.
+- 연습이므로 기록, 리플레이, 순위 전송이 없다. 평균과 흔들림도 저장하지 않는다.
+- 표시는 스킨이 아니라 앱이 그린다. 어느 스킨에서나 레인이 비워 둔 가장 넓은 자리의 위에 선다.
+- 배경 동영상은 번마다 첫 장면부터 다시 시작한다. 그림으로 된 배경은 그 자리의 그림이 나온다.
+
+구현 위치: `apps/rbms-player/src/practice/looping.rs`(마디, 이어 쓴 차트, 셈), `apps/rbms-player/src/stage/play/loop_panel.rs`(표시), `apps/rbms-player/src/play_sink.rs`(`begin_loop`), `crates/rbms-audio/src/mixer.rs`(`PlayFrom`, `EndBusAt`).

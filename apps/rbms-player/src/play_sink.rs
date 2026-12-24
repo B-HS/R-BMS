@@ -6,10 +6,11 @@
 //! play id namespace, and the session's song clock onto the engine's own axis.
 
 use rbms_audio::{AudioEngine, Bus, IdNamespace};
-use rbms_play::{PlaySource, SoundRequest, SoundSink, SoundTime};
+use rbms_play::{KEYSOUND_GAIN, KEYSOUND_PITCH, PlaySource, SoundRequest, SoundSink, SoundTime};
 
 use crate::IMMEDIATE_KEYSOUND_AT_US;
 use crate::practice::PracticeClock;
+use crate::practice::looping::CarriedSound;
 
 /// Output bus a session's keysound belongs on: accompaniment and note sounds carry their own
 /// levels so the player can balance them against each other.
@@ -46,6 +47,19 @@ pub(crate) fn sink_time_us(at: SoundTime, anchor_us: i64, clock: PracticeClock) 
     match at {
         SoundTime::Immediate => IMMEDIATE_KEYSOUND_AT_US,
         SoundTime::Scheduled(song_us) => anchor_us.saturating_add(clock.engine_time_us(song_us)),
+    }
+}
+
+impl PlayAudioSink<'_> {
+    /// Book the head of a loop at the moment `head_us` of the chart: the accompaniment begun before it
+    /// ends there, and what of it is under way in the chart where the loop begins is taken up from as
+    /// far in as the chart has it. The sound of a key the player pressed rings on.
+    pub(crate) fn begin_loop(&mut self, head_us: i64, carried: &[CarriedSound]) {
+        let at_us = sink_time_us(SoundTime::Scheduled(head_us), self.anchor_us, self.clock);
+        self.engine.end_bus_at(Bus::Bg, at_us);
+        for sound in carried {
+            self.engine.play_from(Bus::Bg, play_sample_id(sound.wav), KEYSOUND_GAIN, self.clock.pitch(KEYSOUND_PITCH), at_us, sound.from_us);
+        }
     }
 }
 

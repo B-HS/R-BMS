@@ -28,6 +28,8 @@
 //! book and the favourites already use, so a rescan or a moved file keeps the settings. The
 //! reference keys the same file by SHA-256; the key differs, the contents do not.
 
+pub(crate) mod looping;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -46,6 +48,7 @@ use crate::number_row::NumberValue;
 use crate::text::menus::practice::PracticeText;
 use crate::text::notices::NoticeText;
 use crate::write_atomic;
+use looping::{BarRange, PracticeLoop};
 
 /// Name of the file the per-chart practice properties are kept in, next to `scores.ron`.
 pub(crate) const PRACTICE_FILE: &str = "practice.ron";
@@ -258,6 +261,8 @@ pub(crate) struct PracticeProperty {
     pub(crate) total: f64,
     /// Note shuffle, as a [`NoteOption::label`].
     pub(crate) random: String,
+    /// Whether the slice is played over and over, held to whole bars ([`looping`]).
+    pub(crate) looped: bool,
 }
 
 impl Default for PracticeProperty {
@@ -272,6 +277,7 @@ impl Default for PracticeProperty {
             freq: FREQ_UNMODIFIED,
             total: TOTAL_FROM_CHART,
             random: NoteOption::Off.label().to_string(),
+            looped: false,
         }
     }
 }
@@ -427,12 +433,13 @@ pub(crate) fn cycle_option(p: &mut PracticeProperty, mode: Mode, inc: bool) {
 /// are absent: this engine applies one shuffle to the whole chart and draws one result graph, so
 /// those rows would edit values nothing reads.
 ///
-/// Six of the rows hold a number ([`PracticePanel::number`]) and three a choice out of a ring
-/// ([`PracticePanel::cycle`]).
+/// LOOP is this player's own. Six of the rows hold a number ([`PracticePanel::number`]) and four a
+/// choice out of a ring ([`PracticePanel::cycle`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PracticeElement {
     StartTime,
     EndTime,
+    Loop,
     GaugeType,
     GaugeCategory,
     GaugeValue,
@@ -444,10 +451,11 @@ pub(crate) enum PracticeElement {
 
 impl PracticeElement {
     /// Every row, top to bottom, in the reference's own order
-    /// (`PracticeConfiguration.java:531-620`).
-    pub(crate) const ALL: [PracticeElement; 9] = [
+    /// (`PracticeConfiguration.java:531-620`), with LOOP under the two times it repeats.
+    pub(crate) const ALL: [PracticeElement; 10] = [
         PracticeElement::StartTime,
         PracticeElement::EndTime,
+        PracticeElement::Loop,
         PracticeElement::GaugeType,
         PracticeElement::GaugeCategory,
         PracticeElement::GaugeValue,
@@ -462,6 +470,7 @@ impl PracticeElement {
         let words = match self {
             PracticeElement::StartTime => PracticeText::StartTime,
             PracticeElement::EndTime => PracticeText::EndTime,
+            PracticeElement::Loop => PracticeText::Loop,
             PracticeElement::GaugeType => PracticeText::GaugeType,
             PracticeElement::GaugeCategory => PracticeText::GaugeCategory,
             PracticeElement::GaugeValue => PracticeText::GaugeValue,
@@ -510,6 +519,8 @@ pub(crate) struct PracticeSession {
     /// Whether an emptied gauge leaves the run running. Always true — that is what makes it
     /// practice rather than a play. [`PracticeSession::gauge_shift`] is where it is kept.
     pub(crate) gauge_locked: bool,
+    /// The loop the slice is, when it is one: the slice then lasts for every time through it.
+    pub(crate) looped: Option<PracticeLoop>,
 }
 
 impl PracticeSession {
@@ -598,6 +609,8 @@ pub(crate) struct PracticePanel {
     mode: Mode,
     /// Time of the chart's last timeline, which both time bounds are measured against.
     last_timeline_ms: i32,
+    /// Where the bars of the chart begin ([`looping::bar_lines`]), which a loop is held to.
+    bars: Vec<i64>,
     /// Panel or a running slice.
     phase: PracticePhase,
 }
@@ -613,7 +626,18 @@ impl PracticePanel {
         if property.total == TOTAL_FROM_CHART {
             property.total = fresh.total;
         }
-        PracticePanel { property, fresh, chart_key, mode, last_timeline_ms, phase: PracticePhase::Panel }
+        PracticePanel { property, fresh, chart_key, mode, last_timeline_ms, bars: Vec::new(), phase: PracticePhase::Panel }
+    }
+
+    /// The same panel on a chart whose bars begin at `bars`. A chart with none is not looped.
+    pub(crate) fn with_bars(self, bars: Vec<i64>) -> PracticePanel {
+        PracticePanel { bars, ..self }
+    }
+
+    /// The bars LOOP repeats, when it is on: the ones nearest to START TIME and END TIME.
+    fn loop_bars(&self) -> Option<BarRange> {
+        let [start_us, end_us] = [self.property.start_ms, self.property.end_ms].map(|ms| i64::from(ms) * US_PER_MS);
+        BarRange::nearest(&self.bars, start_us, end_us).filter(|_| self.property.looped)
     }
 
     /// Chart md5 this panel edits.
@@ -652,7 +676,7 @@ impl PracticePanel {
             PracticeElement::JudgeRank => (whole_spec(JUDGE_RATE_MIN, JUDGE_RATE_MAX), i64::from(p.judge_rate), i64::from(fresh.judge_rate)),
             PracticeElement::Total => (whole_spec(TOTAL_MIN as i32, TOTAL_MAX as i32), p.total as i64, fresh.total as i64),
             PracticeElement::Freq => (whole_spec(FREQ_MIN, FREQ_MAX), i64::from(p.freq), i64::from(fresh.freq)),
-            PracticeElement::GaugeType | PracticeElement::GaugeCategory | PracticeElement::Random => return None,
+            PracticeElement::Loop | PracticeElement::GaugeType | PracticeElement::GaugeCategory | PracticeElement::Random => return None,
         };
         let value = NumberValue::of(spec, steps, spec.clamp(shipped));
         Some(if element == PracticeElement::Total { value.with_slider_to(TOTAL_SLIDER_MAX) } else { value })
@@ -677,7 +701,7 @@ impl PracticePanel {
             PracticeElement::JudgeRank => set_judge_rate(p, value_of_steps(steps)),
             PracticeElement::Total => set_total(p, steps as f64),
             PracticeElement::Freq => set_freq(p, value_of_steps(steps)),
-            PracticeElement::GaugeType | PracticeElement::GaugeCategory | PracticeElement::Random => {}
+            PracticeElement::Loop | PracticeElement::GaugeType | PracticeElement::GaugeCategory | PracticeElement::Random => {}
         }
         self.property != before
     }
@@ -712,7 +736,7 @@ impl PracticePanel {
             PracticeElement::JudgeRank => set_judge_rate(p, fresh.judge_rate),
             PracticeElement::Total => set_total(p, fresh.total),
             PracticeElement::Freq => set_freq(p, fresh.freq),
-            PracticeElement::GaugeType | PracticeElement::GaugeCategory | PracticeElement::Random => {}
+            PracticeElement::Loop | PracticeElement::GaugeType | PracticeElement::GaugeCategory | PracticeElement::Random => {}
         }
         self.property != before
     }
@@ -723,6 +747,7 @@ impl PracticePanel {
         match element {
             PracticeElement::GaugeType => cycle_gauge_type(&mut self.property, self.mode, inc),
             PracticeElement::GaugeCategory => cycle_gauge_set(&mut self.property, inc),
+            PracticeElement::Loop => self.property.looped = !self.property.looped,
             PracticeElement::Random => cycle_option(&mut self.property, self.mode, inc),
             PracticeElement::StartTime
             | PracticeElement::EndTime
@@ -741,6 +766,10 @@ impl PracticePanel {
             PracticeElement::GaugeType => gauge_index_name(p.gauge_index()).to_string(),
             PracticeElement::GaugeCategory => gauge_set_token(p.gauge_set()).to_string(),
             PracticeElement::Random => p.option().label().to_string(),
+            PracticeElement::Loop => match self.loop_bars() {
+                Some(bars) => PracticeText::LoopBars.fill(language(), &[&bars.first, &bars.last]),
+                None => PracticeText::Off.get(language()).to_string(),
+            },
             PracticeElement::StartTime
             | PracticeElement::EndTime
             | PracticeElement::GaugeValue
@@ -753,9 +782,10 @@ impl PracticePanel {
     /// Start the slice, and report what the play screen needs to set it up.
     pub(crate) fn start(&mut self) -> PracticeSession {
         self.phase = PracticePhase::Playing;
+        let looped = self.loop_bars().map(|bars| PracticeLoop::over(&self.bars, bars));
         PracticeSession {
-            start_us: i64::from(self.property.start_ms) * US_PER_MS,
-            end_us: i64::from(self.property.end_ms) * US_PER_MS,
+            start_us: looped.map_or(i64::from(self.property.start_ms) * US_PER_MS, |looped| looped.start_us),
+            end_us: looped.map_or(i64::from(self.property.end_ms) * US_PER_MS, |looped| looped.end_us()),
             gauge: self.property.gauge_index(),
             gauge_set: self.property.gauge_set(),
             start_gauge: self.property.start_gauge as f32,
@@ -767,6 +797,7 @@ impl PracticePanel {
             },
             option: self.property.option(),
             gauge_locked: PRACTICE_GAUGE_LOCK,
+            looped,
         }
     }
 

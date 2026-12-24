@@ -22,6 +22,7 @@
 //! playing it by hand uses the same.
 
 use super::*;
+use crate::practice::looping::{BarRange, LoopRun, PracticeLoop, bar_lines, written_out};
 
 /// The size the frames the default pack is held to are drawn at, 16 to 9 like the pack and half of
 /// its size: small enough to draw quickly, large enough for the words over the field to be told apart.
@@ -189,7 +190,12 @@ impl HandRun {
     /// Answers why the scene cannot be entered when the pack has no document for the mode.
     fn enter(pack: &Path, setup: &HandSetup<'_>) -> Result<HandRun, String> {
         let name = format!("{}.bms", setup.tag);
-        let model = chart_model(&hand_chart("Played By Hand", setup.channel, setup.strokes), &name, Some(setup.mode));
+        HandRun::enter_chart(pack, setup, chart_model(&hand_chart("Played By Hand", setup.channel, setup.strokes), &name, Some(setup.mode)))
+    }
+
+    /// The same for a chart of the test's own.
+    fn enter_chart(pack: &Path, setup: &HandSetup<'_>, model: rbms_model::Model) -> Result<HandRun, String> {
+        let name = format!("{}.bms", setup.tag);
         let chart = settings_of(&format!("{}-chart", setup.tag)).with_file_name(&name);
         let EnteredPlay { mut app, screen, size, play_time_ms: _, arrived, _keysounds } =
             enter_play_scene(pack, setup.tag, &chart, model.clone(), PlayEnding::Failure)?;
@@ -319,6 +325,85 @@ fn the_default_pack_says_which_way_a_perfect_great_went_only_from_the_millisecon
     assert!(fast != perfect_frame(FAR_PERFECT, 0), "nothing is said of a PGREAT further off than asked for");
     assert!(fast != perfect_frame(FAR_LATE_PERFECT, ASKED_FROM_MS), "an early PGREAT and a late one read alike");
     assert!(perfect_frame(NEAR_PERFECT, ASKED_FROM_MS) == perfect_frame(NEAR_PERFECT, 0), "something is said of a PGREAT nearer than asked for");
+}
+
+/// The loop of a captured run: the bars it repeats, how many times through are played before the frame
+/// is drawn, how many notes a bar has, and how far ahead of each note of a time through its key goes
+/// down, in milliseconds: a hand that starts late and settles.
+const LOOPED_BARS: BarRange = BarRange { first: 1, last: 2 };
+const LOOPED_NOTES: usize = 8;
+const LOOPED_LEADS_MS: [[i64; 4]; 4] = [[-22, -14, -27, -9], [-15, -8, -19, -2], [-9, -1, -12, 3], [-4, 3, -7, 6]];
+const LOOP_SEEN_AFTER_MS: i64 = 900;
+
+/// A bar of [`LOOPED_NOTES`] notes on `channel` in each of the first bars of a chart.
+fn looped_chart(channel: &str) -> String {
+    let notes = "01".repeat(LOOPED_NOTES);
+    let mut chart = format!("#PLAYER 1\n#TITLE Looped\n#BPM {HAND_BPM}\n#PLAYLEVEL 3\n#RANK 3\n#TOTAL 300\n#WAV01 a.wav\n");
+    for bar in 0..=LOOPED_BARS.last + 1 {
+        chart.push_str(&format!("#{bar:03}{channel}:{notes}\n"));
+    }
+    chart
+}
+
+/// The default pack's play screen `after_ms` into a loop of [`LOOPED_BARS`] that has been gone through
+/// as [`LOOPED_LEADS_MS`] has it, a time and a half longer than there are leads: with the figures over
+/// the loop, and as it is without them.
+fn looped_frames(tag: &str, channel: &str, mode: rbms_model::Mode) -> ((u32, u32), Vec<u8>, Vec<u8>) {
+    let setup = HandSetup { tag, channel, mode, strokes: 0, size: std::env::var_os(CAPTURE_DIR_ENV).is_none().then_some(HELD_SIZE), choices: &[] };
+    let whole = chart_model(&looped_chart(channel), &format!("{tag}.bms"), Some(mode));
+    let bars = bar_lines(&whole);
+    let looped = PracticeLoop { passes: LOOPED_LEADS_MS.len() as i64 + 1, ..PracticeLoop::over(&bars, LOOPED_BARS) };
+    let mut part = whole.clone();
+    part.timelines.retain(|line| (looped.start_us..looped.start_us + looped.length_us).contains(&line.time_us));
+    let mut run =
+        HandRun::enter_chart(&default_pack(), &setup, written_out(part, &whole, &looped)).unwrap_or_else(|reason| panic!("{tag}: not entered: {reason}"));
+    let Stage::Play(play) = &mut run.app.stage else {
+        panic!("{tag}: the play screen is not up");
+    };
+    play.loop_run = Some(LoopRun::new(looped, Vec::new()));
+
+    let bar_notes = LOOPED_NOTES * (LOOPED_BARS.last + 1 - LOOPED_BARS.first);
+    let apart_ms = looped.length_us / MICROS_PER_MILLI / bar_notes as i64;
+    let begin_ms = looped.start_us / MICROS_PER_MILLI;
+    let leads = LOOPED_LEADS_MS.iter().flat_map(|leads| leads.iter().cycle().take(bar_notes)).chain(LOOPED_LEADS_MS[0].iter().take(3));
+    for (index, lead_ms) in leads.enumerate() {
+        strike(&mut run.app, &mut run.clocks, run.lane, begin_ms + index as i64 * apart_ms, Stroke { name: "looped", lead_ms: *lead_ms })
+            .unwrap_or_else(|reason| panic!("{tag}: note {index}: {reason}"));
+    }
+    let seen_ms = begin_ms + looped.length_us / MICROS_PER_MILLI * LOOPED_LEADS_MS.len() as i64 + LOOP_SEEN_AFTER_MS;
+    run_to(&mut run.app, &mut run.clocks, seen_ms).unwrap_or_else(|reason| panic!("{tag}: {reason}"));
+    let frame = |run: &mut HandRun| {
+        run.clocks.frame_after(&mut run.app, 0, Some(&mut Canvas::Headless(&mut run.pixels))).unwrap_or_else(|reason| panic!("{tag}: not drawn: {reason}"));
+        run.pixels.rgba().to_vec()
+    };
+    let with = frame(&mut run);
+    save(tag, CAPTURE_EXTENSION, run.size, &with);
+    if let Stage::Play(play) = &mut run.app.stage {
+        play.loop_run = None;
+    }
+    let without = frame(&mut run);
+    (run.size, with, without)
+}
+
+/// The figures over a loop are drawn over a skin and never stand on its notes: they are right of the
+/// field of a single run, and between the two of a double one.
+#[test]
+fn a_loop_draws_its_figures_over_the_skin_and_clear_of_the_field() {
+    for (tag, channel, mode, clear) in [
+        ("practice-loop-7k", FIRST_SIDE_KEY, rbms_model::Mode::BEAT_7K, 0.3..1.0),
+        ("practice-loop-14k", SECOND_SIDE_KEY, rbms_model::Mode::BEAT_14K, 0.3..0.7),
+    ] {
+        let ((wide, _), with, without) = looped_frames(tag, channel, mode);
+        let changed: Vec<f64> = with
+            .chunks(4)
+            .zip(without.chunks(4))
+            .enumerate()
+            .filter(|(_, (one, other))| one != other)
+            .map(|(at, _)| f64::from(at as u32 % wide) / f64::from(wide))
+            .collect();
+        assert!(!changed.is_empty(), "{tag}: nothing is said of the loop");
+        assert!(changed.iter().all(|across| clear.contains(across)), "{tag}: the figures reach over the field");
+    }
 }
 
 /// The rows of a pack's settings that turn on what it draws for a press that was off, by the name of

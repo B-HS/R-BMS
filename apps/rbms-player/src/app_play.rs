@@ -7,6 +7,7 @@ use crate::assets::{BgaMovieFile, bga_jobs, bga_movies, spawn_bga_decode};
 use crate::chart_options::ChartOptions;
 use crate::ghost::{GhostJob, GhostLoad, GhostSources};
 use crate::notify::notify_text;
+use crate::practice::looping::{LoopRun, carried_sounds, written_out};
 use crate::skin_host::overview::ChartOverview;
 use crate::stage::loading::{BgaLoad, ChartAssets};
 use crate::stage::{KeysoundLoad, LoadingState, PlayState, Stage, StageId, Transition};
@@ -947,7 +948,8 @@ impl AppShared {
             false => default_total_for_mode(&chart.mode, rbms_chart::count_playable_notes(&chart.model)),
         };
         let saved = self.practice_book.get(&chart.model.md5);
-        let panel = crate::practice::PracticePanel::new(chart.model.md5.clone(), chart.mode, last_ms, saved, total);
+        let bars = crate::practice::looping::bar_lines(&chart.model);
+        let panel = crate::practice::PracticePanel::new(chart.model.md5.clone(), chart.mode, last_ms, saved, total).with_bars(bars);
         let title = chart.title.clone();
         Some(Stage::Practice(Box::new(crate::stage::PracticeState::new(panel, title))))
     }
@@ -958,8 +960,12 @@ impl AppShared {
     /// seeking is a replay-only path there, and merely moving the clock would have the first update
     /// sweep every note before the start time into MISS. The cost is that the gauge's TOTAL is
     /// spread over the slice's notes rather than the chart's, which is recorded as a divergence.
+    ///
+    /// A loop is the same slice written out as many times as it is played
+    /// ([`crate::practice::looping`]), once its lanes are laid out, so every time through has the same
+    /// arrangement.
     pub(crate) fn start_practice_slice(&mut self, panel: &mut crate::practice::PracticePanel) -> Option<PlayState> {
-        let practice = panel.start();
+        let mut practice = panel.start();
         let chart = self.practice_chart.as_mut()?;
         let mode = chart.mode;
         let seed = chart.seed;
@@ -968,7 +974,8 @@ impl AppShared {
         let images = std::mem::take(&mut chart.images);
         let movies = chart.movies.clone();
         let mut judge_setup = chart.judge_setup;
-        let mut model = slice_practice_model(&chart.model, practice.start_us, practice.end_us);
+        let once_through_us = practice.looped.map_or(practice.end_us, |looped| looped.start_us + looped.length_us - 1);
+        let mut model = slice_practice_model(&chart.model, practice.start_us, once_through_us);
         rbms_chart::shuffle::apply(&mut model, practice.option, seed);
         match practice.total {
             Some(total) => model.meta.total = total,
@@ -977,6 +984,14 @@ impl AppShared {
                     model.meta.total = default_total_for_mode(&mode, rbms_chart::count_playable_notes(&model));
                 }
             }
+        }
+        let loop_run = practice.looped.map(|looped| {
+            let looped = looped.held_to_rows(model.timelines.len());
+            LoopRun::new(looped, carried_sounds(&chart.model, looped.start_us))
+        });
+        if let Some(run) = &loop_run {
+            model = written_out(model, &chart.model, &run.looped);
+            (practice.looped, practice.end_us) = (Some(run.looped), run.looped.end_us());
         }
         self.mode = mode;
         self.run_options = ChartOptions::default();
@@ -1000,6 +1015,7 @@ impl AppShared {
         session.set_judge_setup(judge_setup);
         let mut play = PlayState::new(session, images, lntype, ln_mode_key);
         play.set_practice(practice);
+        play.loop_run = loop_run;
         play.set_movies(movies);
         self.start_play();
         Some(play)
@@ -1773,6 +1789,30 @@ mod tests {
 
         second.on_exit(&mut crate::stage::FrameCtx { shared: &mut app.shared, now: std::time::Instant::now(), dt: 0.0 });
         assert_eq!(app.shared.practice_chart.as_ref().expect("practice chart").images.len(), 2);
+    }
+
+    #[test]
+    fn a_looped_slice_is_written_out_to_the_end_of_the_loop() {
+        let settings = std::env::temp_dir().join(format!("rbms-practice-loop-{}.ron", std::process::id()));
+        let mut app = App::new(String::new(), Config::default(), LaunchOptions::default(), settings);
+        let chart = practice_chart();
+        let bars = crate::practice::looping::bar_lines(&chart.model);
+        let once = rbms_chart::count_playable_notes(&chart.model);
+        app.shared.practice_chart = Some(Box::new(chart));
+        let mut panel = crate::practice::PracticePanel::new("practice".to_string(), rbms_model::Mode::BEAT_7K, 60_000, None, 300.0).with_bars(bars);
+        panel.property.looped = true;
+
+        let play = app.shared.start_practice_slice(&mut panel).expect("a looped slice");
+
+        let run = play.loop_run.as_ref().expect("the slice is a loop");
+        let practice = play.practice.as_ref().expect("the slice is a practice");
+        assert_eq!((practice.start_us, practice.end_us), (run.looped.start_us, run.looped.end_us()));
+        assert!(run.looped.passes > 1);
+        assert_eq!(rbms_chart::count_playable_notes(play.session.model()), once * usize::try_from(run.looped.passes).expect("a handful of times"));
+        assert!(
+            app.shared.practice_chart.as_ref().is_some_and(|chart| rbms_chart::count_playable_notes(&chart.model) == once),
+            "the chart itself is left as it is"
+        );
     }
 
     #[test]
