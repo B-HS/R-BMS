@@ -5,15 +5,15 @@
 use crate::API_VERSION;
 use crate::dto::*;
 
-pub(super) fn chart() -> ChartId {
+pub(crate) fn chart() -> ChartId {
     ChartId { md5: "9f8e7d6c5b4a39281706f5e4d3c2b1a0".into(), sha256: "0a1b2c3d".repeat(8) }
 }
 
-pub(super) fn player() -> PlayerId {
+pub(crate) fn player() -> PlayerId {
     PlayerId { id: "gkn".into() }
 }
 
-pub(super) fn submission() -> ScoreSubmission {
+pub(crate) fn submission() -> ScoreSubmission {
     ScoreSubmission {
         api_version: API_VERSION,
         chart: chart().into(),
@@ -62,7 +62,7 @@ pub(super) fn submission() -> ScoreSubmission {
     }
 }
 
-pub(super) fn course_submission() -> CourseSubmission {
+pub(crate) fn course_submission() -> CourseSubmission {
     CourseSubmission {
         rule: String::new(),
         api_version: API_VERSION,
@@ -90,12 +90,12 @@ pub(super) fn course_submission() -> CourseSubmission {
 
 /// [`course_submission`] as a course with a stage played on SCRATCH AUTO and none judged wider
 /// sends it: lamp demoted to LIGHT ASSIST, and only the scratch assist reported.
-pub(super) fn scratch_auto_course_submission() -> CourseSubmission {
+pub(crate) fn scratch_auto_course_submission() -> CourseSubmission {
     CourseSubmission { clear: ClearLamp::LightAssistEasy, scratch_auto: true, assist: vec!["AUTO_SCRATCH".into()], ..course_submission() }
 }
 
 /// [`course_submission`] as a course with a stage played on SCRATCH AUTO and one judged wider sends
 /// it: lamp demoted, and the course-wide assist fields set.
-pub(super) fn assisted_course_submission() -> CourseSubmission {
+pub(crate) fn assisted_course_submission() -> CourseSubmission {
     CourseSubmission { clear: ClearLamp::AssistEasy, scratch_auto: true, assist: vec!["AUTO_SCRATCH".into(), "CUSTOM_JUDGE".into()], ..course_submission() }
 }

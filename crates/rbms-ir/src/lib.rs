@@ -7,6 +7,7 @@ pub mod http;
 pub mod mapping;
 pub mod null;
 pub mod sync;
+pub mod tachi;
 pub mod worker;
 
 #[cfg(test)]

@@ -304,6 +304,22 @@ rbms_model::translations! {
             "모든 플레이를 추가로 전송할 다른 스코어 서버입니다. ENTER로 목록을 열어 추가, 끄기, 삭제를 할 수 있습니다.",
             "すべてのプレーを追加で送信する別のスコアサーバーです。ENTERでリストを開き、追加・無効化・削除ができます。"
         ),
+        SendToBokutachi => (
+            "Sends your runs to Bokutachi (boku.tachi.ac), another BMS ranking, under the key below. It ranks 7KEYS and 14KEYS with JUDGE RULE and GAUGE SET at LR2, \
+             9KEYS with both as they come, and no charge notes or assists. Runs it does not rank are not sent there.",
+            "다른 BMS 랭킹인 Bokutachi(boku.tachi.ac)에도 플레이를 보냅니다. 아래 키가 필요합니다. 7키와 14키는 JUDGE RULE과 GAUGE SET이 모두 LR2일 때, \
+             9키는 둘 다 기본값일 때만 순위에 들어가고, 차지 노트와 어시스트는 들어가지 않습니다. 순위에 들어가지 않는 플레이는 보내지 않습니다.",
+            "別のBMSランキング、Bokutachi(boku.tachi.ac)にもプレーを送信します。下のキーが必要です。7鍵と14鍵はJUDGE RULEとGAUGE SETが両方LR2のとき、\
+             9鍵は両方とも初期値のときだけ対象で、チャージノートとアシストは対象外です。対象外のプレーは送信しません。"
+        ),
+        BokutachiKey => (
+            "The key that lets this program send scores for you. Make it on Bokutachi: your profile, Integrations, API Keys, with the permission submit_score. \
+             It is kept on this computer only and never shown. Enter nothing to forget it.",
+            "이 프로그램이 대신 스코어를 보낼 수 있게 하는 키입니다. Bokutachi의 내 프로필, Integrations, API Keys에서 submit_score 권한으로 만듭니다. \
+             이 컴퓨터에만 저장하고 화면에 보이지 않습니다. 빈칸으로 확정하면 지워집니다.",
+            "このプログラムが代わりにスコアを送るためのキーです。Bokutachiの自分のプロフィール、Integrations、API Keysで、submit_scoreの権限を付けて作ります。\
+             このコンピューターだけに保存し、画面には表示しません。空欄で確定すると消えます。"
+        ),
         DiscordStatus => (
             "Shows R-BMS as the game you are playing on your Discord profile, with the song, its mode and difficulty, the course and how long you have played. \
              Anyone who can see your profile sees it. Needs the Discord desktop app on this computer.",

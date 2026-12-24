@@ -506,6 +506,8 @@ mod tests {
         (SettingId::AutoUploadTrace, "AUTO UPLOAD TRACE", "ON"),
         (SettingId::Rivals, "RIVALS", "0"),
         (SettingId::IrProfiles, "IR PROFILES", "0"),
+        (SettingId::SendToBokutachi, "SEND TO BOKUTACHI", "OFF"),
+        (SettingId::BokutachiKey, "BOKUTACHI API KEY", "(not set)"),
         (SettingId::MasterVolume, "MASTER VOL", "100%"),
         (SettingId::KeyVolume, "KEY VOL", "50%"),
         (SettingId::BgmVolume, "BGM VOL", "50%"),

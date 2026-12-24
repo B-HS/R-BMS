@@ -4,12 +4,11 @@
 //! The browser has to change with them, which is held wherever the tests run. The frames are saved for
 //! a person to look at with [`CAPTURE_DIR_ENV`] set.
 
-use rbms_config::SettingTab;
+use rbms_config::SettingId;
 use rbms_store::scoredb::{ImportSource, ImportedBest, UNSET_MINIMUM};
 
 use super::*;
 use crate::select_tree::SelectFolder;
-use crate::stage::{SettingsState, StageHandler};
 
 /// The bests LR2 would have kept of the charts written for the browser, which are the ones their
 /// records name.
@@ -64,16 +63,6 @@ fn scores_brought_over_show_in_the_browser_and_the_settings() {
     let after = browser(&mut app, &mut screen, size, "imported-after");
     assert_ne!(before, after, "the browser shows nothing of them");
 
-    let mut settings = SettingsState::on_tab(SettingTab::Select);
-    let mut pixels = HeadlessCanvas::new(UI_SIZE.0, UI_SIZE.1);
-    let mut ctx = FrameCtx { shared: &mut app.shared, now: Instant::now(), dt: FRAME_DT };
-    settings.on_enter(&mut ctx);
-    settings.draw(&mut ctx, &mut Canvas::Headless(&mut pixels));
-    let rows = rbms_config::tab_rows(SettingTab::Select, &ctx.shared.config);
-    for _ in rows.iter().take_while(|row| **row != rbms_config::SettingId::ImportScores) {
-        settings.handle_key(&mut ctx, key_down(KeyCode::ArrowDown));
-    }
-    settings.draw(&mut ctx, &mut Canvas::Headless(&mut pixels));
-    save("imported-settings", CAPTURE_EXTENSION, UI_SIZE, pixels.rgba());
-    assert_eq!(app.shared.setting_line(rbms_config::SettingId::ImportScores).1, charts.to_string());
+    capture_setting(&mut app, SettingId::ImportScores, "imported-settings");
+    assert_eq!(app.shared.setting_line(SettingId::ImportScores).1, charts.to_string());
 }

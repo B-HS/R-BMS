@@ -28,6 +28,7 @@ use super::*;
 use crate::app_play::OwnPlayOptions;
 use crate::ir_session::AccountSession;
 
+mod bokutachi;
 mod contract_requests;
 mod course_gauge;
 mod left_behind;

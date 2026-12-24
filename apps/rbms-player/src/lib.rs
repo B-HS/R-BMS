@@ -58,6 +58,7 @@ mod app_play;
 mod app_ranking;
 mod app_result;
 mod assets;
+mod bokutachi;
 mod borrowed_layout;
 mod captured_layouts;
 mod chart_options;
@@ -1028,6 +1029,8 @@ struct AppShared {
     score_import: Option<score_import::ScoreImport>,
     /// Whether what was brought over has changed since the settings screen last wrote its rows.
     imported_changed: bool,
+    /// The runs on their way to Bokutachi ([`bokutachi`]).
+    bokutachi: bokutachi::Bokutachi,
     /// Where saved replays live, and what the retention policy prunes.
     replay_dir: PathBuf,
     /// The per-chart practice ranges the panel remembers between visits.
@@ -1310,6 +1313,7 @@ impl App {
                 scoredb,
                 score_import: None,
                 imported_changed: false,
+                bokutachi: bokutachi::Bokutachi::default(),
                 replay_dir,
                 practice_book,
                 practice_requested: false,

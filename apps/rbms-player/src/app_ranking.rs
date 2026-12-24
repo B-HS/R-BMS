@@ -270,6 +270,7 @@ impl AppShared {
         self.poll_record_sync();
         self.poll_trace_backfill(stage);
         self.poll_score_import();
+        self.poll_bokutachi();
         self.poll_saves();
     }
 

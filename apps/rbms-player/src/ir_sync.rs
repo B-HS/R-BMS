@@ -64,6 +64,8 @@ fn keep_local(local: &Config, mut incoming: Config) -> Config {
     incoming.network.player_id = local.network.player_id.clone();
     incoming.network.server_url = local.network.server_url.clone();
     incoming.network.ir_profiles = local.network.ir_profiles.clone();
+    incoming.network.bokutachi_send = local.network.bokutachi_send;
+    incoming.network.bokutachi_token = local.network.bokutachi_token.clone();
     incoming.library.songs_folder = local.library.songs_folder.clone();
     incoming.library.folders = local.library.folders.clone();
     incoming.library.download_folder = local.library.download_folder.clone();
@@ -405,10 +407,10 @@ mod tests {
     }
 
     /// Words that name a credential in a field of the configuration, and the fields that carry one
-    /// today: the main server's token and the token of each extra profile. A field this build gains
+    /// today: the main server's token, the token of each extra profile and the Bokutachi key. A field this build gains
     /// that names a credential fails the test below until `keep_local` keeps it off the wire.
     const CREDENTIAL_WORDS: [&str; 3] = ["token", "secret", "password"];
-    const CREDENTIAL_FIELDS_KEPT_LOCAL: [&str; 2] = ["ir_token", "token"];
+    const CREDENTIAL_FIELDS_KEPT_LOCAL: [&str; 3] = ["bokutachi_token", "ir_token", "token"];
 
     #[test]
     fn a_field_of_the_configuration_that_names_a_credential_is_one_the_upload_blanks() {
