@@ -1,6 +1,6 @@
 # R-BMS — PROCESS (작업 체크리스트와 상태)
 
-최종 갱신 2026-12-02 · 대응 커밋 `6caa752`(release: v1.0.0)와 문서 커밋 (2026-12-02 프레임 끊김 진단·수직동기 제거·내장 글자 최적화, v1.0.0 draft. 이전: 최종 갱신 2026-11-19 · 대응 커밋 `c29c407` 과 문서 커밋, 2026-11-19 기능 고도화 12건과 램프 반 쪼개기 완료. 이전: 최종 갱신 2026-11-02 · 대응 커밋 `28085a7`·`8af1a39`·`f737c4d`)
+최종 갱신 2026-12-24 · PR 단위로 올린다(아래 "상태 (2026-12-24)"). 이전: 최종 갱신 2026-12-02 · 대응 커밋 `6caa752`(release: v1.0.0)와 문서 커밋 (2026-12-02 프레임 끊김 진단·수직동기 제거·내장 글자 최적화, v1.0.0 draft. 이전: 최종 갱신 2026-11-19 · 대응 커밋 `c29c407` 과 문서 커밋, 2026-11-19 기능 고도화 12건과 램프 반 쪼개기 완료. 이전: 최종 갱신 2026-11-02 · 대응 커밋 `28085a7`·`8af1a39`·`f737c4d`)
 
 이 문서는 체크리스트와 현재 상태만 둔다. 끝난 구간의 세부 결과, 웨이브 기록, 사용자 결정 원문은 `docs/history/` 로 옮긴다(ai-process 2.1). 옛 0~9절과 Phase 0~7 로드맵도 같은 곳에 있다(아래 "아카이브").
 
@@ -9,6 +9,16 @@
 > 위치: 저장소 루트 `/Users/hyunseokbyun/development/R-BMS`, 원격 `B-HS/R-BMS`, 작업 브랜치 `dev`. `prod` 브랜치는 만든 적이 없고(`release.yml` 은 `prod` 푸시도 받게 돼 있지만 쓴 적이 없다) 릴리스는 `dev` 에서 `release.yml` 을 수동 실행한다([ci-release.md](ci-release.md) 2절).
 > 명령: 빌드, 테스트, 게이트는 [development.md](development.md)의 "Build / run / test", 실행 정본은 루트 `README.md`. 툴체인은 `rust-toolchain.toml` 로 `1.95.0` 고정이고 CI 는 `cargo fmt --all --check` 와 `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` 를 통과해야 한다. 테스트 수는 시점 값이라 여기에 적지 않는다(마지막 게이트 기록은 2026-10-23 Discord 병합 뒤 Rust 6,644 통과·0 실패, 웹 1,808 통과·0 실패).
 > Git: Conventional Commits, 설명은 한국어([acknowledge/2026-09-17-commit-language.md](acknowledge/2026-09-17-commit-language.md)), author 사용자 단독, AI 트레일러 금지, 선별 스테이징, force push 금지. 게이트를 통과하면 논리 단위로 커밋·푸시하고 `gh run list --branch dev` 로 CI 를 확인한다. `Cargo.lock` 은 추적한다(2026-10-11 부터, 결정 D12). `target/` 과 곡 차트는 커밋하지 않는다.
+
+## 상태 (2026-12-24)
+
+- 2026-12-24 성능 개선, 빌드 시간, 설정 정리, 판정 인디케이터. 사용자 요청 원문: "R-BMS 의 성능 개선작업을 할거야 / 맥북 단독으로 맥북의 모니터 (16인치) + QHD 이상의 해상도 + 전체화면 + 게임모드 on 이 되었을떄는 성능 저하가 없었는데 창모드, borderless + 외부모니터(이건 확인이 덜되긴함) 시에는 프레임 드랍이 되는게 눈에 보이게끔 나와 (뚝뚞끊김) / 먼저 성능 점검 및 개선작업해놓고 / github action으로 CI/CD 할 때, rust build시간이 너무 길기도해서 용량이 조금 늘어나는걸 감수하더라도 thin-lto형식으로 빌드하는것을 방식을 바꿔서 빌드시간을 획기적으로 줄이도록해 저번에 다른곳에서 테스트해보니 14분짜리가 caching + thin-lto방식으로하니까 거의 4분까지 줄어들더라고 / 그리고 setting 페이지쪽 (tab으로 들어가는곳) 의 play setting, skin setting에서 skin에있을게 play에, play에 있어야할게 skin에 있는경우도 있떤데 그것도 잘 해결하고 또한 버전업 하면서 replay 재생이 불가능해지는 경우도있던데 이것도 호환 잘되는가도 확인하고 / 그리고 판정 인디케이터 기능도 만들거야 … / 그리고 현재 r-bms의 판정선도 정확한지도 또 한 번 검토하도록하고 / 추가 세팅기능으로 수직동기화, fps 표시하기, 더욱더 직관적인 keysetting( keysetting을 시각화하면 더 좋을듯함 )". 이어진 지시: "코드만보고 일단 수정만 해놓도록해 실기 확인은 내가 다 한다는걸로 기억하고", 시안에 대해 "시안 아주좋네 다만 인디케이터는 opacity를 조절할수있게 해줘야해".
+- 진행 방식: `dev` 로 가는 PR 셋을 차례로 올리고 병합은 사용자가 한다. 뒤의 PR 은 앞의 PR 위에 쌓여 있다. 버전은 `release.yml` 이 올리므로 PR 에서 바꾸지 않는다.
+  - [x] G1. 릴리스와 CI 의 빌드 시간(브랜치 `ci/release-build-time`). 원인과 수치는 [ci-release.md](ci-release.md) 2.4절
+  - [x] G2. 창 모드·테두리 없는 창의 끊김(브랜치 `perf/windowed-frame-pacing`). 원인은 프레임 수가 아니라 노트를 그리는 시각의 흔들림. 노트 필드를 주사 시각에 그리고 마이크로초로 센다. macOS 정밀 타이머 요청. 결정 [ADR](acknowledge/2026-12-24-adr-vsync-setting-and-display-clock.md), 근거 [reference/frame-pacing.md](reference/frame-pacing.md) 8절
+  - [x] G3. 수직동기화(VSYNC, 기본 OFF)와 FPS DISPLAY 설정. [play-options.md](play-options.md) 25절
+  - [x] G4. 판정선 점검: 판정·키 입력·소리는 같은 시계를 쓰고 어긋남이 없다. 그려지는 노트만 정수 ms 로 잘려 최대 1ms 늦었고 G2 에서 고쳤다. 노트의 아래 끝이 판정선의 위 끝에 닿는 순간이 정확한 시각인 것은 원본과 같다. 모니터 지연은 JUDGE OFFSET 이 맡는다
+  - [ ] G9. 사용자 실기(테스트 부채 3.191)
 
 ## 상태 (2026-12-02)
 

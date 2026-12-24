@@ -3094,6 +3094,7 @@ dependencies = [
  "gilrs",
  "image",
  "memory-stats",
+ "objc2-foundation 0.3.2",
  "pollster",
  "rbms-audio",
  "rbms-chart",

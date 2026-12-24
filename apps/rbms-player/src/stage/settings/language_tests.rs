@@ -257,7 +257,8 @@ fn the_panel_writes_what_the_row_is_and_holds_in_the_language() {
 }
 
 /// Every group is drawn in every language, with the same regions clickable and every row still on
-/// the list: a language changes the words and moves nothing.
+/// the list: a language changes the words and moves nothing. The list is back at its top when the
+/// regions are counted, a group longer than the screen having scrolled on the way through it.
 #[test]
 fn every_group_is_drawn_in_every_language_with_the_same_regions() {
     for tab in SettingTab::SHOWN {
@@ -272,6 +273,7 @@ fn every_group_is_drawn_in_every_language_with_the_same_regions() {
                     written.focus(id);
                 }
             }
+            written.state.focus(0);
             written.frame();
             assert_eq!(written.app.shared.hot.len(), regions, "{tab:?} in {language:?}");
             assert_eq!(written.state.rows, english.state.rows, "{tab:?} in {language:?}");

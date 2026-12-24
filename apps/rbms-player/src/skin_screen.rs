@@ -1041,6 +1041,23 @@ impl AppShared {
         self.scene_elapsed().as_micros() as i64
     }
 
+    /// What [`AppShared::skin_now_us`] reads at the instant the note field of the frame in progress
+    /// is drawn at ([`crate::display_clock`]), which is the refresh the frame belongs to where the
+    /// display is followed. Without a frame in progress it is now.
+    pub(crate) fn field_now_us(&self) -> i64 {
+        match self.field_at {
+            Some(at) if self.skin_screens.hold.is_none() => self.scene_clock.elapsed(at).as_micros() as i64,
+            _ => self.skin_now_us(),
+        }
+    }
+
+    /// How far the instant the note field of the frame in progress is drawn at lies past the one the
+    /// frame began at, in microseconds: under zero where it lies before it.
+    pub(crate) fn field_shift_us(&self) -> i64 {
+        self.field_at
+            .map_or(0, |at| at.saturating_duration_since(self.last_frame).as_micros() as i64 - self.last_frame.saturating_duration_since(at).as_micros() as i64)
+    }
+
     /// How long the running scene has run, not counting any time it was held still for its document.
     fn scene_elapsed(&self) -> Duration {
         self.skin_screens.hold.map_or_else(|| self.scene_run(), |hold| hold.at)

@@ -184,6 +184,43 @@ fn a_press_on_the_beat_is_on_time_and_sounds_at_once_at_every_offset() {
     }
 }
 
+/// The field is drawn at the microsecond. Cut to whole milliseconds, as it was until 2026-12-24,
+/// a note came to the line up to a millisecond late and went by 8, 8 and 9 ms by turns at the three
+/// refreshes of a 120 Hz display instead of 8.33 every time.
+#[test]
+fn the_field_moves_by_the_same_distance_every_refresh() {
+    const REFRESH_US: [i64; 4] = [0, 8_333, 16_666, 24_999];
+    let mut app = app_on("timing-fraction", offset_config(0));
+    let state = run_for(&app);
+    let note_us = note_times(&state)[0];
+    app.shared.stop_scene_clock();
+    let now_us = app.shared.skin_now_us();
+    let drawn = REFRESH_US.map(|refresh_us| {
+        app.shared.skin_timers.set_on(timer_id::PLAY, now_us - (note_us + refresh_us));
+        state.drawn_chart_us(&app.shared) - note_us
+    });
+    assert_eq!(drawn, REFRESH_US);
+}
+
+/// A frame that belongs to a refresh other than the instant it began at has both fields drawn at
+/// that refresh, and what is judged and sounded stays on the song clock.
+#[test]
+fn both_fields_are_drawn_at_the_refresh_a_frame_belongs_to() {
+    const LATE_US: u64 = 2_500;
+    let mut app = app_on("timing-refresh", offset_config(0));
+    let mut state = run_for(&app);
+    let note_us = note_times(&state)[0];
+    app.shared.stop_scene_clock();
+    let began = app.shared.scene_instant();
+    app.shared.last_frame = began;
+    app.shared.skin_timers.set_on(timer_id::PLAY, app.shared.skin_now_us() - note_us);
+    state.song_us = note_us;
+    app.shared.field_at = Some(began + Duration::from_micros(LATE_US));
+    assert_eq!(state.drawn_chart_us(&app.shared), note_us + LATE_US as i64);
+    assert_eq!(state.built_in_field_us(&app.shared), note_us + LATE_US as i64);
+    assert_eq!(state.song_us, note_us);
+}
+
 /// The field is drawn the offset ahead before the chart starts as well, as the reference draws it
 /// (`LaneRenderer.java:300-301` adds its timing whichever timer is on, and with neither on).
 #[test]

@@ -476,6 +476,8 @@ mod tests {
         (SettingId::Letterbox, "LETTERBOX", "ON"),
         (SettingId::WindowResolution, "RESOLUTION", "1280x720"),
         (SettingId::WindowMode, "WINDOW MODE", "WINDOWED"),
+        (SettingId::Vsync, "VSYNC", "OFF"),
+        (SettingId::FpsDisplay, "FPS DISPLAY", "OFF"),
         (SettingId::Language, "LANGUAGE", "AUTO"),
         (SettingId::Sort, "SORT", "DEFAULT"),
         (SettingId::FavoriteOnly, "FAVORITE ONLY", "OFF"),

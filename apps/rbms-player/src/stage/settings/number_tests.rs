@@ -104,7 +104,7 @@ impl Screen {
 
     /// Put the cursor on one row and draw it there, so the row is on show.
     pub(super) fn focus(&mut self, id: SettingId) {
-        self.state.sel = self.at(id);
+        self.state.focus(self.at(id));
         self.frame();
     }
 

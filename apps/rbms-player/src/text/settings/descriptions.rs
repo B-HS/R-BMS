@@ -102,6 +102,19 @@ rbms_model::translations! {
             "WINDOWED 모드에서 창의 크기이며, FULLSCREEN이 모니터에 요청하는 화면 모드입니다(없으면 가장 가까운 것). BORDERLESS 창은 대신 모니터 크기를 따릅니다.",
             "WINDOWEDモードでのウィンドウの大きさで、FULLSCREENがモニターに求める画面モードです（なければ最も近いもの）。BORDERLESSのウィンドウは代わりにモニターの大きさになります。"
         ),
+        Vsync => (
+            "Shows each frame for a whole refresh of the display, so nothing tears and every refresh has a new frame. Keys are judged at the same instant either way, \
+             but the screen answers them up to two refreshes later. OFF draws as fast as the display takes frames.",
+            "프레임을 모니터 주사에 맞춰 한 주기씩 보여 줍니다. 화면이 찢어지지 않는 대신 키를 누른 결과가 화면에 최대 두 주기 늦게 보입니다. \
+             판정 시각은 켜도 꺼도 같습니다. OFF이면 모니터가 받는 만큼 빠르게 그립니다.",
+            "フレームをモニターの更新に合わせて1周期ずつ表示します。画面が裂けない代わりに、キーを押した結果が画面に出るのが最大2周期遅れます。\
+             判定の時刻はONでもOFFでも同じです。OFFではモニターが受け取れるだけ速く描きます。"
+        ),
+        FpsDisplay => (
+            "Shows how many frames were drawn in the last half second, as a rate, in the corner chosen here, on every screen.",
+            "최근 0.5초 동안 그린 프레임 수를 초당 값으로, 고른 모서리에 모든 화면에서 표시합니다.",
+            "直近0.5秒間に描いたフレーム数を1秒あたりの値にして、選んだ隅にすべての画面で表示します。"
+        ),
         Letterbox => (
             "ON fits the screen inside the window at its own proportions. OFF stretches it to the window. A BORDERLESS or FULLSCREEN window is always fitted.",
             "ON이면 화면을 원래 비율로 창 안에 맞추고, OFF이면 창에 맞춰 늘립니다. BORDERLESS·FULLSCREEN 창은 항상 비율을 유지합니다.",

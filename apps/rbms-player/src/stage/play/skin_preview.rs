@@ -522,14 +522,13 @@ impl PlaySample {
         reached.checked_sub(1).map_or((self.session.model().init_bpm, UNSCALED_SCROLL), |last| (timelines[last].bpm, timelines[last].scroll))
     }
 
-    /// Where the chart stands for a frame drawn at `now_us`: what the play timer has run for, cut to
-    /// whole milliseconds the way the play screen cuts it, and the chart's beginning before the
-    /// timer is on; and `lead_us` ahead of either, which is the player's judge offset. The field of
+    /// Where the chart stands for a frame drawn at `now_us`: what the play timer has run for, as
+    /// the play screen has it, and the chart's beginning before the timer is on; and `lead_us` ahead of either, which is the player's judge offset. The field of
     /// a run is drawn that far ahead of the song and the hand that plays this one presses where it
     /// always does, so the JUDGE OFFSET row shows here as it does on a run: the notes reach the
     /// line that much before they are taken.
     fn drawn_chart_us(timers: &TimerState, now_us: i64, lead_us: i64) -> i64 {
-        let stands_at_us = if timers.is_on(timer_id::PLAY) { whole_ms(now_us - timers.value_us(timer_id::PLAY)) * MICROS_PER_MILLI } else { CHART_START_US };
+        let stands_at_us = if timers.is_on(timer_id::PLAY) { now_us - timers.value_us(timer_id::PLAY) } else { CHART_START_US };
         stands_at_us + lead_us
     }
 

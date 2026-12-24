@@ -11,6 +11,9 @@ pub const WINDOW_RESOLUTION_COUNT: usize = 5;
 /// How many window modes the WINDOW MODE row offers.
 pub const WINDOW_MODE_COUNT: usize = 3;
 
+/// How many places the FPS DISPLAY row offers, OFF among them.
+pub const FPS_DISPLAY_COUNT: usize = 5;
+
 /// The inner size the window opens at, in logical pixels. Every entry is 16:9, the proportion the
 /// built-in screens are laid out in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -102,11 +105,58 @@ impl WindowMode {
     }
 }
 
+/// Which corner of the screen the frame rate is shown in, if it is shown at all.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum FpsDisplay {
+    #[default]
+    Off,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+impl FpsDisplay {
+    /// Every place, in the order the row steps through them.
+    pub const ALL: [FpsDisplay; FPS_DISPLAY_COUNT] =
+        [FpsDisplay::Off, FpsDisplay::TopLeft, FpsDisplay::TopRight, FpsDisplay::BottomLeft, FpsDisplay::BottomRight];
+
+    /// Name the row shows.
+    pub fn label(self) -> &'static str {
+        match self {
+            FpsDisplay::Off => "OFF",
+            FpsDisplay::TopLeft => "TOP LEFT",
+            FpsDisplay::TopRight => "TOP RIGHT",
+            FpsDisplay::BottomLeft => "BOTTOM LEFT",
+            FpsDisplay::BottomRight => "BOTTOM RIGHT",
+        }
+    }
+
+    /// Token the choice is stored under.
+    pub fn token(self) -> &'static str {
+        match self {
+            FpsDisplay::Off => "off",
+            FpsDisplay::TopLeft => "top_left",
+            FpsDisplay::TopRight => "top_right",
+            FpsDisplay::BottomLeft => "bottom_left",
+            FpsDisplay::BottomRight => "bottom_right",
+        }
+    }
+
+    /// The place a stored token names, falling back to showing nothing.
+    pub fn from_token(token: &str) -> FpsDisplay {
+        FpsDisplay::ALL.into_iter().find(|entry| entry.token().eq_ignore_ascii_case(token.trim())).unwrap_or_default()
+    }
+}
+
 /// Labels the RESOLUTION row shows, one per entry of [`WindowResolution::ALL`].
 pub const WINDOW_RESOLUTION_LABELS: &[&str] = &["1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"];
 
 /// Labels the WINDOW MODE row shows, one per entry of [`WindowMode::ALL`].
 pub const WINDOW_MODE_LABELS: &[&str] = &["WINDOWED", "BORDERLESS", "FULLSCREEN"];
+
+/// Labels the FPS DISPLAY row shows, one per entry of [`FpsDisplay::ALL`].
+pub const FPS_DISPLAY_LABELS: &[&str] = &["OFF", "TOP LEFT", "TOP RIGHT", "BOTTOM LEFT", "BOTTOM RIGHT"];
 
 /// Stores [`WindowResolution`] as its token.
 pub mod window_resolution_token {
@@ -140,6 +190,22 @@ pub mod window_mode_token {
     }
 }
 
+/// Stores [`FpsDisplay`] as its token.
+pub mod fps_display_token {
+    use super::{Deserialize, Deserializer, FpsDisplay, Serializer};
+
+    /// Writes the token.
+    pub fn serialize<S: Serializer>(value: &FpsDisplay, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(value.token())
+    }
+
+    /// Reads the token back.
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<FpsDisplay, D::Error> {
+        let token = String::deserialize(deserializer)?;
+        Ok(FpsDisplay::from_token(&token))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,6 +214,16 @@ mod tests {
     fn the_row_labels_follow_the_choices_in_order() {
         assert_eq!(WindowResolution::ALL.map(WindowResolution::label).to_vec(), WINDOW_RESOLUTION_LABELS);
         assert_eq!(WindowMode::ALL.map(WindowMode::label).to_vec(), WINDOW_MODE_LABELS);
+        assert_eq!(FpsDisplay::ALL.map(FpsDisplay::label).to_vec(), FPS_DISPLAY_LABELS);
+    }
+
+    #[test]
+    fn the_frame_rate_is_off_until_a_corner_is_chosen_and_the_corner_reads_back() {
+        assert_eq!(FpsDisplay::default(), FpsDisplay::Off);
+        assert_eq!(FpsDisplay::from_token("nonsense"), FpsDisplay::Off);
+        for entry in FpsDisplay::ALL {
+            assert_eq!(FpsDisplay::from_token(entry.token()), entry);
+        }
     }
 
     #[test]

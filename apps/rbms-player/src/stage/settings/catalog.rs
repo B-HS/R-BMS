@@ -57,7 +57,10 @@ const JUDGE_SECTIONS: &[Section] = &[
 
 const DISPLAY_SECTIONS: &[Section] = &[
     Section { heading: "LANGUAGE", rows: &[SettingId::Language] },
-    Section { heading: "WINDOW", rows: &[SettingId::WindowMode, SettingId::WindowResolution, SettingId::Letterbox, SettingId::Font] },
+    Section {
+        heading: "WINDOW",
+        rows: &[SettingId::WindowMode, SettingId::WindowResolution, SettingId::Letterbox, SettingId::Vsync, SettingId::FpsDisplay, SettingId::Font],
+    },
     Section { heading: "SCREENS", rows: &[SettingId::Bga, SettingId::ScoreGraph, SettingId::ResultGraphs, SettingId::ReplayAnalysis, SettingId::Preview] },
     Section { heading: "BUILT-IN PLAY FIELD", rows: &[SettingId::Skin, SettingId::FiveKeyLayout, SettingId::WhiteNumber, SettingId::JudgeTextY] },
     Section { heading: "DIAGNOSTICS", rows: &[SettingId::DebugMode] },
@@ -165,6 +168,8 @@ pub(crate) fn description(id: SettingId) -> String {
         SettingId::Total => RowDescriptionText::Total,
         SettingId::Language => RowDescriptionText::Language,
         SettingId::WindowMode => RowDescriptionText::WindowMode,
+        SettingId::Vsync => RowDescriptionText::Vsync,
+        SettingId::FpsDisplay => RowDescriptionText::FpsDisplay,
         SettingId::WindowResolution => RowDescriptionText::WindowResolution,
         SettingId::Letterbox => RowDescriptionText::Letterbox,
         SettingId::Font => RowDescriptionText::Font,

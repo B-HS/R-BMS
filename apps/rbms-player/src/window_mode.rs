@@ -167,6 +167,11 @@ impl AppWindow {
         AppWindow { window, applied: opening_rows(display), ime_allowed: false }
     }
 
+    /// How often the monitor the window is on refreshes, in millihertz, where the system says so.
+    pub(crate) fn refresh_rate_millihertz(&self) -> Option<u32> {
+        self.window.current_monitor().and_then(|monitor| monitor.refresh_rate_millihertz())
+    }
+
     /// Let the window take text through an input method while something is being typed into, and
     /// not otherwise: with it on, a Korean or Japanese input method composes in the window, and with
     /// it off every key reaches the game as a key, which is what a chart being played wants. Told

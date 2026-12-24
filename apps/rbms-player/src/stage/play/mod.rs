@@ -660,9 +660,12 @@ impl PlayState {
     }
 
     /// Where the chart stands for the built-in field, which is drawn off the song clock: the song
-    /// position of this frame and the judge offset ahead of it.
+    /// position of this frame, moved to the refresh the frame belongs to
+    /// ([`AppShared::field_shift_us`]), and the judge offset ahead of it.
     fn built_in_field_us(&self, shared: &AppShared) -> i64 {
-        self.song_us + self.field_lead_us(shared)
+        let clock = self.practice_clock();
+        let shift = clock.chart_time_us(shared.field_shift_us()) - clock.chart_time_us(0);
+        self.song_us + shift + self.field_lead_us(shared)
     }
 
     /// Whether the run is over and the result is due: the song ended, or the gauge emptied under a
@@ -1043,19 +1046,19 @@ impl PlayState {
     }
 
     /// How far the chart has played by the frame being drawn, in microseconds: what the play timer
-    /// has run for, or the chart preview's timer while only that is on, in whole milliseconds.
-    /// Before either is on the chart stands at its beginning, which for a practice slice is where
-    /// the slice begins.
+    /// has run for, or the chart preview's timer while only that is on, at the instant the frame's
+    /// note field is drawn at ([`AppShared::field_now_us`]). Before either is on the chart stands at
+    /// its beginning, which for a practice slice is where the slice begins.
     ///
-    /// The reference cuts the clock and the timer to milliseconds apart and takes one from the
-    /// other, which is one steady step for it because its play timer stands still. The play timer
-    /// here is set from the song clock every frame, so the two would be cut at places that drift
-    /// against each other and the field would shake by up to a millisecond either way. What the
-    /// timer has run for is cut once instead, which is the same step without the shake.
+    /// The reference cuts this to whole milliseconds, its clock being one of milliseconds. Here it
+    /// was cut the same way until 2026-12-24, and a refresh of 120 Hz, which is 8.33 ms, moved the
+    /// notes by 8, 8 and 9 ms by turns: up to an eighth more in one refresh than in the last. The
+    /// field is drawn at the microsecond instead, and what is counted in milliseconds is cut where
+    /// it is counted.
     fn played_chart_us(&self, shared: &AppShared) -> i64 {
         let timers = &shared.skin_timers;
-        let now_us = shared.skin_now_us();
-        let since = |timer| whole_ms(now_us - timers.value_us(timer)) * MICROS_PER_MILLI;
+        let now_us = shared.field_now_us();
+        let since = |timer| now_us - timers.value_us(timer);
         if timers.is_on(timer_id::PLAY) {
             since(timer_id::PLAY)
         } else if timers.is_on(CHART_PREVIEW) {
