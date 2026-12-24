@@ -107,6 +107,15 @@ pub const RBMS_OPTION_RANKING_MODE_ON: i32 = 21_105;
 /// setting says.
 pub const RBMS_OPTION_PLAYBACK_RATE_CHANGED: i32 = 21_106;
 
+/// On while the player has the second page of a result screen's graphs up: the pace graph and the
+/// timing dots (`pacegraph` and `timingdots`). A skin that has no second page never asks. Always off
+/// for a course, which has none.
+pub const RBMS_OPTION_SECOND_RESULT_GRAPHS: i32 = 21_107;
+
+/// On while the target of the pace graph is a final score earned evenly over the chart rather than a
+/// run known note by note: a DJ level, a score of the ranking, or a run whose replay is not kept here.
+pub const RBMS_OPTION_PACED_EVENLY: i32 = 21_108;
+
 /// How many grades an assist grade option of each run below names: none, then ASSIST EASY to ASSIST
 /// EXHARD ([`AssistGrade::id`]).
 pub const ASSIST_GRADE_OPTIONS: i32 = AssistGrade::COUNT as i32;
@@ -274,6 +283,12 @@ pub const RBMS_NUMBER_KEY_SLOW: i32 = 21_104;
 pub const RBMS_NUMBER_SCRATCH_FAST: i32 = 21_105;
 pub const RBMS_NUMBER_SCRATCH_SLOW: i32 = 21_106;
 
+/// On the result screen, the mean timing error of the hits on the keys and of those on the turntables,
+/// in hundredths of a millisecond: positive when early, and absent where nothing was hit. The
+/// reference's average (`NUMBER_AVERAGE_TIMING`) is of both together.
+pub const RBMS_NUMBER_KEY_LEAN: i32 = 21_107;
+pub const RBMS_NUMBER_SCRATCH_LEAN: i32 = 21_108;
+
 /// The timer that switches on with every judgement but a perfect great given for an early input, for
 /// each of the judgement regions a play screen can have, and the same for a late one. A perfect great
 /// switches one on too when it is as far off as FAST-SLOW KEYS FROM or FAST-SLOW SCR FROM asks for. Unlike the
@@ -370,7 +385,7 @@ mod tests {
     ];
 
     /// Every option this player keeps for itself, as runs of ids.
-    const OPTION_RUNS: [(i32, i32); 14] = [
+    const OPTION_RUNS: [(i32, i32); 15] = [
         (RBMS_OPTION_SCRATCH_AUTO_ON, RBMS_OPTION_SCRATCH_AUTO_ON),
         (RBMS_OPTION_KEEP_GREEN_NUMBER_ON, RBMS_OPTION_KEEP_GREEN_NUMBER_ON),
         (RBMS_OPTION_LANE_COVER_ON, RBMS_OPTION_LANE_COVER_ON),
@@ -378,6 +393,7 @@ mod tests {
         (RBMS_OPTION_HIDDEN_ON, RBMS_OPTION_HIDDEN_ON),
         (RBMS_OPTION_RANKING_MODE_ON, RBMS_OPTION_RANKING_MODE_ON),
         (RBMS_OPTION_PLAYBACK_RATE_CHANGED, RBMS_OPTION_PLAYBACK_RATE_CHANGED),
+        (RBMS_OPTION_SECOND_RESULT_GRAPHS, RBMS_OPTION_PACED_EVENLY),
         (RBMS_OPTION_SELECTED_BEST_ASSIST_GRADE_FIRST, assist_grade_options_last(RBMS_OPTION_SELECTED_BEST_ASSIST_GRADE_FIRST)),
         (RBMS_OPTION_SIBLING_CHART_FIRST, RBMS_OPTION_SIBLING_CHART_LAST),
         (RBMS_OPTION_RESULT_ASSIST_GRADE_FIRST, assist_grade_options_last(RBMS_OPTION_RESULT_ASSIST_GRADE_FIRST)),
@@ -399,7 +415,7 @@ mod tests {
         (RBMS_NUMBER_PLAY_NPS, RBMS_NUMBER_PLAY_NPS),
         (RBMS_NUMBER_MY_RECORD_ASSIST_GRADE_FIRST, RBMS_NUMBER_MY_RECORD_ASSIST_GRADE_LAST),
         (RBMS_NUMBER_RANKING_ASSIST_GRADE_FIRST, RBMS_NUMBER_RANKING_ASSIST_GRADE_LAST),
-        (RBMS_NUMBER_KEY_FAST, RBMS_NUMBER_SCRATCH_SLOW),
+        (RBMS_NUMBER_KEY_FAST, RBMS_NUMBER_SCRATCH_LEAN),
     ];
 
     /// Every float this player keeps for itself, as runs of ids.

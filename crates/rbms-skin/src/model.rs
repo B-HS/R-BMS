@@ -15,7 +15,7 @@
 mod graphs;
 mod objects;
 
-pub use graphs::{BpmGraph, GaugeGraph, HitErrorVisualizer, JudgeGraph, JudgeIndicator, TimingDistributionGraph, TimingVisualizer};
+pub use graphs::{BpmGraph, GaugeGraph, HitErrorVisualizer, JudgeGraph, JudgeIndicator, PaceGraph, TimingDistributionGraph, TimingDots, TimingVisualizer};
 pub use objects::{
     BgaDef, FloatValueDef, GaugeDef, GraphDef, HiddenCover, ImageDef, ImageSet, JudgeDef, LiftCover, NoteSet, PmChara, Practice, SkinConfigurationProperty,
     SkinPreview, SliderDef, SongList, TextDef, ValueDef,
@@ -664,6 +664,10 @@ pub struct SkinDef {
     pub hiterrorvisualizer: Vec<HitErrorVisualizer>,
     /// The judgement indicators, an R-BMS extension ([`JudgeIndicator`]).
     pub judgeindicator: Vec<JudgeIndicator>,
+    /// The pace graphs, an R-BMS extension ([`PaceGraph`]).
+    pub pacegraph: Vec<PaceGraph>,
+    /// The timing dots, an R-BMS extension ([`TimingDots`]).
+    pub timingdots: Vec<TimingDots>,
     pub timingvisualizer: Vec<TimingVisualizer>,
     pub timingdistributiongraph: Vec<TimingDistributionGraph>,
     pub note: Option<NoteSet>,
@@ -723,6 +727,8 @@ impl Default for SkinDef {
             bpmgraph: Vec::new(),
             hiterrorvisualizer: Vec::new(),
             judgeindicator: Vec::new(),
+            pacegraph: Vec::new(),
+            timingdots: Vec::new(),
             timingvisualizer: Vec::new(),
             timingdistributiongraph: Vec::new(),
             note: None,

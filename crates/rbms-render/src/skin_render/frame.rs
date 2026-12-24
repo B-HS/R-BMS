@@ -32,7 +32,7 @@ pub use super::bga::{
     DEFAULT_MISS_LAYER_DURATION_MS, MISS_LAYER_NONE, RESIDENT_BYTES, SMALL_PICTURE_EDGE, key_out_black, on_small_canvas, texture_bytes_of, uploaded_ahead,
 };
 pub use super::gauge::{GAUGE_TYPES, GaugeFrame, GaugeScale};
-use super::graphs::{BpmTimeline, GaugeHistory, IndicatorScale, NoteDistribution, RecentHits, TimingHistogram};
+use super::graphs::{BpmTimeline, GaugeHistory, IndicatorScale, NoteDistribution, PaceSeries, RecentHits, TimingDots, TimingHistogram};
 pub use super::notes::{
     AUTO_LANE_LONG_BODY, AUTO_LANE_NOTE, ConstantScroll, JUDGE_AREA_WINDOWS, JudgeArea, LaneLong, LaneNotes, LaneOffsets, NOTE_UNJUDGED, NoteDisplay,
     NoteStates, Unplayed, auto_long_body, current_duration_ms, first_lane_rect, fixed_hispeed, lane_offsets,
@@ -71,6 +71,10 @@ pub struct FrameSeries<'a> {
     pub recent_hits: Option<RecentHits<'a>>,
     /// The scale of the judgement indicator and the hits on it.
     pub judge_indicator: Option<IndicatorScale<'a>>,
+    /// How a finished run stood against its target, note by note, for the pace graph.
+    pub pace: Option<PaceSeries<'a>>,
+    /// Every note of a finished run and how far off it was hit, for the timing dots.
+    pub timing_dots: Option<TimingDots<'a>>,
 }
 
 /// How many judgement regions a play screen can have: one for each player the reference keeps a

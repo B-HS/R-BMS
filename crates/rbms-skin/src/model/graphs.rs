@@ -245,6 +245,82 @@ impl Default for JudgeIndicator {
     }
 }
 
+/// The pace graph: how far ahead of its target a finished run stood over the length of the chart,
+/// with the stretch that lost it the most marked.
+///
+/// This is an R-BMS extension; the reference ignores the `pacegraph` list. Only a result screen has
+/// anything for it to plot.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct PaceGraph {
+    pub id: String,
+    /// The colour of the run while it stands level with its target or ahead of it, and while it is
+    /// behind.
+    #[serde(rename = "aheadColor")]
+    pub ahead_color: String,
+    #[serde(rename = "behindColor")]
+    pub behind_color: String,
+    /// The colour of the line the two are level at.
+    #[serde(rename = "zeroColor")]
+    pub zero_color: String,
+    /// The colour of the stretch that lost the most and of what is written over it.
+    #[serde(rename = "lostColor")]
+    pub lost_color: String,
+    #[serde(rename = "lineWidth")]
+    pub line_width: i32,
+}
+
+impl Default for PaceGraph {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            ahead_color: "5AA8E0".to_owned(),
+            behind_color: "E06C5A".to_owned(),
+            zero_color: "A0A0A0".to_owned(),
+            lost_color: "FFD84A".to_owned(),
+            line_width: 2,
+        }
+    }
+}
+
+/// The timing dots: every note of a finished run where it was in the chart and how far off it was
+/// hit, early above the middle and late below it.
+///
+/// This is an R-BMS extension; the reference ignores the `timingdots` list. How far off the two ends
+/// are is the game's to say, by how far off the run was.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct TimingDots {
+    pub id: String,
+    #[serde(rename = "PGColor")]
+    pub pgreat_color: String,
+    #[serde(rename = "GRColor")]
+    pub great_color: String,
+    #[serde(rename = "GDColor")]
+    pub good_color: String,
+    #[serde(rename = "BDColor")]
+    pub bad_color: String,
+    #[serde(rename = "PRColor")]
+    pub poor_color: String,
+    /// The colour of the line in the middle and of the figures at the two ends.
+    #[serde(rename = "middleColor")]
+    pub middle_color: String,
+}
+
+impl Default for TimingDots {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            pgreat_color: "FFD84A".to_owned(),
+            great_color: "5FD08C".to_owned(),
+            good_color: "5AA8E0".to_owned(),
+            bad_color: "C080E0".to_owned(),
+            poor_color: "E06C5A".to_owned(),
+            middle_color: "A0A0A0".to_owned(),
+        }
+    }
+}
+
 /// The judge-window ruler drawn behind the hit-error strip.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]

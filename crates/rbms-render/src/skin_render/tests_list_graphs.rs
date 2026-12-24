@@ -285,8 +285,7 @@ fn measured<'a>(gauge: &'a [f32], hist: &'a [u32], notes: NoteDistribution<'a>, 
         timing: Some(TimingHistogram::new(hist)),
         bpm: Some(BpmTimeline::new(tempo)),
         notes: Some(notes),
-        recent_hits: None,
-        judge_indicator: None,
+        ..FrameSeries::default()
     };
     FrameData { series, gauge: Some(shown(HARD_GAUGE, gauge.last().copied().unwrap_or_default())), ..FrameData::default() }
 }

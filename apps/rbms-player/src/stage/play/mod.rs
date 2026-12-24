@@ -81,6 +81,7 @@ use crate::skin_host::play_timers::{CHART_PREVIEW, FieldOffsets, PlayingFrame, S
 use crate::skin_host::score::standing::PacedScores;
 use crate::skin_screen::PlayDraw;
 use crate::stage::loading::ChartLoads;
+use crate::stage::result::charts::PacedBy;
 use crate::stage::{Canvas, FrameCtx, KeyInput, StageHandler, Transition};
 use crate::target::ResolvedTarget;
 use crate::text::menus::analysis::AnalysisText;
@@ -220,7 +221,7 @@ struct RunSpeed {
 /// The EX a target would hold this far into a run: its final EX scaled by how much of the chart has
 /// been judged, so what the pacemaker compares is the run against the target's pace rather than
 /// against its finished total.
-fn pace_ex_at(target_ex: u32, judged: u32, total: u32) -> i64 {
+pub(crate) fn pace_ex_at(target_ex: u32, judged: u32, total: u32) -> i64 {
     if total == 0 {
         return 0;
     }
@@ -603,6 +604,16 @@ impl PlayState {
         match &self.target_ghost {
             Some(ghost) => i64::from(ghost.ex_after(judge.total_judged())),
             None => pace_ex_at(target.ex, judge.total_judged(), judge.total_notes()),
+        }
+    }
+
+    /// What the result screen paces the finished run against, on which `target` was scored: the run the
+    /// target is, when this run was paced against it note by note and it is the one the result names,
+    /// and the target's final EX earned evenly otherwise.
+    pub(crate) fn paced_by(&self, target: &ResolvedTarget) -> PacedBy<'_> {
+        match &self.target_ghost {
+            Some(ghost) if ghost.final_ex() == target.ex => PacedBy::Run(ghost),
+            _ => PacedBy::Evenly(target.ex),
         }
     }
 

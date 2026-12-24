@@ -193,12 +193,16 @@ fn a_run_paced_against_its_local_best_reads_the_best_runs_score_note_by_note() {
     assert_eq!(standing.paced_now, PacedScores { best: Some(best_by_now), rival: Some(best_by_now) });
     let run = RunScore::of_session(&state.session, standing.best_score, standing.target_score, standing.paced_now);
     assert_eq!((run.standing.now_best_score, run.standing.now_rival_score), (best_by_now as i32, best_by_now as i32));
+    assert!(matches!(state.paced_by(&paced), PacedBy::Run(run) if *run == ghost), "the result screen paces the run as this one did");
+    let moved = ResolvedTarget { ex: paced.ex + 1, ..paced.clone() };
+    assert!(matches!(state.paced_by(&moved), PacedBy::Evenly(ex) if ex == moved.ex), "another score than the one that was paced against");
 
     app.shared.config.judge.target = ScoreTarget::RateAaa;
     let (mut fixed, paced) = run_paced_by_its_record_runs(&app);
     assert_eq!(paced.used, ScoreTarget::RateAaa);
     let judged = let_part_of_it_go_by(&mut fixed);
     assert_eq!(fixed.target_ex_now(&paced), pace_ex_at(paced.ex, judged, total), "a fixed target is earned evenly");
+    assert!(matches!(fixed.paced_by(&paced), PacedBy::Evenly(ex) if ex == paced.ex));
     assert_eq!(fixed.standing(&app.shared).paced_now, PacedScores { best: Some(ghost.ex_after(judged)), rival: None });
 }
 

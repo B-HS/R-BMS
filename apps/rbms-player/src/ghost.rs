@@ -51,7 +51,7 @@ const MILLIS_PER_SECOND: i64 = 1_000;
 const GHOST_THREAD_NAME: &str = "rbms-ghost";
 
 /// The EX a judgment adds to a run.
-fn judgment_ex(judge: Judge) -> u32 {
+pub(crate) fn judgment_ex(judge: Judge) -> u32 {
     match judge {
         Judge::PerfectGreat => PGREAT_EX,
         Judge::Great => GREAT_EX,

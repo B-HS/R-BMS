@@ -112,11 +112,12 @@ fn timed_session(app: &mut App, chart: &Path) -> PlaySession {
     session
 }
 
-/// An app drawing with the default pack whose result scene is up for the hand's run, and the size the
-/// pack's result document was authored at.
+/// An app drawing with the default pack whose result scene is up for the hand's run, held against a
+/// target a little better than it, and the size the pack's result document was authored at.
 pub(super) fn timed_result_app(tag: &str) -> (App, (u32, u32)) {
     let mut app = pack_app(&default_pack(), tag);
     let size = authored_size(&app, SKIN_TYPE_RESULT).expect("the default pack has a result document");
+    app.shared.config.judge.target = rbms_config::ScoreTarget::RateAaaPlus;
     let chart = timed_chart(tag);
     let session = timed_session(&mut app, &chart);
     let mut played = PlayState::new(session, std::collections::HashMap::new(), 0, SCORE_LN_MODE_FROM_CHART.to_string());
@@ -132,5 +133,15 @@ pub(super) fn timed_result_app(tag: &str) -> (App, (u32, u32)) {
 fn the_default_pack_draws_the_result_of_a_run_that_was_off_on_the_keys_and_on_the_turntable() {
     let (mut app, size) = timed_result_app("timed-result");
     let saved = walk_result_scene(&mut app, SKIN_TYPE_RESULT, size, "timed-result").unwrap_or_else(|reason| panic!("not drawn: {reason}"));
+    assert!(!saved.is_empty() && app.shared.skin_warnings(SKIN_TYPE_RESULT).is_empty());
+}
+
+/// The second page of graphs draws the same run's score against its target and every one of its notes,
+/// and is on show only once the player turned to it.
+#[test]
+fn the_default_pack_draws_the_second_page_of_graphs_once_it_is_turned_to() {
+    let (mut app, size) = timed_result_app("timed-graphs");
+    app.shared.second_result_graphs = true;
+    let saved = walk_result_scene(&mut app, SKIN_TYPE_RESULT, size, "timed-graphs").unwrap_or_else(|reason| panic!("not drawn: {reason}"));
     assert!(!saved.is_empty() && app.shared.skin_warnings(SKIN_TYPE_RESULT).is_empty());
 }

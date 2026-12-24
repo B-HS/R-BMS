@@ -20,7 +20,16 @@ use crate::skin_host::{Cluster, IdSpace, ROUTES, ScreenHost};
 const OFFLINE: IrLink = IrLink { online: false, phase: IrPhase::Offline, rank: 0, previous_rank: 0 };
 
 /// A screen whose ranking holds 120 players and is scrolled to the thirtieth.
-const SCENE: ResultScene = ResultScene { gauge_type: 2, replay: [ReplaySlot::Missing; 4], ranking_offset: 30, ranking_total: 120 };
+const SCENE: ResultScene = ResultScene {
+    gauge_type: 2,
+    replay: [ReplaySlot::Missing; 4],
+    ranking_offset: 30,
+    ranking_total: 120,
+    second_graphs: false,
+    paced_evenly: false,
+    key_lean: None,
+    turntable_lean: None,
+};
 
 fn report(failed: bool) -> IrReport {
     IrReport { score: "IR: RANK #3".to_string(), new_best: false, replay: None, failed }
