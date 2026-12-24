@@ -5,18 +5,14 @@
 //! the menu's own and is stored nowhere. A row of the settings table (`rbms_config::SETTINGS`) is
 //! one of the groups [`SettingTab::PLAY_MENU`] names, read and stepped through the calls the
 //! settings screen has always used, so it lands in the same field of the same file. A row the
-//! play skin of the previewed mode declares is that document's, stored where the skin menu stores
-//! it: its options at the end of the lane rows with the offsets it declares to move a part of its
-//! own after them, and the rest of its offsets in a group of their own at the end of the list.
+//! play skin of the previewed mode declares for a group of this menu ([`PlayGroup`]) is listed at
+//! the end of that group, and is that document's: stored where every other choice made in the
+//! document is.
 //!
-//! A play skin has more offsets than the list has room to show with everything else, so the rest
-//! are kept in folds ([`Fold`]): the colours it lets the player set, one row each, the red, green,
-//! blue and alpha of each of those colours, the offsets that fade a part of the screen, and the
-//! ones the game adds to every play skin, which move or resize the whole of it, its notes and its
-//! judgement. A fold is one row that says how many rows it holds and is stepped to show or hide
-//! them. Which folds are open is the menu's own and is stored nowhere. An offset a skin declares to move one
-//! part -- where its judgement is written -- is what a player comes to this menu for, and is
-//! listed with the skin's options where it is seen without opening anything.
+//! Which rows of a play skin those are is the document's to say, and each is a row of one menu
+//! alone: what changes how the player plays -- the lanes, what is said of a judgement and where --
+//! is here, and what changes how the skin looks is in the skin menu, as is every row of a document
+//! that says nothing of it.
 //!
 //! Two rows of the table change places with KEEP GREEN NUMBER. While a green number is held the
 //! scroll speed is worked out from it, so HI-SPEED shows what it comes to and cannot be stepped;
@@ -26,7 +22,7 @@
 //!
 //! The colour the notes SCRATCH AUTO plays are drawn in is two more kinds of row, listed under the
 //! row that turns SCRATCH AUTO on: one row read as the colour, and a fold of its red, green, blue
-//! and alpha ([`Fold::AutoChannels`]). The colour is the player's alone, stored in the play
+//! and alpha ([`Row::AutoChannels`]). The colour is the player's alone, stored in the play
 //! options and drawn on every skin, so unlike a colour of a skin it is not that document's.
 
 use rbms_config::{
@@ -35,16 +31,16 @@ use rbms_config::{
 
 use rbms_model::translations::Catalog;
 use rbms_render::text::language;
+use rbms_skin::model::PlayGroup;
 
 use crate::AppShared;
 use crate::app_play::{SCRATCH_AUTO_SHIPPED_COLOR, scratch_auto_color};
 use crate::number_row::NumberValue;
 use crate::skin_preview::target::SpeedReadout;
-use crate::skin_select::{CHANNEL_STEPS, ColorChannel, SkinRow, SkinRowKind, color_channels_label};
+use crate::skin_select::{CHANNEL_STEPS, ColorChannel, SkinRow, SkinRowKind};
 use crate::stage::preview_menu::{ONE_STEP, RowLook, SHIFT_STEPS};
 use crate::stage::skin_menu::skin_row_help;
 use crate::text::menus::play_menu::PlayMenuText;
-use crate::text::menus::skin_menu::SkinMenuText;
 use crate::text::settings::descriptions::RowDescriptionText;
 use crate::text::settings::shown_value;
 
@@ -53,14 +49,15 @@ pub(super) fn group_preview() -> &'static str {
     PlayMenuText::GroupPreview.get(language())
 }
 
-/// The group the options of the previewed play skin are listed at the end of, with the offsets it
-/// declares to move a part of its own: what they change is where the lanes are, how wide, and
-/// where the judgement is written.
-const SKIN_OPTIONS_GROUP: SettingTab = SettingTab::PlayLane;
-
-/// The group the offsets of the previewed play skin are listed under, at the end of the list.
-pub(super) fn group_skin() -> &'static str {
-    PlayMenuText::GroupSkin.get(language())
+/// Which rows of a play skin are listed at the end of a group of the menu, or `None` for a group a
+/// skin has no rows in.
+fn skin_group(tab: SettingTab) -> Option<PlayGroup> {
+    match tab {
+        SettingTab::PlayLane => Some(PlayGroup::Lane),
+        SettingTab::PlayJudge => Some(PlayGroup::Judge),
+        SettingTab::PlayInfo => Some(PlayGroup::Info),
+        _ => None,
+    }
 }
 
 /// The group the rows of the SCRATCH AUTO colour are listed in, under the row of SCRATCH AUTO itself.
@@ -94,100 +91,6 @@ const WHITE_NUMBER_NAME: &str = "WHITE";
 const WHITE_NUMBER_PER_LANE: f32 = 1000.0;
 const FINE_STEP_WHITE_DECIMALS: usize = 1;
 
-/// One of the folds the colours and the offsets of the previewed play skin are kept in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Fold {
-    /// The colours the skin lets the player set, each one row read as its colour.
-    Color,
-    /// The channels of those colours, each one row read as a number from 0 to 255.
-    ColorChannels,
-    /// The offsets that only fade what names them, each one row read as an opacity.
-    Opacity,
-    /// The offsets the game adds to every play skin, which move or resize the whole screen, the
-    /// notes and the judgement.
-    Place,
-    /// The channels of the colour SCRATCH AUTO's notes are drawn in, each one row read as a number
-    /// from 0 to 255. It holds no row of a skin, and is listed under SCRATCH AUTO rather than in
-    /// the skin's group.
-    AutoChannels,
-}
-
-impl Fold {
-    /// Every fold of the play skin, in the order they are listed.
-    pub(super) const ALL: [Fold; 4] = [Fold::Color, Fold::ColorChannels, Fold::Opacity, Fold::Place];
-
-    /// What the fold's row is called.
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Fold::Color => PlayMenuText::FoldColor.get(language()),
-            Fold::ColorChannels => color_channels_label(),
-            Fold::Opacity => PlayMenuText::FoldOpacity.get(language()),
-            Fold::Place => PlayMenuText::FoldPlace.get(language()),
-            Fold::AutoChannels => PlayMenuText::FoldAutoChannels.get(language()),
-        }
-    }
-
-    /// Whether a row of a skin of `kind` is kept in this fold. `automatic` says the row is of an
-    /// offset the game adds rather than one the document declares.
-    fn holds(self, kind: SkinRowKind, automatic: bool) -> bool {
-        match (self, kind) {
-            (Fold::Color, SkinRowKind::Color) | (Fold::ColorChannels, SkinRowKind::ColorChannel(_)) | (Fold::Opacity, SkinRowKind::Opacity) => true,
-            (Fold::Place, SkinRowKind::Offset(_)) => automatic,
-            (
-                _,
-                SkinRowKind::Property | SkinRowKind::File | SkinRowKind::Offset(_) | SkinRowKind::Opacity | SkinRowKind::Color | SkinRowKind::ColorChannel(_),
-            ) => false,
-        }
-    }
-
-    /// What is said of the fold's row.
-    fn help(self) -> &'static str {
-        match self {
-            Fold::Color => PlayMenuText::ColorFoldHelp.get(language()),
-            Fold::ColorChannels => SkinMenuText::ChannelFoldHelp.get(language()),
-            Fold::Opacity => PlayMenuText::OpacityFoldHelp.get(language()),
-            Fold::Place => PlayMenuText::PlaceFoldHelp.get(language()),
-            Fold::AutoChannels => PlayMenuText::ScratchAutoChannelsHelp.get(language()),
-        }
-    }
-}
-
-/// Which folds have their rows on show. Every fold opens closed: the list is then as long as it is
-/// with no skin at all, and a fold says what opening it would show.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Folds {
-    color: bool,
-    channels: bool,
-    opacity: bool,
-    place: bool,
-    auto_channels: bool,
-}
-
-impl Folds {
-    /// Whether one fold's rows are on show.
-    pub(super) fn is_open(self, fold: Fold) -> bool {
-        match fold {
-            Fold::Color => self.color,
-            Fold::ColorChannels => self.channels,
-            Fold::Opacity => self.opacity,
-            Fold::Place => self.place,
-            Fold::AutoChannels => self.auto_channels,
-        }
-    }
-
-    /// Show one fold's rows if they are hidden, and hide them if they are on show.
-    pub(super) fn toggle(&mut self, fold: Fold) {
-        let open = match fold {
-            Fold::Color => &mut self.color,
-            Fold::ColorChannels => &mut self.channels,
-            Fold::Opacity => &mut self.opacity,
-            Fold::Place => &mut self.place,
-            Fold::AutoChannels => &mut self.auto_channels,
-        };
-        *open = !*open;
-    }
-}
-
 /// What one entry of the list is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Row {
@@ -197,12 +100,13 @@ pub(super) enum Row {
     PreviewBpm,
     /// A row of the settings table.
     Setting(SettingId),
-    /// A row the play skin of the previewed mode declares: an option, or one of its offsets.
+    /// A row the play skin of the previewed mode declares for this menu: an option, or one of its
+    /// offsets.
     Skin(SkinRow),
-    /// The row that shows or hides the offsets of one fold.
-    Fold(Fold),
     /// The colour the notes SCRATCH AUTO plays are drawn in, read as a colour.
     AutoColor,
+    /// The row that shows or hides the channels of that colour.
+    AutoChannels,
     /// One channel of that colour, read as a number from 0 to 255.
     AutoChannel(ColorChannel),
 }
@@ -223,63 +127,36 @@ pub(super) struct Line {
 }
 
 /// The list, top to bottom, for a preview of `screen`: the tempo of the sample chart, then every
-/// group of the play menu with the rows the settings table offers in it and, at the end of the
-/// group they belong with, the options the play skin of that screen declares and the offsets it
-/// declares to move a part of its own ([`declared`]); and last that skin's colours and the rest of
-/// its offsets, fold by fold, each fold's rows under it while `open` has it open.
+/// group of the play menu with the rows the settings table offers in it and, after them, the ones
+/// the play skin of that screen declares for it ([`declared`]). The channels of the SCRATCH AUTO
+/// colour are listed under their row while `channels_open` says so.
 ///
-/// A fold the skin has nothing for is not listed, and neither is the group when it has none. A
-/// document's file slots are not listed: they are the skin menu's.
-pub(super) fn listed(shared: &AppShared, screen: i32, open: Folds) -> Vec<Row> {
+/// A group with neither is not listed.
+pub(super) fn listed(shared: &AppShared, screen: i32, channels_open: bool) -> Vec<Row> {
     let mut rows = vec![Row::Group(group_preview()), Row::PreviewBpm];
     for tab in SettingTab::PLAY_MENU {
-        rows.push(Row::Group(tab.label()));
-        let mut settings: Vec<Row> = tab_rows(tab, &shared.config).into_iter().map(Row::Setting).collect();
+        let mut held: Vec<Row> = tab_rows(tab, &shared.config).into_iter().map(Row::Setting).collect();
         if tab == SCRATCH_AUTO_COLOR_GROUP {
-            let after_scratch_auto = settings.iter().position(|row| *row == Row::Setting(SettingId::ScratchAuto)).map_or(settings.len(), |at| at + 1);
-            let channels = open.is_open(Fold::AutoChannels).then(|| ColorChannel::ALL.map(Row::AutoChannel)).into_iter().flatten();
-            settings.splice(after_scratch_auto..after_scratch_auto, [Row::AutoColor, Row::Fold(Fold::AutoChannels)].into_iter().chain(channels));
+            let after_scratch_auto = held.iter().position(|row| *row == Row::Setting(SettingId::ScratchAuto)).map_or(held.len(), |at| at + 1);
+            let channels = channels_open.then(|| ColorChannel::ALL.map(Row::AutoChannel)).into_iter().flatten();
+            held.splice(after_scratch_auto..after_scratch_auto, [Row::AutoColor, Row::AutoChannels].into_iter().chain(channels));
         }
-        rows.extend(settings);
-        if tab == SKIN_OPTIONS_GROUP {
-            rows.extend(declared(shared, screen).into_iter().map(Row::Skin));
+        if let Some(group) = skin_group(tab) {
+            held.extend(declared(shared, screen, group).into_iter().map(Row::Skin));
         }
-    }
-    let folds: Vec<(Fold, Vec<SkinRow>)> =
-        Fold::ALL.into_iter().map(|fold| (fold, folded(shared, screen, fold))).filter(|(_, held)| !held.is_empty()).collect();
-    if !folds.is_empty() {
-        rows.push(Row::Group(group_skin()));
-    }
-    for (fold, held) in folds {
-        rows.push(Row::Fold(fold));
-        if open.is_open(fold) {
-            rows.extend(held.into_iter().map(Row::Skin));
+        if !held.is_empty() {
+            rows.push(Row::Group(tab.label()));
+            rows.extend(held);
         }
     }
     rows
 }
 
-/// The rows of the play skin of `screen` that are listed with the lane rows, in the order the skin
-/// menu lists them: its options, and each axis of the offsets it declares itself that move, resize
-/// or turn what names them.
-pub(super) fn declared(shared: &AppShared, screen: i32) -> Vec<SkinRow> {
+/// The rows the play skin of `screen` declares for one group of the menu, in the order the skin
+/// menu lists the rest of them: its options, then each axis of its offsets.
+pub(super) fn declared(shared: &AppShared, screen: i32, group: PlayGroup) -> Vec<SkinRow> {
     let skins = &shared.skins;
-    let listed_here = |row: &SkinRow| match skins.kind_for(&shared.config, screen, *row) {
-        Some(SkinRowKind::Property) => true,
-        Some(SkinRowKind::Offset(_)) => !skins.is_automatic_for(&shared.config, screen, *row),
-        Some(SkinRowKind::File | SkinRowKind::Opacity | SkinRowKind::Color | SkinRowKind::ColorChannel(_)) | None => false,
-    };
-    skins.rows_for(&shared.config, screen).into_iter().filter(listed_here).collect()
-}
-
-/// The rows of the play skin of `screen` one fold holds, in the order the skin menu lists them.
-pub(super) fn folded(shared: &AppShared, screen: i32, fold: Fold) -> Vec<SkinRow> {
-    let skins = &shared.skins;
-    let held = |row: &SkinRow| {
-        let automatic = skins.is_automatic_for(&shared.config, screen, *row);
-        skins.kind_for(&shared.config, screen, *row).is_some_and(|kind| fold.holds(kind, automatic))
-    };
-    skins.rows_for(&shared.config, screen).into_iter().filter(held).collect()
+    skins.rows_for(&shared.config, screen).into_iter().filter(|row| skins.play_group_for(&shared.config, screen, *row) == Some(group)).collect()
 }
 
 /// Whether a row shows a value worked out from the others, which stepping it does nothing to.
@@ -341,11 +218,13 @@ pub(super) fn help(play: &PlayOptions, row: Row, kind: Option<SkinRowKind>) -> &
         Row::Setting(SettingId::PlaybackRate) => RowDescriptionText::PlaybackRate.get(language()),
         Row::Setting(id) => descriptor(id).help,
         Row::Skin(_) => match kind {
-            Some(kind @ (SkinRowKind::Offset(_) | SkinRowKind::Opacity | SkinRowKind::Color | SkinRowKind::ColorChannel(_))) => skin_row_help(kind),
-            Some(SkinRowKind::Property | SkinRowKind::File) | None => PlayMenuText::SkinOptionHelp.get(language()),
+            Some(kind @ (SkinRowKind::Offset(_) | SkinRowKind::Opacity)) => skin_row_help(kind),
+            Some(SkinRowKind::Property | SkinRowKind::File | SkinRowKind::Color | SkinRowKind::ColorChannel(_)) | None => {
+                PlayMenuText::SkinOptionHelp.get(language())
+            }
         },
-        Row::Fold(fold) => fold.help(),
         Row::AutoColor => PlayMenuText::ScratchAutoColorHelp.get(language()),
+        Row::AutoChannels => PlayMenuText::ScratchAutoChannelsHelp.get(language()),
         Row::AutoChannel(_) => PlayMenuText::ScratchAutoChannelHelp.get(language()),
     }
 }
@@ -381,7 +260,7 @@ pub(super) fn number_of(shared: &AppShared, readout: &SpeedReadout, screen: i32,
             let held = scratch_auto_color(&shared.config.play);
             Some(NumberValue::of(CHANNEL_STEPS, i64::from(channel.get(held)), i64::from(channel.get(SCRATCH_AUTO_SHIPPED_COLOR))))
         }
-        Row::Group(_) | Row::PreviewBpm | Row::Fold(_) | Row::AutoColor => None,
+        Row::Group(_) | Row::PreviewBpm | Row::AutoColor | Row::AutoChannels => None,
     }
 }
 

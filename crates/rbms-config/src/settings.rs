@@ -406,7 +406,7 @@ impl SettingId {
 /// The groups the rows are listed in, and the screen that lists each.
 ///
 /// The settings screen shows the groups of [`SettingTab::SHOWN`] as the tabs of its strip. The play
-/// menu lists the four of [`SettingTab::PLAY_MENU`] one under another, beside a preview of what
+/// menu lists the groups of [`SettingTab::PLAY_MENU`] one under another, beside a preview of what
 /// they do: they are the rows a player changes from one sitting to the next. [`SettingTab::Skin`]
 /// is the group the skin menu lists.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -417,6 +417,9 @@ pub enum SettingTab {
     PlayLane,
     /// When a press counts, on the play menu.
     PlayJudge,
+    /// What else is written on the screen while a chart plays, on the play menu. The settings table
+    /// has no row of it: its rows are the ones a play skin declares for it.
+    PlayInfo,
     /// How a chart is dealt out and played, on the play menu.
     PlayChart,
     Judge,
@@ -430,10 +433,11 @@ pub enum SettingTab {
 
 impl SettingTab {
     /// Every group of rows, in the order the table lists them.
-    pub const ALL: [SettingTab; 11] = [
+    pub const ALL: [SettingTab; 12] = [
         SettingTab::PlaySpeed,
         SettingTab::PlayLane,
         SettingTab::PlayJudge,
+        SettingTab::PlayInfo,
         SettingTab::PlayChart,
         SettingTab::Judge,
         SettingTab::Display,
@@ -449,7 +453,13 @@ impl SettingTab {
     pub const SHOWN: [SettingTab; 6] = [SettingTab::Judge, SettingTab::Display, SettingTab::Input, SettingTab::Network, SettingTab::Audio, SettingTab::Select];
 
     /// The groups the play menu lists, top to bottom.
-    pub const PLAY_MENU: [SettingTab; 4] = [SettingTab::PlaySpeed, SettingTab::PlayLane, SettingTab::PlayJudge, SettingTab::PlayChart];
+    pub const PLAY_MENU: [SettingTab; 5] = [SettingTab::PlaySpeed, SettingTab::PlayLane, SettingTab::PlayJudge, SettingTab::PlayInfo, SettingTab::PlayChart];
+
+    /// Whether the settings table has rows of this group. The other one's are all declared by the
+    /// play skin.
+    pub fn has_settings(self) -> bool {
+        self != SettingTab::PlayInfo
+    }
 
     /// Name shown on the tab strip, or over the group on the play menu. A group of the play menu
     /// may share its name with a tab of the settings screen: the two are never listed together.
@@ -458,6 +468,7 @@ impl SettingTab {
             SettingTab::PlaySpeed => "SPEED",
             SettingTab::PlayLane => "LANE",
             SettingTab::PlayJudge | SettingTab::Judge => "JUDGE",
+            SettingTab::PlayInfo => "INFO",
             SettingTab::PlayChart => "CHART",
             SettingTab::Display => "DISPLAY",
             SettingTab::Skin => "SKIN",
@@ -1762,7 +1773,7 @@ mod tests {
         let mut seen: Vec<SettingId> = Vec::new();
         for tab in SettingTab::ALL {
             let rows = tab_rows(tab, &config);
-            assert!(!rows.is_empty(), "{tab:?} has no rows");
+            assert_eq!(!rows.is_empty(), tab.has_settings(), "{tab:?}");
             seen.extend(rows);
         }
         let hidden = SETTINGS.iter().filter(|row| !(row.visible)(&config)).count();
@@ -1863,7 +1874,7 @@ mod tests {
         }
         assert_eq!(
             SettingTab::ALL.map(SettingTab::label).to_vec(),
-            vec!["SPEED", "LANE", "JUDGE", "CHART", "JUDGE", "DISPLAY", "SKIN", "INPUT", "NETWORK", "AUDIO", "SELECT"]
+            vec!["SPEED", "LANE", "JUDGE", "INFO", "CHART", "JUDGE", "DISPLAY", "SKIN", "INPUT", "NETWORK", "AUDIO", "SELECT"]
         );
     }
 
@@ -1876,12 +1887,12 @@ mod tests {
         assert_eq!(SettingTab::SHOWN.map(SettingTab::label).to_vec(), vec!["JUDGE", "DISPLAY", "INPUT", "NETWORK", "AUDIO", "SELECT"]);
     }
 
-    /// The play menu lists four groups, which are the first four of the whole list, and every
+    /// The play menu lists five groups, which are the first five of the whole list, and every
     /// group is listed by exactly one screen.
     #[test]
     fn the_play_menus_groups_are_its_own_and_every_group_has_one_screen() {
         assert_eq!(SettingTab::PLAY_MENU.to_vec(), SettingTab::ALL[..SettingTab::PLAY_MENU.len()].to_vec());
-        assert_eq!(SettingTab::PLAY_MENU.map(SettingTab::label).to_vec(), vec!["SPEED", "LANE", "JUDGE", "CHART"]);
+        assert_eq!(SettingTab::PLAY_MENU.map(SettingTab::label).to_vec(), vec!["SPEED", "LANE", "JUDGE", "INFO", "CHART"]);
         for tab in SettingTab::ALL {
             let screens = [SettingTab::SHOWN.contains(&tab), SettingTab::PLAY_MENU.contains(&tab), tab == SettingTab::Skin];
             assert_eq!(screens.iter().filter(|listed| **listed).count(), 1, "{tab:?}");
@@ -2347,7 +2358,7 @@ mod tests {
                 runs.push(row.tab);
             }
         }
-        assert_eq!(runs, SettingTab::ALL.to_vec());
+        assert_eq!(runs, SettingTab::ALL.into_iter().filter(|tab| tab.has_settings()).collect::<Vec<_>>());
     }
 
     #[test]

@@ -145,7 +145,8 @@ impl AppShared {
     /// [`SettingTab::Skin`], what the skin menu lists.
     ///
     /// The skin group is the only one whose length is not fixed: the chosen document's own
-    /// customisation rows sit between the document row and the actions under it.
+    /// customisation rows sit between the document row and the actions under it, but for the ones the
+    /// play menu lists ([`crate::skin_select::SkinLibrary::play_group_for`]).
     pub(crate) fn settings_rows(&self, tab: SettingTab) -> Vec<SettingRow> {
         let fixed = tab_rows(tab, &self.config);
         if tab != SettingTab::Skin {
@@ -154,7 +155,8 @@ impl AppShared {
         let custom = self.skins.rows(&self.config);
         let at = fixed.iter().position(|id| *id == SKIN_CUSTOM_ANCHOR).unwrap_or(fixed.len());
         let mut rows: Vec<SettingRow> = fixed[..at].iter().copied().map(SettingRow::Fixed).collect();
-        rows.extend(custom.into_iter().map(SettingRow::Skin));
+        let is_the_skin_menus = |row: &SkinRow| self.skins.play_group_for(&self.config, self.config.skin.screen, *row).is_none();
+        rows.extend(custom.into_iter().filter(is_the_skin_menus).map(SettingRow::Skin));
         rows.extend(fixed[at..].iter().copied().map(SettingRow::Fixed));
         rows
     }

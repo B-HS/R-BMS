@@ -18,8 +18,9 @@ use rbms_config::{
 };
 use rbms_render::{Rect, fit_text, text_width};
 use rbms_skin::loader::SKIN_TYPE_MUSIC_SELECT;
+use rbms_skin::model::PlayGroup;
 
-use super::rows::{Fold, declared, group_preview, group_skin, holds_a_number};
+use super::rows::{declared, group_preview, holds_a_number};
 use super::*;
 use crate::keyconfig::Shortcut;
 use crate::skin_preview::{PreviewAbsence, PreviewStatus, PreviewTarget};
@@ -345,19 +346,19 @@ fn rows_without_skin_options() -> Vec<Row> {
         for id in ids {
             rows.push(Row::Setting(*id));
             if *id == SettingId::ScratchAuto {
-                rows.extend([Row::AutoColor, Row::Fold(Fold::AutoChannels)]);
+                rows.extend([Row::AutoColor, Row::AutoChannels]);
             }
         }
     }
     rows
 }
 
-/// How many entries the offsets of the play skin of `screen` add to the end of the list while both
-/// of their folds are closed: the name of their group and a row for each fold the skin declares
-/// something for, or nothing at all for a skin that declares no offset.
-fn closed_skin_group(menu: &Menu, screen: i32) -> usize {
-    let folds = Fold::ALL.into_iter().filter(|fold| !folded(&menu.app.shared, screen, *fold).is_empty()).count();
-    if folds == 0 { 0 } else { folds + 1 }
+/// How many entries the play skin of `screen` adds to the list: the rows it declares for the groups
+/// of the menu, and the name of the group that has no row but a skin's.
+fn skin_entries(menu: &Menu, screen: i32) -> usize {
+    let held = |group: PlayGroup| declared(&menu.app.shared, screen, group).len();
+    let info = held(PlayGroup::Info);
+    held(PlayGroup::Lane) + held(PlayGroup::Judge) + info + usize::from(info > 0)
 }
 
 /// The figures of a summary as one line of words: each under its name with what follows it, and
@@ -522,46 +523,61 @@ fn the_shipped_pack_is_previewed_on_the_mode_and_the_tempo_on_show() {
     assert_eq!(menu.capture_at("play-menu-5k-180", RUN_SECONDS), PreviewStatus::Drawn);
 }
 
-/// Over the shipped pack the options its play skin declares are listed at the end of the LANE
-/// group, the ones of the mode on the strip, with the offsets it declares to move a part of its
-/// own after them and neither a file slot, an opacity nor an offset every play skin has among
-/// them; and the cursor stays on its row of the table when the mode -- and with it the rows above
-/// that row -- changes.
+/// Over the shipped pack each group ends with the rows the play skin of the mode on the strip
+/// declares for it: the lanes, what is said of a judgement and where it is written, and what else is
+/// written on the screen, which is a group of its own. How the skin looks is not here: every other
+/// row of the document is the skin menu's, and no row is in both. The cursor stays on its row of the
+/// table when the mode -- and with it the rows above that row -- changes.
 #[test]
-fn the_options_of_the_previewed_play_skin_are_listed_under_the_lane_rows() {
+fn each_group_ends_with_the_rows_the_previewed_play_skin_declares_for_it() {
     let mut menu = Menu::over(app_with_shipped_pack("options"));
     let seven_keys = PREVIEW_MODES[0].0;
-    let shared = &menu.app.shared;
-    let all = shared.skins.rows_for(&shared.config, seven_keys);
-    assert!(!all.is_empty(), "the shipped play skin declares no option");
-    let after_lane = menu.at(Row::Setting(SettingId::LaneCoverFineStep)) + 1;
-    let before_judge = menu.at(Row::Group("JUDGE"));
-    let listed: Vec<Row> = menu.state.rows[after_lane..before_judge].to_vec();
-    let is_listed_here = |row: &SkinRow| match shared.skins.kind_for(&shared.config, seven_keys, *row) {
-        Some(SkinRowKind::Property) => true,
-        Some(SkinRowKind::Offset(_)) => !shared.skins.is_automatic_for(&shared.config, seven_keys, *row),
-        _ => false,
+    let labels_of = |group: &'static str| -> Vec<String> {
+        let own = menu.state.rows.iter().skip(menu.at(Row::Group(group)) + 1).take_while(|row| !row.is_heading());
+        own.filter(|row| matches!(row, Row::Skin(_))).map(|row| menu.line(*row).label).collect()
     };
-    assert_eq!(listed, all.iter().copied().filter(is_listed_here).map(Row::Skin).collect::<Vec<_>>());
-    assert_eq!(listed, declared(shared, seven_keys).into_iter().map(Row::Skin).collect::<Vec<_>>());
-    let options = listed.iter().take_while(|row| matches!(row, Row::Skin(SkinRow::Property(_)))).count();
-    assert!(listed[options..].iter().all(|row| matches!(row, Row::Skin(SkinRow::Offset(_, _)))), "an option is listed after an offset: {listed:?}");
-    assert_eq!(menu.state.rows.len(), rows_without_skin_options().len() + listed.len() + closed_skin_group(&menu, seven_keys));
+    assert_eq!(labels_of("LANE"), [LANE_WIDTH_OPTION, "FIELD SIDE", "SCRATCH SIDE"]);
+    assert_eq!(labels_of("INFO"), ["SCORE DIFFERENCE", "NPS DISPLAY", "SCORE GRAPH"]);
+    let of_judging = labels_of("JUDGE");
+    assert_eq!(of_judging[..3], ["FAST-SLOW DISPLAY", "JUDGE DETAIL", "JUDGE DISPLAY"]);
+    for offset in ["JUDGE POSITION Y", "INDICATOR POSITION Y", "INDICATOR OPACITY"] {
+        assert!(of_judging.iter().any(|label| label == offset), "{offset} is not in the group");
+    }
+    assert!(labels_of("SPEED").is_empty() && labels_of("CHART").is_empty());
+    assert_eq!(menu.state.rows.len(), rows_without_skin_options().len() + skin_entries(&menu, seven_keys));
     assert_eq!(menu.line(menu.skin_option(LANE_WIDTH_OPTION)).value, "NORMAL");
+
+    let configured = &mut menu.app.shared.config.skin.screen;
+    let left_on = std::mem::replace(configured, seven_keys);
+    let in_the_skin_menu = menu.app.shared.settings_rows(SettingTab::Skin);
+    for row in menu.app.shared.skins.rows(&menu.app.shared.config) {
+        let here = menu.state.rows.contains(&Row::Skin(row));
+        let there = in_the_skin_menu.contains(&crate::settings_ui::SettingRow::Skin(row));
+        assert!(here != there, "{:?} is listed here: {here}, and in the skin menu: {there}", menu.app.shared.skins.line(&menu.app.shared.config, row).0);
+    }
+    menu.app.shared.config.skin.screen = left_on;
 
     menu.focus_setting(SettingId::JudgeOffset);
     for place in (1..PREVIEW_MODES.len()).chain([0]) {
         menu.key(KeyCode::Tab);
         let screen = PREVIEW_MODES[place].0;
-        let own = declared(&menu.app.shared, screen).len();
-        assert_eq!(
-            menu.state.rows.len(),
-            rows_without_skin_options().len() + own + closed_skin_group(&menu, screen),
-            "the list is not the one of mode {place}"
-        );
+        assert_eq!(menu.state.rows.len(), rows_without_skin_options().len() + skin_entries(&menu, screen), "the list is not the one of mode {place}");
         assert_eq!(menu.state.focused(), Some(Row::Setting(SettingId::JudgeOffset)), "the cursor left its row when the mode moved to {place}");
         assert!(menu.state.top <= menu.state.sel && menu.state.sel < menu.state.top + VISIBLE_ROWS, "the cursor is off the screen in mode {place}");
     }
+}
+
+/// A document of a screen that is not a play screen has no rows here whatever it says, so a row that
+/// names a group of this menu there is still in the skin menu.
+#[test]
+fn only_a_play_skin_has_rows_in_the_play_menu() {
+    let app = app_with_shipped_pack("groups-of-other-screens");
+    let (skins, config) = (&app.shared.skins, &app.shared.config);
+    for row in skins.rows_for(config, SKIN_TYPE_MUSIC_SELECT) {
+        assert_eq!(skins.play_group_for(config, SKIN_TYPE_MUSIC_SELECT, row), None);
+    }
+    assert_eq!(PlayGroup::named("lane"), Some(PlayGroup::Lane));
+    assert_eq!((PlayGroup::named(""), PlayGroup::named("LANE")), (None, None), "a name that is no group's puts a row in one");
 }
 
 /// An option of the previewed play skin is stepped and put back here as the skin menu does it: the
@@ -1427,7 +1443,6 @@ fn the_menu_over_the_pack_the_environment_names_can_be_captured() {
     assert_ne!(menu.capture_at("play-menu-pack-7k-held-100", RUN_SECONDS), PreviewStatus::Loading);
 }
 
-mod colors;
 mod numbers;
 mod scratch_auto_color;
 mod shared;

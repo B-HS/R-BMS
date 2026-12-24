@@ -41,29 +41,10 @@ rbms_model::translations! {
         ),
 
         GroupPreview => ("PREVIEW", "미리보기", "プレビュー"),
-        GroupSkin => ("SKIN", "스킨", "スキン"),
         PreviewBpm => ("PREVIEW BPM", "미리보기 BPM", "プレビューBPM"),
-        FoldColor => ("COLOR", "색상", "色"),
-        FoldOpacity => ("OPACITY", "불투명도", "不透明度"),
-        FoldPlace => ("POSITION AND SIZE", "위치와 크기", "位置とサイズ"),
         FoldAutoChannels => ("SCRATCH AUTO CHANNELS", "SCRATCH AUTO 색상 채널", "SCRATCH AUTOの色チャンネル"),
         ScratchAutoColor => ("SCRATCH AUTO COLOR", "SCRATCH AUTO 색상", "SCRATCH AUTOの色"),
 
-        ColorFoldHelp => (
-            "The colors of the play skin of this mode, one row each. ENTER shows or hides the rows",
-            "이 모드의 플레이 스킨 색상을 한 줄씩 보여 줍니다. ENTER 키로 줄을 펼치거나 접습니다",
-            "このモードのプレースキンの色を1行ずつ表示します。ENTERで行の表示／非表示を切り替えます",
-        ),
-        OpacityFoldHelp => (
-            "How opaque each part of the play skin of this mode is drawn. ENTER shows or hides the rows",
-            "이 모드의 플레이 스킨 각 부분을 얼마나 불투명하게 그릴지 정합니다. ENTER 키로 줄을 펼치거나 접습니다",
-            "このモードのプレースキンの各部分をどれだけ不透明に描くかを設定します。ENTERで行の表示／非表示を切り替えます",
-        ),
-        PlaceFoldHelp => (
-            "The offsets the game adds to every play skin: its screen, notes and judgement. ENTER shows or hides the rows",
-            "모든 플레이 스킨에 게임이 더하는 오프셋입니다: 화면, 노트, 판정. ENTER 키로 줄을 펼치거나 접습니다",
-            "ゲームがすべてのプレースキンに加えるオフセットです: 画面、ノーツ、判定。ENTERで行の表示／非表示を切り替えます",
-        ),
         ScratchAutoColorHelp => (
             "The color SCRATCH AUTO's notes are drawn in, on every skin. Its alpha is how opaque they are. ENTER types a hex color, 0 gives back the green",
             "모든 스킨에서 SCRATCH AUTO 노트를 그리는 색상입니다. 알파는 불투명도입니다. ENTER 키로 16진수 색상을 입력하고, 0 키로 초록색으로 되돌립니다",

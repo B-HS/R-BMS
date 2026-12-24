@@ -244,6 +244,7 @@ rbms_model::translations! {
         PlaySpeed => ("SPEED", "속도", "速度"),
         PlayLane => ("LANE", "레인", "レーン"),
         Judge => ("JUDGE", "판정", "判定"),
+        PlayInfo => ("INFO", "정보 표시", "情報表示"),
         PlayChart => ("CHART", "차트", "譜面"),
         Display => ("DISPLAY", "표시", "表示"),
         Skin => ("SKIN", "스킨", "スキン"),
@@ -261,6 +262,7 @@ pub(crate) fn tab_label(tab: SettingTab) -> &'static str {
         SettingTab::PlaySpeed => TabLabelText::PlaySpeed,
         SettingTab::PlayLane => TabLabelText::PlayLane,
         SettingTab::PlayJudge | SettingTab::Judge => TabLabelText::Judge,
+        SettingTab::PlayInfo => TabLabelText::PlayInfo,
         SettingTab::PlayChart => TabLabelText::PlayChart,
         SettingTab::Display => TabLabelText::Display,
         SettingTab::Skin => TabLabelText::Skin,
@@ -338,7 +340,7 @@ pub(crate) fn group_summary(tab: SettingTab) -> &'static str {
         SettingTab::Network => GroupSummaryText::Network,
         SettingTab::Audio => GroupSummaryText::Audio,
         SettingTab::Select => GroupSummaryText::Select,
-        SettingTab::PlaySpeed | SettingTab::PlayLane | SettingTab::PlayJudge | SettingTab::PlayChart | SettingTab::Skin => return "",
+        SettingTab::PlaySpeed | SettingTab::PlayLane | SettingTab::PlayJudge | SettingTab::PlayInfo | SettingTab::PlayChart | SettingTab::Skin => return "",
     };
     entry.get(language())
 }
@@ -374,6 +376,7 @@ mod tests {
                 SettingTab::PlaySpeed => TabLabelText::PlaySpeed,
                 SettingTab::PlayLane => TabLabelText::PlayLane,
                 SettingTab::PlayJudge | SettingTab::Judge => TabLabelText::Judge,
+                SettingTab::PlayInfo => TabLabelText::PlayInfo,
                 SettingTab::PlayChart => TabLabelText::PlayChart,
                 SettingTab::Display => TabLabelText::Display,
                 SettingTab::Skin => TabLabelText::Skin,

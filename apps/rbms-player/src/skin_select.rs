@@ -51,7 +51,7 @@ use rbms_skin::loader::{
     LoadedSkin, ParserKind, SkinHeader, SkinLoadOptions, SkinUserConfig, automatic_offsets, is_lua_skin, is_supported_skin_type, load_header,
     load_skin_with_host, selected_option, skin_type_mode,
 };
-use rbms_skin::model::{ColorDef, OffsetDef, PropertyDef};
+use rbms_skin::model::{ColorDef, OffsetDef, PlayGroup, PropertyDef};
 use rbms_skin::property::{DefaultState, SkinHost};
 use rbms_skin::resolve::{CustomFile, RANDOM_SELECTION, plain_path};
 
@@ -1087,6 +1087,25 @@ impl SkinLibrary {
         };
         self.header_of(config, screen)
             .is_some_and(|header| at < header.offsets.len() && at >= header.offsets.len().saturating_sub(automatic_offsets(header.skin_type).len()))
+    }
+
+    /// The group of the play menu one customisation row of the document one screen is to be drawn with
+    /// is listed in, or `None` for a row of the skin menu.
+    ///
+    /// Only a play screen this build plays has rows there: the play menu previews every one of them. A
+    /// document of any other screen that names a group is not taken at its word, or the row would be
+    /// in neither menu.
+    pub(crate) fn play_group_for(&self, config: &Config, screen: i32, row: SkinRow) -> Option<PlayGroup> {
+        if skin_type_mode(screen).is_none() || !is_supported_skin_type(screen) {
+            return None;
+        }
+        let header = self.header_of(config, screen)?;
+        let named = match row {
+            SkinRow::Property(at) => &header.properties.get(at)?.play,
+            SkinRow::Offset(at, _) => &header.offsets.get(at)?.play,
+            SkinRow::File(_) | SkinRow::Color(_) | SkinRow::ColorChannel(_, _) | SkinRow::Export | SkinRow::ColorChannels => return None,
+        };
+        PlayGroup::named(named)
     }
 
     /// What kind of row one customisation row of the chosen document is.

@@ -118,7 +118,7 @@ pub(crate) fn sections(tab: SettingTab) -> &'static [Section] {
         SettingTab::Network => NETWORK_SECTIONS,
         SettingTab::Audio => AUDIO_SECTIONS,
         SettingTab::Select => SELECT_SECTIONS,
-        SettingTab::PlaySpeed | SettingTab::PlayLane | SettingTab::PlayJudge | SettingTab::PlayChart | SettingTab::Skin => &[],
+        SettingTab::PlaySpeed | SettingTab::PlayLane | SettingTab::PlayJudge | SettingTab::PlayInfo | SettingTab::PlayChart | SettingTab::Skin => &[],
     }
 }
 

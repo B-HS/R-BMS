@@ -32,7 +32,7 @@ impl Menu {
 
     /// Show the rows of the channels, which the fold hides when the menu opens.
     fn open_channels(&mut self) {
-        self.focus(Row::Fold(Fold::AutoChannels));
+        self.focus(Row::AutoChannels);
         self.key(KeyCode::Enter);
     }
 
@@ -50,15 +50,15 @@ impl Menu {
 fn the_scratch_auto_colour_row_follows_scratch_auto_with_its_channels_folded() {
     let mut menu = Menu::over(bare_app("auto-color-rows"));
     let scratch_auto = menu.at(Row::Setting(SettingId::ScratchAuto));
-    assert_eq!(&menu.state.rows[scratch_auto + 1..scratch_auto + 3], [Row::AutoColor, Row::Fold(Fold::AutoChannels)]);
+    assert_eq!(&menu.state.rows[scratch_auto + 1..scratch_auto + 3], [Row::AutoColor, Row::AutoChannels]);
     assert_eq!(menu.state.rows[scratch_auto + 3], Row::Setting(SettingId::AutoReplay), "the colour is not directly under SCRATCH AUTO");
-    let fold = menu.line(Row::Fold(Fold::AutoChannels));
+    let fold = menu.line(Row::AutoChannels);
     assert_eq!((fold.label.as_str(), fold.value.as_str()), ("SCRATCH AUTO CHANNELS", format!("HIDDEN ({CHANNEL_COUNT})").as_str()));
     assert!(!menu.state.rows.iter().any(|row| matches!(row, Row::AutoChannel(_))), "a channel is on show");
 
     menu.open_channels();
-    let fold_at = menu.at(Row::Fold(Fold::AutoChannels));
-    assert_eq!(menu.line(Row::Fold(Fold::AutoChannels)).value, format!("SHOWN ({CHANNEL_COUNT})"));
+    let fold_at = menu.at(Row::AutoChannels);
+    assert_eq!(menu.line(Row::AutoChannels).value, format!("SHOWN ({CHANNEL_COUNT})"));
     assert_eq!(menu.state.rows[fold_at + 1..fold_at + 1 + CHANNEL_COUNT], ColorChannel::ALL.map(Row::AutoChannel));
     let labels: Vec<String> = ColorChannel::ALL.map(|channel| menu.line(Row::AutoChannel(channel)).label).to_vec();
     assert_eq!(labels, ["SCRATCH AUTO COLOR R", "SCRATCH AUTO COLOR G", "SCRATCH AUTO COLOR B", "SCRATCH AUTO COLOR A"]);
