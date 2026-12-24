@@ -2957,7 +2957,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-audio"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "coreaudio-rs",
  "cpal",
@@ -2967,7 +2967,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-chart"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "rbms-model",
  "rbms-parser",
@@ -2975,7 +2975,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-cli"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "encoding_rs",
  "md-5",
@@ -2997,7 +2997,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-config"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "rbms-chart",
  "rbms-judge",
@@ -3010,7 +3010,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-course"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -3019,7 +3019,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-download"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "encoding_rs",
  "reqwest",
@@ -3029,7 +3029,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-ir"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "rbms-chart",
  "rbms-judge",
@@ -3041,7 +3041,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-judge"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "rbms-model",
  "ron",
@@ -3051,7 +3051,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-library"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "rbms-chart",
  "rbms-model",
@@ -3061,7 +3061,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-match"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -3069,11 +3069,11 @@ dependencies = [
 
 [[package]]
 name = "rbms-model"
-version = "1.0.2"
+version = "1.0.3"
 
 [[package]]
 name = "rbms-parser"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "encoding_rs",
  "md-5",
@@ -3084,7 +3084,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-play"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "rbms-chart",
  "rbms-judge",
@@ -3095,7 +3095,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-player"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "arboard",
  "bytemuck",
@@ -3132,7 +3132,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-render"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "cosmic-text",
  "png",
@@ -3148,7 +3148,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-skin"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "json5",
  "mlua",
@@ -3160,7 +3160,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-store"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "ron",
  "rusqlite",
@@ -3170,7 +3170,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-table"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "encoding_rs",
  "reqwest",
@@ -3181,7 +3181,7 @@ dependencies = [
 
 [[package]]
 name = "rbms-video"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "openh264",
  "re_mp4",
