@@ -108,6 +108,7 @@ mod practice;
 mod precise_timing;
 mod preset_pick;
 mod record_sync;
+mod rival_overtakes;
 mod save_worker;
 mod scene_clock;
 mod score_import;
@@ -817,6 +818,8 @@ struct AppShared {
     /// The signed-in player's own folders of charts and the fetch of them, which like a table's
     /// outlives the screen that started it.
     user_folders: user_folders::UserFolders,
+    /// The scores of the player that a rival went past, and which the player was told of.
+    rival_overtakes: rival_overtakes::RivalOvertakes,
     /// The folders the browser has opened, outermost first; empty at the top of the library.
     select_path: Vec<select_tree::OpenedFolder>,
     select_items: Vec<SelectItem>,
@@ -935,6 +938,8 @@ struct AppShared {
     /// Result-screen judge colours/labels resolved from the active skin, rebuilt with it.
     result_palette: ResultPalette,
     server: Arc<dyn ScoreServer>,
+    /// The rival's replay last fetched for a run to be held against ([`ghost`]).
+    fetched_replay: ghost::FetchedReplay,
     server_connected: Arc<AtomicBool>,
     /// Stops the connection probe of the previous server when the server is rebuilt.
     server_probe_stop: Arc<AtomicBool>,
@@ -1246,6 +1251,7 @@ impl App {
                 library_generation: 0,
                 table_generation: 0,
                 user_folders: user_folders::UserFolders::default(),
+                rival_overtakes: rival_overtakes::RivalOvertakes::default(),
                 select_path: Vec::new(),
                 select_items: Vec::new(),
                 select_filter: stage::select::SelectFilter::default(),
@@ -1292,6 +1298,7 @@ impl App {
                 skin_timers: TimerState::default(),
                 result_palette: ResultPalette::from_skin(&SkinConfig::default()),
                 server: built.server,
+                fetched_replay: ghost::FetchedReplay::default(),
                 server_connected: built.connected,
                 server_probe_stop: built.probe_stop,
                 session,

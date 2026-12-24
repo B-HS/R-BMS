@@ -422,7 +422,7 @@ describe('rivals', () => {
             clear: 'Hard',
             chart: { title: 'From Table', artist: 'Table Artist' },
         })
-        expect(dashboardRivalsOutputSchema.safeParse(rivals).success).toBe(true)
+        expect(dashboardRivalsOutputSchema.omit({ overtakes: true }).safeParse(rivals).success).toBe(true)
     })
 })
 

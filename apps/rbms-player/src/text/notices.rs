@@ -89,6 +89,16 @@ rbms_model::translations! {
             "사용자 폴더: 폴더 {0}개, 차트 {1}개 (보유 {2}개)",
             "ユーザーフォルダ: フォルダ{0}件、譜面{1}件（所持{2}件）",
         ),
+        RivalPassedYou => (
+            "{0} passed your score on {1} (+{2})",
+            "{0} 님이 {1} 에서 내 점수를 넘었습니다 (+{2})",
+            "{0}さんが{1}であなたのスコアを抜きました（+{2}）",
+        ),
+        RivalsPassedYou => (
+            "rivals passed your score on {0} charts, the latest {1} on {2}",
+            "라이벌이 {0}곡에서 내 점수를 넘었습니다. 최근: {1} 님, {2}",
+            "ライバルが{0}曲であなたのスコアを抜きました。最新: {1}さん、{2}",
+        ),
         NoFoldersOnTheServer => (
             "the score server has no folders to load",
             "스코어 서버에 불러올 폴더가 없습니다",
@@ -1009,6 +1019,8 @@ mod tests {
             (NoticeText::TableListsNothing, vec![&"T"], "table read, but it lists no charts and has no folder: T"),
             (NoticeText::TableAdded, vec![&"T", &5], "table added: T (5 local charts)"),
             (NoticeText::UserFoldersLoaded, vec![&2, &30, &25], "user folders: 2 folders, 30 charts (25 owned)"),
+            (NoticeText::RivalPassedYou, vec![&"friend", &"Song", &12], "friend passed your score on Song (+12)"),
+            (NoticeText::RivalsPassedYou, vec![&3, &"friend", &"Song"], "rivals passed your score on 3 charts, the latest friend on Song"),
             (NoticeText::NoFoldersOnTheServer, vec![], "the score server has no folders to load"),
             (NoticeText::RunKeptOnTheSide, vec![], "score database not open: this run is kept on the side and goes into it when it opens"),
             (NoticeText::AbandonedCourseKept, vec![], "course ended before its last stage kept as FAILED"),

@@ -820,7 +820,17 @@ impl AppShared {
         }
         let auto_lanes = scratch_auto_lanes(mode, self.config.play.scratch_auto || self.run_options.plays_the_turntables());
         let ghost = ghost_sources.zip(ghost_model).map(|(sources, model)| {
-            GhostJob { model, bmson: decoded.bmson, md5: decoded.md5, replay_dir: self.replay_dir.clone(), sources, settled: self.saves.settled() }.spawn()
+            GhostJob {
+                model,
+                bmson: decoded.bmson,
+                md5: decoded.md5,
+                replay_dir: self.replay_dir.clone(),
+                sources,
+                server: self.server.clone(),
+                fetched: self.fetched_replay.clone(),
+                settled: self.saves.settled(),
+            }
+            .spawn()
         });
         let options = SessionOptions {
             autoplay: self.run_plays_itself() && self.replay.is_none(),

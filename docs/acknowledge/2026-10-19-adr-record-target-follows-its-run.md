@@ -15,7 +15,7 @@
 1. LOCAL BEST 목표와, 이 기기에서 친 판이 있는 IR BEST 목표의 진행 중 값은 그 기록 판이 처음 k 개 노트를 판정했을 때의 EX 다. k 는 이번 판이 지금까지 판정(소비)한 노트 수(원본 passnotes)다.
 2. BEST 칸(최고 기록 대비 점수 차·rate·Lua `rate_best`)도 같은 방법으로 로컬 최고 판을 따른다. 원본 `ScoreDataProperty` 와 같다.
 3. 그 판의 노트별 판정을 얻을 수 없으면(리플레이 없음, 다른 차트·노트 수·PG/GR, 연습) 지금처럼 선형 비례로 물러난다(사용자 결정).
-4. RATE·MAX·RANK NEXT·RATE CUSTOM·RIVAL 목표는 선형 비례 그대로.
+4. RATE·MAX·RANK NEXT·RATE CUSTOM·RIVAL 목표는 선형 비례 그대로. RIVAL 은 2026-12-24 에 바뀌었다([ADR](2026-12-24-adr-rival-note-by-note.md)).
 5. 노트별 판정은 점수 DB 가 아니라 저장된 리플레이를 작업 스레드에서 다시 판정해 얻는다. 로딩이 그 결과를 기다리며, 판 도중 값이 바뀌지 않는다.
 6. 결과 화면의 목표 EX 는 바뀌지 않는다(기록의 최종 EX).
 

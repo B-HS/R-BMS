@@ -1,11 +1,11 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { PlayerDetailPanel } from '@widgets/player/player-detail-panel'
-import { playerQueryOptions, playerRecentQueryOptions, playerStatsQueryOptions } from '@entities/player.query'
+import { playerQueryOptions, playerRatingQueryOptions, playerRecentQueryOptions, playerStatsQueryOptions } from '@entities/player.query'
 import { fetchQueryOrNotFound } from '@shared/lib/fetch-query-or-not-found'
 import { readNumberParam } from '@shared/lib/search-params'
 import { getQueryClient } from '@shared/utils/get-query-client'
 import { playerRecentQuerySchema } from '@server/dto/fe'
-import { parseQueryParams, readPlayerProfile, readPlayerRecent, readPlayerStats } from '@server/service/public-reads'
+import { parseQueryParams, readPlayerProfile, readPlayerRating, readPlayerRecent, readPlayerStats } from '@server/service/public-reads'
 
 const RECENT_LIMIT = 20
 
@@ -21,6 +21,7 @@ export const PlayerDetailContent = async ({ params, searchParams }: PlayerDetail
     await Promise.all([
         fetchQueryOrNotFound(queryClient, { ...playerQueryOptions(playerId), queryFn: () => readPlayerProfile(playerId) }),
         queryClient.prefetchQuery({ ...playerStatsQueryOptions(playerId), queryFn: () => readPlayerStats(playerId) }),
+        queryClient.prefetchQuery({ ...playerRatingQueryOptions(playerId), queryFn: () => readPlayerRating(playerId) }),
         queryClient.prefetchQuery({
             ...playerRecentQueryOptions(playerId, recentParams),
             queryFn: () => readPlayerRecent(playerId, parseQueryParams(playerRecentQuerySchema, recentParams)),

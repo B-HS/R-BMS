@@ -20,6 +20,7 @@ import {
     readChartSearch,
     readPlayerLeaderboard,
     readPlayerPlayDays,
+    readPlayerRating,
     readPlayerRecent,
     readPlayerStats,
     readRecentActivity,
@@ -70,6 +71,12 @@ export const createFePlayerStatsRoute = () =>
     withPublicRead(async (_request: Request, context: PlayerContext) => {
         const { playerId } = await context.params
         return envelope(await readPlayerStats(playerId))
+    })
+
+export const createFePlayerRatingRoute = () =>
+    withPublicRead(async (_request: Request, context: PlayerContext) => {
+        const { playerId } = await context.params
+        return envelope(await readPlayerRating(playerId))
     })
 
 export const createFePlayerPlayDaysRoute = () =>

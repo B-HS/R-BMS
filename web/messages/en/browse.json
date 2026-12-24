@@ -34,6 +34,7 @@
         "columns": {
             "rank": "Rank",
             "player": "Player",
+            "rating": "Rating",
             "cleared": "Cleared",
             "playedCharts": "Charts played",
             "totalPlays": "Submissions"
@@ -41,6 +42,7 @@
         "sortLabel": "Sort",
         "sort": {
             "cleared": "Cleared charts",
+            "rating": "Overall rating",
             "played": "Played charts",
             "plays": "Score submissions"
         },
@@ -72,6 +74,31 @@
             "listLabel": "Player play history",
             "coach": "Play coach",
             "note": "All plays are shown newest first, whether or not they count toward rankings. A-SCR marks records played with SCRATCH AUTO."
+        },
+        "rating": {
+            "title": "Overall rating",
+            "loading": "Loading the rating",
+            "loadError": "The rating could not be loaded.",
+            "empty": "Clear a chart from a difficulty table to get a rating.",
+            "total": "Total",
+            "totalHint": "Top {limit, number} charts added up",
+            "totalHintPartial": "{counted, number} of the top {limit, number} charts so far",
+            "average": "Average per chart",
+            "averageHint": "On the ★ scale",
+            "normalTotal": "Without SCRATCH AUTO",
+            "normalTotalHint": "Normal runs only",
+            "viewLabel": "Rating view",
+            "countedTab": "Counted charts",
+            "candidatesTab": "Best to raise",
+            "countedLabel": "Charts counted in the rating",
+            "candidatesLabel": "Charts that raise the rating most",
+            "candidatesEmpty": "No chart near your level is one step away from raising it.",
+            "breakdown": "Level {level} · Score {score} · Lamp {lamp}",
+            "unplayed": "No record",
+            "stepLamp": "With a {lamp} clear",
+            "stepFullCombo": "With a FULL COMBO",
+            "stepRank": "At grade {rank}",
+            "note": "A chart is worth its level (★) plus score points plus lamp points, from your best score and your best lamp on it. Score points: A -1, AA 0, AAA +2, MAX +4, in a straight line between them. Lamp points: EASY 0, CLEAR +0.5, HARD +1, EX HARD +2, FULL COMBO +3, ASSIST -1, and SCRATCH AUTO takes off 1 more. Satellite and Stella levels are converted to ★, and a chart in several tables counts once at its highest value. Charts in no table do not count."
         },
         "stats": {
             "lampTitle": "Lamp distribution",

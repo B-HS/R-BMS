@@ -19,12 +19,13 @@ pub use dto::MatchTicket;
 pub use dto::{
     AuthRequest, AuthResponse, ChartId, ChartRankingQuery, ChartReplayQuery, ClearLamp, CourseGaugeType, CourseStagePlay, CourseSubmission, DEFAULT_PAGE,
     DEFAULT_PAGE_LIMIT, DUPLICATE_SUBMISSION_MESSAGE, FALLBACK_GAUGE_VALUE, GaugeType, JudgeBreakdown, MAX_PLAYER_SCORES_LIMIT, MAX_RANKING_LIMIT,
-    MAX_REPLAY_LIST_LIMIT, MIN_PLAYED_AT_MS, PlayOptions, PlayTrace, PlayerId, PlayerProfile, PlayerScoresQuery, RECONSTRUCTED_EXTRA_KEY, RandomOption,
-    ReplayData, ReplayEvent, ReplayMeta, ReplayUploadResponse, RivalPutRequest, ScoreFlag, ScoreRecord, ScoreSubmission, ServerCapabilities, ServerInfo,
-    SettingsBlob, SettingsConflict, SettingsPutRequest, SettingsPutResponse, SettingsPutResult, SubmitResponse, SubmittedChart, TRACE_FORMAT,
-    TRACE_FORMAT_VERSION, TRACE_KIND_CHARGE_END, TRACE_KIND_LONG_END, TRACE_KIND_LONG_HEAD, TRACE_KIND_NORMAL, TRACE_MAX_BYTES, TRACE_MAX_SPEED_CHANGES,
-    TRACE_MAX_TEMPO_POINTS, TRACE_SPEED_FIELDS, TraceEmptyPoors, TraceGauge, TraceGaugeBounds, TraceNotes, TraceSpeed, TraceSpeedChange, TraceSpeeds,
-    TraceTempo, TraceUploadResponse, UserFolder, UserFolderIndex, UserFolderItem, UserFolderSummary, VersionInfo, is_path_safe_folder_id,
+    MAX_REPLAY_LIST_LIMIT, MIN_PLAYED_AT_MS, OvertakenChart, OvertakingPlayer, PlayOptions, PlayTrace, PlayerId, PlayerProfile, PlayerScoresQuery,
+    RECONSTRUCTED_EXTRA_KEY, RandomOption, ReplayData, ReplayEvent, ReplayMeta, ReplayUploadResponse, RivalOvertake, RivalOvertakeList, RivalPutRequest,
+    ScoreFlag, ScoreRecord, ScoreSubmission, ServerCapabilities, ServerInfo, SettingsBlob, SettingsConflict, SettingsPutRequest, SettingsPutResponse,
+    SettingsPutResult, SubmitResponse, SubmittedChart, TRACE_FORMAT, TRACE_FORMAT_VERSION, TRACE_KIND_CHARGE_END, TRACE_KIND_LONG_END, TRACE_KIND_LONG_HEAD,
+    TRACE_KIND_NORMAL, TRACE_MAX_BYTES, TRACE_MAX_SPEED_CHANGES, TRACE_MAX_TEMPO_POINTS, TRACE_SPEED_FIELDS, TraceEmptyPoors, TraceGauge, TraceGaugeBounds,
+    TraceNotes, TraceSpeed, TraceSpeedChange, TraceSpeeds, TraceTempo, TraceUploadResponse, UserFolder, UserFolderIndex, UserFolderItem, UserFolderSummary,
+    VersionInfo, is_path_safe_folder_id,
 };
 pub use error::{ErrorBody, ErrorEnvelope, IrError, ServerReason};
 pub use http::HttpScoreServer;
@@ -131,6 +132,11 @@ pub trait ScoreServer: Send + Sync {
     /// Every folder of the signed-in player's, without the charts in them. Only the player the
     /// token belongs to may read their folders; a server that has no folders answers 404.
     fn user_folders(&self, _player: &PlayerId) -> Result<UserFolderIndex, IrError> {
+        Err(IrError::Unsupported)
+    }
+    /// The charts on which a rival's score went past the signed-in player's lately, latest first.
+    /// Only the player the token belongs to may ask; a server that does not tell them answers 404.
+    fn rival_overtakes(&self, _player: &PlayerId) -> Result<RivalOvertakeList, IrError> {
         Err(IrError::Unsupported)
     }
     /// One folder of the signed-in player's with its charts. `folder_id` goes into the path as it

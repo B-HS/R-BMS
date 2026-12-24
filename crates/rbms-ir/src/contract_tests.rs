@@ -5,6 +5,7 @@ use crate::{API_VERSION, IrError, ScoreServer};
 
 pub(crate) mod fixtures;
 mod folders;
+mod rival_overtakes;
 use fixtures::{assisted_course_submission, chart, course_submission, player, scratch_auto_course_submission, submission};
 
 const TOKEN: &str = "tok-abc";

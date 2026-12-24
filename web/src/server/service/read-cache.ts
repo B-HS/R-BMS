@@ -312,6 +312,13 @@ export const getPlayerStatsCached = async (params: { loginId: string; userId: st
     return compose().feService.playerStats({ userId: params.userId, totalPlays })
 }
 
+export const getPlayerRatingCached = async (params: { loginId: string; userId: string }) => {
+    'use cache'
+    cacheLife('minutes')
+    cacheTag(CACHE_TAG.playerStats(params.loginId))
+    return compose().ratingService.getByUserId(params.userId)
+}
+
 export const getPlayerPlayDaysCached = async (params: { loginId: string; userId: string; todayStart: number }) => {
     'use cache'
     cacheLife('minutes')

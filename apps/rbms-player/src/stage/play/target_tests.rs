@@ -147,6 +147,8 @@ fn ghosts_of(app: &App) -> crate::ghost::RunGhosts {
         bmson: None,
         replay_dir: app.shared.replay_dir.clone(),
         sources,
+        server: app.shared.server.clone(),
+        fetched: app.shared.fetched_replay.clone(),
         settled: app.shared.saves.settled(),
     };
     job.spawn().rx.recv().expect("the thread answers")
@@ -202,6 +204,30 @@ fn a_run_paced_against_its_local_best_reads_the_best_runs_score_note_by_note() {
     assert_eq!(fixed.target_ex_now(&paced), pace_ex_at(paced.ex, judged, total), "a fixed target is earned evenly");
     assert!(matches!(fixed.paced_by(&paced), PacedBy::Evenly(ex) if ex == paced.ex));
     assert_eq!(fixed.standing(&app.shared).paced_now, PacedScores { best: Some(ghost.ex_after(judged)), rival: None });
+}
+
+/// A run paced against a RIVAL holds the rival at what the rival's run had scored after as many notes
+/// as this run has judged, from the replay the score server links to the rival's best; and earned
+/// evenly when the server has no replay of it.
+#[test]
+fn a_run_paced_against_a_rival_reads_the_rivals_run_note_by_note() {
+    let mut app = app("ghost-rival");
+    app.shared.config.judge.target = ScoreTarget::Rival;
+    let ghost = crate::ghost::tests::a_rival_played(&mut app, true).pace;
+
+    let (mut state, paced) = run_paced_by_its_record_runs(&app);
+    assert_eq!((paced.used, paced.ex), (ScoreTarget::Rival, ghost.final_ex()));
+    let judged = let_part_of_it_go_by(&mut state);
+    let total = state.session.judge().total_notes();
+    assert_ne!(i64::from(ghost.ex_after(judged)), pace_ex_at(paced.ex, judged, total), "the fixture must tell the two paces apart");
+    assert_eq!(state.target_ex_now(&paced), i64::from(ghost.ex_after(judged)), "the HUD's score difference");
+    assert_eq!(state.standing(&app.shared).paced_now, PacedScores { best: None, rival: Some(ghost.ex_after(judged)) });
+
+    crate::ghost::tests::a_rival_played(&mut app, false);
+    let (mut even, paced) = run_paced_by_its_record_runs(&app);
+    assert_eq!(paced.used, ScoreTarget::Rival);
+    let judged = let_part_of_it_go_by(&mut even);
+    assert_eq!(even.target_ex_now(&paced), pace_ex_at(paced.ex, judged, total), "a rival with no replay is earned evenly");
 }
 
 /// A best whose run was not of this run's note count -- played with SCRATCH AUTO, which leaves the

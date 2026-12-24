@@ -49,7 +49,6 @@ describe('리더보드 정렬', () => {
                 loginId: 'alice',
                 name: 'Alice',
                 rank: '',
-                rankPoints: 0,
                 totalPlays: 0,
                 role: 'user',
                 plays: 12,
@@ -57,8 +56,10 @@ describe('리더보드 정렬', () => {
                 playedCharts: 9,
             },
             [],
+            { total: 41.5, normal: 40 },
+            true,
         )
-        expect(item).toMatchObject({ id: 'alice', total_plays: 12, cleared_charts: 7, played_charts: 9 })
+        expect(item).toMatchObject({ id: 'alice', total_plays: 12, cleared_charts: 7, played_charts: 9, rating: 41.5 })
     })
 })
 

@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { QUERY_KEY } from '@shared/constants/query-key'
 import { buildApiUrl, fetchEnvelope, fetchEnvelopePage, fetchRaw } from '@shared/lib/fetch'
-import type { PlayerPlayDays, PlayerProfile, PlayerRecentParams, PlayerRecentRow, PlayerStats } from '@entities/player.type'
+import type { PlayerPlayDays, PlayerProfile, PlayerRating, PlayerRecentParams, PlayerRecentRow, PlayerStats } from '@entities/player.type'
 
 export const playerQueryOptions = (playerId: string) =>
     queryOptions({
@@ -21,6 +21,12 @@ export const playerStatsQueryOptions = (playerId: string) =>
         queryFn: () => fetchEnvelope<PlayerStats>(buildApiUrl(`/fe/players/${encodeURIComponent(playerId)}/stats`)),
     })
 
+export const playerRatingQueryOptions = (playerId: string) =>
+    queryOptions({
+        queryKey: QUERY_KEY.PLAYER.RATING(playerId),
+        queryFn: () => fetchEnvelope<PlayerRating>(buildApiUrl(`/fe/players/${encodeURIComponent(playerId)}/rating`)),
+    })
+
 export const playerPlayDaysQueryOptions = (playerId: string) =>
     queryOptions({
         queryKey: QUERY_KEY.PLAYER.PLAY_DAYS(playerId),
@@ -34,3 +40,5 @@ export const usePlayerRecent = (playerId: string, params: PlayerRecentParams) =>
 export const usePlayerStats = (playerId: string) => useQuery(playerStatsQueryOptions(playerId))
 
 export const usePlayerPlayDays = (playerId: string) => useQuery(playerPlayDaysQueryOptions(playerId))
+
+export const usePlayerRating = (playerId: string) => useQuery(playerRatingQueryOptions(playerId))

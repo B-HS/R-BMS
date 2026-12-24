@@ -1,4 +1,4 @@
-import { toPlayerProfile, type PlayerRow } from '@server/service/domain/player/player.service'
+import { NO_RANK_POINTS, toPlayerProfile, type PlayerRow, type RankPointsLookup } from '@server/service/domain/player/player.service'
 
 export type RivalServiceDb = {
     findByLoginId: (loginId: string) => Promise<PlayerRow | null>
@@ -7,10 +7,11 @@ export type RivalServiceDb = {
     replaceRivals: (userId: string, rivalIds: string[]) => Promise<void>
 }
 
-export const createRivalService = (deps: { db: RivalServiceDb }) => {
+export const createRivalService = (deps: { db: RivalServiceDb; rankPointsOf: RankPointsLookup }) => {
     const listProfiles = async (userId: string) => {
         const rows = await deps.db.listRivalRows(userId)
-        return rows.map((row) => toPlayerProfile(row, row.plays))
+        const points = await deps.rankPointsOf(rows.map((row) => row.id))
+        return rows.map((row) => toPlayerProfile(row, row.plays, points.get(row.id) ?? NO_RANK_POINTS))
     }
 
     return {

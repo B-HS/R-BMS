@@ -289,6 +289,10 @@ impl ScoreServer for HttpScoreServer {
         self.get_bounded(&format!("/players/{}/folders", player.id))
     }
 
+    fn rival_overtakes(&self, player: &PlayerId) -> Result<RivalOvertakeList, IrError> {
+        self.get_bounded(&format!("/players/{}/rival-overtakes", player.id))
+    }
+
     /// Refuses an id that is not safe in a path without asking the server: it would address
     /// another resource than the folder.
     fn user_folder(&self, player: &PlayerId, folder_id: &str) -> Result<UserFolder, IrError> {

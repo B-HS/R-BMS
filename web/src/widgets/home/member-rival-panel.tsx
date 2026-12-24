@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { DashboardPanel } from '@features/dashboard/dashboard-panel'
 import { DashboardPanelEmpty } from '@features/dashboard/dashboard-panel-empty'
 import { DashboardQueryState } from '@features/dashboard/dashboard-query-state'
+import { RivalOvertakeList } from '@features/dashboard/rival-overtake-list'
 import { RivalVersusList } from '@features/dashboard/rival-versus-list'
 import { ScoreRow } from '@features/score/score-row'
 import { useDashboardRivals } from '@entities/dashboard.query'
@@ -48,7 +49,18 @@ export const MemberRivalPanel: FC = () => {
                     }
                     loadingClassName='mx-3 mb-3 min-h-32'>
                     {data && (
-                        <div className='@container'>
+                        <div className='@container flex flex-col gap-3'>
+                            {data.overtakes.length > 0 && (
+                                <section className='flex min-w-0 flex-col gap-1.5'>
+                                    <h3 className='rbms-micro-label px-3'>{t('overtakeTitle')}</h3>
+                                    <RivalOvertakeList
+                                        rows={data.overtakes}
+                                        label={t('overtakeLabel')}
+                                        describeScore={(row) => t('overtakeScore', { rival: row.ex_score, own: row.your_ex_score })}
+                                    />
+                                    <p className='text-muted-foreground text-2xs px-3'>{t('overtakeNote')}</p>
+                                </section>
+                            )}
                             <div className='grid min-w-0 gap-3 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]'>
                                 <section className='flex min-w-0 flex-col gap-1.5 px-3'>
                                     <h3 className='rbms-micro-label'>{t('versusTitle')}</h3>

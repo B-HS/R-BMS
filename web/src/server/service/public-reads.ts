@@ -20,6 +20,7 @@ import {
     getPlayerLeaderboardCached,
     getPlayerPlayDaysCached,
     getPlayerProfileCached,
+    getPlayerRatingCached,
     getPlayerRecentCached,
     getPlayerStatsCached,
     getRecentActivityCached,
@@ -101,6 +102,8 @@ export const readPlayerRecent = async (playerId: string, query: PlayerRecentQuer
 }
 
 export const readPlayerStats = async (playerId: string) => getPlayerStatsCached({ loginId: playerId, userId: await requireUserId(playerId) })
+
+export const readPlayerRating = async (playerId: string) => getPlayerRatingCached({ loginId: playerId, userId: await requireUserId(playerId) })
 
 /**
  * The KST day the request lands on is part of the cache key, so the cached window moves on at midnight instead of at the cache lifetime.

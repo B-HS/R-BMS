@@ -50,6 +50,7 @@ const leaderboardRow = (id: string, dans: DisplayedDan[]): PlayerLeaderboardRow 
     dans,
     cleared_charts: 30,
     played_charts: 40,
+    rating: 41.5,
 })
 
 const router = { push: () => undefined, back: () => undefined, forward: () => undefined, refresh: () => undefined }
@@ -184,6 +185,16 @@ describe('플레이어 프로필', () => {
         const queryClient = seededClient()
         queryClient.setQueryData(QUERY_KEY.PLAYER.PROFILE(PROFILE_ID), profile(PROFILE_ID, extra))
         queryClient.setQueryData(QUERY_KEY.PLAYER.STATS(PROFILE_ID), { total_plays: 12, cleared: 5, lamps: [], scratch_auto_charts: 0 })
+        queryClient.setQueryData(QUERY_KEY.PLAYER.RATING(PROFILE_ID), {
+            total: 0,
+            normal_total: 0,
+            average: 0,
+            counted_charts: 0,
+            rated_charts: 0,
+            chart_limit: 30,
+            entries: [],
+            candidates: [],
+        })
         queryClient.setQueryData(QUERY_KEY.PLAYER.RECENT(PROFILE_ID, RECENT_PARAMS), {
             data: [],
             pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },

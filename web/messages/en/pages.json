@@ -955,7 +955,11 @@
             "versusNote": "Compares the EX SCORE of each chart's best record. Shown as wins-draws-losses.",
             "recentTitle": "Rivals' recent plays",
             "recentEmpty": "Your rivals have no recent plays.",
-            "recentLabel": "Rivals' recent plays"
+            "recentLabel": "Rivals' recent plays",
+            "overtakeTitle": "Charts a rival took from you",
+            "overtakeNote": "Charts where a rival passed your best score in the last 30 days. Take one back and it leaves the list.",
+            "overtakeLabel": "Charts where a rival passed your score",
+            "overtakeScore": "{rival, number} vs {own, number}"
         },
         "folderReplay": {
             "title": "Folders & replays",

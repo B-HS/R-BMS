@@ -1,7 +1,7 @@
 import { MIN_CLEAR_LAMP_ID, clearLampFromId, type AssistGrade } from '@server/dto/common'
 import { fillBlankText, toChartMeta, type ChartRow, type TableTextLookup } from '@server/service/domain/chart/chart.service'
 import { playDaysWindowOf, summarisePlayDays } from '@server/service/domain/fe/player-play-days'
-import { toPlayerProfile, type PlayerRow } from '@server/service/domain/player/player.service'
+import { NO_RANK_POINTS, toPlayerProfile, type PlayerRankPoints, type PlayerRow } from '@server/service/domain/player/player.service'
 import type { DisplayedDan } from '@server/dto/dan'
 import type { ChartSearchQuery, PlayerLeaderboardQuery } from '@server/dto/fe'
 
@@ -43,7 +43,8 @@ export type FeServiceDb = {
     searchCharts: (query: ChartSearchQuery, options: { extraMd5s: string[] }) => Promise<{ rows: ChartRow[]; total: number }>
     listRecentActivity: (limit: number) => Promise<ActivityRow[]>
     listPlayerRecent: (params: { userId: string; page: number; limit: number }) => Promise<{ rows: ActivityRow[]; total: number }>
-    listPlayerLeaderboard: (query: PlayerLeaderboardQuery) => Promise<{ rows: LeaderboardRow[]; total: number }>
+    /** `ratedUserIds` are the players that have a rating, highest first: the order of the `rating` sort. */
+    listPlayerLeaderboard: (query: PlayerLeaderboardQuery, options: { ratedUserIds: string[] }) => Promise<{ rows: LeaderboardRow[]; total: number }>
     countLampsByUser: (userId: string) => Promise<LampCountRow[]>
     listPlayerPlayedAts: (params: { userId: string; from: number; to: number }) => Promise<{ playedAts: number[]; previousPlayedAt: number | null }>
     summarise: () => Promise<{ charts: number; players: number; scores: number }>
@@ -79,19 +80,29 @@ export const toLampDistribution = (rows: LampCountRow[]) => {
     return [...counts.values()].map((entry) => ({ clear: clearLampFromId(entry.clear), assist_grade: entry.assistGrade, count: entry.count }))
 }
 
-export const toLeaderboardItem = (row: LeaderboardRow, dans: DisplayedDan[]) => ({
-    ...toPlayerProfile(row, row.plays),
+export const toLeaderboardItem = (row: LeaderboardRow, dans: DisplayedDan[], points: PlayerRankPoints, includeScratchAuto: boolean) => ({
+    ...toPlayerProfile(row, row.plays, points),
     dans,
     cleared_charts: row.clearedCharts,
     played_charts: row.playedCharts,
+    rating: includeScratchAuto ? points.total : points.normal,
 })
 
 export type FeServiceDeps = {
     db: FeServiceDb
     listDisplayedDans: (userIds: string[]) => Promise<Map<string, DisplayedDan[]>>
+    /** The rating of every player that has one. */
+    listRankPoints: () => Promise<Map<string, PlayerRankPoints>>
     lookupTableText?: TableTextLookup
     searchTableMd5s?: (query: string) => string[]
 }
+
+const orderRatedUserIds = (points: ReadonlyMap<string, PlayerRankPoints>, includeScratchAuto: boolean) =>
+    [...points]
+        .map(([userId, { total, normal }]) => ({ userId, rating: includeScratchAuto ? total : normal }))
+        .filter(({ rating }) => rating > 0)
+        .toSorted((left, right) => right.rating - left.rating)
+        .map(({ userId }) => userId)
 
 export const createFeService = (deps: FeServiceDeps) => ({
     searchCharts: async (query: ChartSearchQuery) => {
@@ -108,9 +119,15 @@ export const createFeService = (deps: FeServiceDeps) => ({
     },
 
     playerLeaderboard: async (query: PlayerLeaderboardQuery) => {
-        const { rows, total } = await deps.db.listPlayerLeaderboard(query)
+        const points = await deps.listRankPoints()
+        const { rows, total } = await deps.db.listPlayerLeaderboard(query, { ratedUserIds: orderRatedUserIds(points, query.include_scratch_auto) })
         const dansOf = await deps.listDisplayedDans(rows.map((row) => row.id))
-        return { items: rows.map((row) => toLeaderboardItem(row, dansOf.get(row.id) ?? [])), total }
+        return {
+            items: rows.map((row) =>
+                toLeaderboardItem(row, dansOf.get(row.id) ?? [], points.get(row.id) ?? NO_RANK_POINTS, query.include_scratch_auto),
+            ),
+            total,
+        }
     },
 
     playerStats: async (params: { userId: string; totalPlays: number }) => {

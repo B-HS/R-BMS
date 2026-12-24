@@ -955,7 +955,11 @@
             "versusNote": "곡마다 최고 기록의 EX SCORE 를 견줍니다. 승-무-패 순서입니다.",
             "recentTitle": "라이벌 최근 플레이",
             "recentEmpty": "라이벌의 최근 플레이가 없습니다.",
-            "recentLabel": "라이벌 최근 플레이 목록"
+            "recentLabel": "라이벌 최근 플레이 목록",
+            "overtakeTitle": "내 점수를 넘긴 곡",
+            "overtakeNote": "최근 30일 사이 라이벌이 내 최고 점수를 넘긴 곡입니다. 다시 넘기면 사라집니다.",
+            "overtakeLabel": "라이벌이 내 점수를 넘긴 곡 목록",
+            "overtakeScore": "{rival, number} 대 {own, number}"
         },
         "folderReplay": {
             "title": "폴더·리플레이",

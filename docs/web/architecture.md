@@ -94,6 +94,7 @@
 | GET | `/api/replays/[replayId]` | `app/api/replays/[replayId]/route.ts` | 없음 | `replay:{id}` |
 | GET | `/api/players/[playerId]` | `app/api/players/[playerId]/route.ts` | 없음 | `player:{id}` |
 | GET/PUT | `/api/players/[playerId]/rivals` | `.../rivals/route.ts` | GET 없음 / PUT 세션·본인 | `player-rivals:{id}` |
+| GET | `/api/players/[playerId]/rival-overtakes` | `.../rival-overtakes/route.ts` | Bearer 또는 세션·본인 | 없음(개인·비캐시) |
 | GET | `/api/players/[playerId]/scores` | `.../scores/route.ts` | 없음 | `player-scores:{id}` |
 | GET/PUT | `/api/players/[playerId]/settings/[name]` | `.../settings/[name]/route.ts` | Bearer·본인 | 없음(개인·비캐시) |
 | POST | `/api/courses` | `app/api/courses/route.ts` | Bearer | — |
@@ -135,6 +136,7 @@
 | GET | `/api/fe/leaderboards/players` | 종합 플레이어 랭킹. `include_scratch_auto=true` 면 SCRATCH AUTO 판까지 센다 | 없음 | `leaderboard-players` |
 | GET | `/api/fe/players/[playerId]/recent` | 플레이어의 모든 판을 `played_at`·점수 id 내림차순으로(차트 조인). `page`(기본 1)·`limit`(기본 20, 최대 100), 응답은 `{ success, data, pagination: { page, limit, total, totalPages } }`. 화면 제목은 "플레이 기록" | 없음 | `player-recent:{id}`(모든 페이지가 같은 태그) |
 | GET | `/api/fe/players/[playerId]/stats` | 플레이어 통계(램프 분포·레벨별 EX·플레이수) | 없음 | `player-stats:{id}` |
+| GET | `/api/fe/players/[playerId]/rating` | 종합 실력 수치(2026-12-24): 합계·평균, 합산한 곡, 올리기 좋은 곡. [ADR](../acknowledge/2026-12-24-adr-player-rating.md) | 없음 | `player-stats:{id}` |
 | GET | `/api/fe/players/[playerId]/play-days` | 일별 플레이 시간(2026-11-02): KST 날짜 30개(오래된 날부터) `{ days:[{ date, plays, play_ms }], total_plays, total_ms }`. 판 길이가 서버에 없어 판 끝 시각 `played_at` 의 간격으로 추정한다(앞 판 끝과 10분 이하면 그 간격, 아니면·첫 판은 2분, 판 끝 시각의 KST 날에 더함). 그 플레이어의 `score` 모든 판(ranked·SCRATCH AUTO 무관), `course_score` 는 읽지 않는다(코스 스테이지는 곡별 `score` 행으로 올라옴). 규칙은 `server/service/domain/fe/player-play-days.ts`. `'use cache'` 의 키에 KST 오늘 0시가 들어가 자정에 창이 넘어간다 | 없음 | `player-play-days:{id}` |
 | GET | `/api/fe/stats/summary` | 서버 통계(차트/플레이어/제출 수) | 없음 | `stats-summary` |
 | POST | `/api/fe/auth/login` | 웹 로그인(`{ id, password }` → 세션 쿠키만 세팅하고 `{ user: { id, login_id, name, role } }`. API 토큰은 만들지 않음. 5/min/IP, 게임용 `/api/auth/login` 과 같은 버킷) | 없음 | — |
@@ -151,7 +153,7 @@
 | GET | `/api/fe/me/dashboard/calendar?days=` | 활동 달력 `days`(1~371, 기본 182)일: 일별 판 수·추정 플레이 시간, 연속 일 | 세션 | `player-dashboard:{loginId}` |
 | GET | `/api/fe/me/dashboard/tables/[tableId]/progress` | 표 진행도: 전체·레벨별 램프 개수(`NoPlay` 포함)·플레이/전체 곡. 표 id 형식이 아니거나 없는 표는 404 `IR_TABLE_NOT_FOUND` | 세션 | `player-dashboard:{loginId}` |
 | GET | `/api/fe/me/dashboard/courses` | 코스 묶음별 전체·플레이·클리어 수와 최근 코스 기록 5 | 세션 | `player-dashboard:{loginId}` + `course-catalog` |
-| GET | `/api/fe/me/dashboard/rivals?limit=` | 라이벌의 최근 판(1~20, 기본 10)과 라이벌별 공통 곡 승·패·무 | 세션 | 없음(캐시하지 않음) |
+| GET | `/api/fe/me/dashboard/rivals?limit=` | 라이벌의 최근 판(1~20, 기본 10)과 라이벌별 공통 곡 승·패·무, 라이벌이 내 점수를 넘긴 곡(2026-12-24) | 세션 | 없음(캐시하지 않음) |
 | GET | `/api/fe/me/dashboard/replays?limit=` | 내 최근 리플레이(1~20, 기본 5) | 세션 | `player-dashboard:{loginId}` |
 | GET | `/api/fe/me/ai/profile` | 약점 프로필(`WeaknessProfileView`, §17-4). 공급자를 부르지 않는 결정론 GET | 세션 | 없음(`private, no-store`). 저장은 `play_profile` 지문 캐시 |
 | GET/POST | `/api/fe/me/ai/training-charts` | 내 훈련곡 목록(`used`·`limit` 20·`can_create`·`needs_key`) / 만들기(본문 `{ focus_key, intensity }`, 201, `maxDuration` 300. §17-2) | 세션 | 없음(`private, no-store`) |

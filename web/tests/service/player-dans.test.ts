@@ -3,8 +3,8 @@ import type { DisplayedDan } from '@server/dto/dan'
 import { createFeService, type FeServiceDb, type LeaderboardRow } from '@server/service/domain/fe/fe.service'
 import { createPlayerService, type PlayerRow } from '@server/service/domain/player/player.service'
 
-const ALICE: PlayerRow = { id: 'u_alice', loginId: 'alice', name: 'Alice', rank: '', rankPoints: 0, totalPlays: 0, role: 'user' }
-const BOB: PlayerRow = { id: 'u_bob', loginId: 'bob', name: 'Bob', rank: '', rankPoints: 0, totalPlays: 0, role: 'user' }
+const ALICE: PlayerRow = { id: 'u_alice', loginId: 'alice', name: 'Alice', rank: '', totalPlays: 0, role: 'user' }
+const BOB: PlayerRow = { id: 'u_bob', loginId: 'bob', name: 'Bob', rank: '', totalPlays: 0, role: 'user' }
 const ALICE_PLAYS = 12
 
 const GENOSIDE_SP_DAN: DisplayedDan = { system: 'genoside2018_sp', name: 'GENOSIDE 2018 SP', label: '発狂五段', assisted: false }
@@ -30,6 +30,7 @@ describe('플레이어 프로필의 표시 단위', () => {
         const asked: string[] = []
         const service = createPlayerService({
             db: { findByLoginId: async () => ALICE, findById: async () => ALICE, countScores: async () => ALICE_PLAYS },
+            rankPointsOf: async () => new Map([[ALICE.id, { total: 41.5, normal: 40 }]]),
             listDisplayedDans: async (userId) => {
                 asked.push(userId)
                 return [GENOSIDE_SP_DAN, GENOSIDE_SP_ASSISTED_DAN, STELLA_DAN]
@@ -43,8 +44,8 @@ describe('플레이어 프로필의 표시 단위', () => {
             id: 'alice',
             name: 'Alice',
             total_plays: ALICE_PLAYS,
-            rank_points: 0,
-            extra: { rank: '', dans: [GENOSIDE_SP_DAN, GENOSIDE_SP_ASSISTED_DAN, STELLA_DAN] },
+            rank_points: 41.5,
+            extra: { rank: '', normal_rank_points: 40, dans: [GENOSIDE_SP_DAN, GENOSIDE_SP_ASSISTED_DAN, STELLA_DAN] },
         })
     })
 
@@ -52,6 +53,7 @@ describe('플레이어 프로필의 표시 단위', () => {
         const asked: string[] = []
         const service = createPlayerService({
             db: { findByLoginId: async () => null, findById: async () => ALICE, countScores: async () => 0 },
+            rankPointsOf: async () => new Map([[ALICE.id, { total: 41.5, normal: 40 }]]),
             listDisplayedDans: async (userId) => {
                 asked.push(userId)
                 return []
@@ -59,7 +61,7 @@ describe('플레이어 프로필의 표시 단위', () => {
         })
 
         expect(await service.getProfileByLoginId('nobody')).toBeNull()
-        expect((await service.getProfileById(ALICE.id))?.extra).toEqual({ rank: '', dans: [] })
+        expect((await service.getProfileById(ALICE.id))?.extra).toEqual({ rank: '', normal_rank_points: 40, dans: [] })
         expect(asked).toEqual([ALICE.id])
     })
 })
@@ -69,6 +71,7 @@ describe('플레이어 순위의 표시 단위', () => {
         const asked: string[][] = []
         const service = createFeService({
             db: feDb([leaderboardRow(ALICE), leaderboardRow(BOB)]),
+            listRankPoints: async () => new Map([[ALICE.id, { total: 41.5, normal: 40 }]]),
             listDisplayedDans: async (userIds) => {
                 asked.push(userIds)
                 return new Map([[ALICE.id, [STELLA_DAN]]])
@@ -82,5 +85,31 @@ describe('플레이어 순위의 표시 단위', () => {
             ['alice', [STELLA_DAN]],
             ['bob', []],
         ])
+    })
+})
+
+describe('실력 수치로 정렬한 순위', () => {
+    test('정렬에는 높은 순의 플레이어 id 를 넘기고, 행의 수치는 SCRATCH AUTO 포함 여부를 따른다', async () => {
+        const orders: string[][] = []
+        const service = createFeService({
+            db: {
+                ...feDb([leaderboardRow(ALICE), leaderboardRow(BOB)]),
+                listPlayerLeaderboard: async (_query, { ratedUserIds }) => {
+                    orders.push(ratedUserIds)
+                    return { rows: [leaderboardRow(BOB), leaderboardRow(ALICE)], total: 2 }
+                },
+            },
+            listDisplayedDans: async () => new Map(),
+            listRankPoints: async () =>
+                new Map([
+                    [ALICE.id, { total: 30, normal: 30 }],
+                    [BOB.id, { total: 50, normal: 0 }],
+                ]),
+        })
+        const included = await service.playerLeaderboard({ sort: 'rating', page: 1, limit: 20, include_scratch_auto: true })
+        const excluded = await service.playerLeaderboard({ sort: 'rating', page: 1, limit: 20, include_scratch_auto: false })
+        expect(orders).toEqual([[BOB.id, ALICE.id], [ALICE.id]])
+        expect(included.items.map((item) => item.rating)).toEqual([50, 30])
+        expect(excluded.items.map((item) => item.rating)).toEqual([0, 30])
     })
 })

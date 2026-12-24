@@ -185,6 +185,7 @@ describe('표 제목으로 읽을 때 보강', () => {
         const service = createFeService({
             db,
             listDisplayedDans: async () => new Map(),
+            listRankPoints: async () => new Map(),
             lookupTableText: lookup,
             searchTableMd5s: (query) => (query === 'table' ? [MD5] : []),
         })
