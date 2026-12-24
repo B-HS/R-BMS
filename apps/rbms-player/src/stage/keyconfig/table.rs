@@ -107,6 +107,11 @@ impl Bindings {
         self.rows.iter().find(|(bound, ..)| *bound == target)
     }
 
+    /// Everything that has a key, with the key or the two keys it has.
+    pub(super) fn keys(&self) -> impl Iterator<Item = (Bindable, KeyBind)> + '_ {
+        self.rows.iter().filter_map(|(target, key, ..)| Some((*target, (*key)?)))
+    }
+
     pub(super) fn key_of(&self, target: Bindable) -> Option<KeyBind> {
         self.of(target).and_then(|(_, key, ..)| *key)
     }

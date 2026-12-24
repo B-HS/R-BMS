@@ -29,11 +29,15 @@ layout.OPTION = {
     NOTES_MONO = 934,
     BOMB_NOTE = 935,
     BOMB_WHITE = 936,
+    TIMING_TEXT = 937,
+    TIMING_INDICATOR = 938,
+    TIMING_BOTH = 939,
 }
 
 layout.OPTION_NAME = {
     FIELD = "Field Side",
     SCRATCH = "Scratch Side",
+    TIMING = "Fast-Slow Display",
     DETAIL = "Judge Detail",
     GRAPH = "Score Graph",
     LANES = "Lane Width",
@@ -53,6 +57,8 @@ layout.NOTE_SETS = {
 }
 
 layout.JUDGE_POSITION = { name = "Judge Position", id = 100 }
+layout.INDICATOR_POSITION = { name = "Indicator Position", id = 120 }
+layout.INDICATOR_OPACITY = { name = "Indicator Opacity", id = 121 }
 
 layout.PART = {
     LANE_BACKGROUND = 101,
@@ -353,6 +359,7 @@ function layout.of(mode, option)
     local lanes = LANE_WIDTH[option[layout.OPTION_NAME.LANES]] or LANE_WIDTH[layout.OPTION.LANES_NORMAL]
     local view = mode.sides == 1 and single(mode, option, lanes) or double(mode, option, lanes)
     view.mode = mode
+    view.fast_slow = option[layout.OPTION_NAME.TIMING] or layout.OPTION.TIMING_TEXT
     view.detail = option[layout.OPTION_NAME.DETAIL] or layout.OPTION.DETAIL_FAST_SLOW
     view.difference = option[layout.OPTION_NAME.DIFFERENCE] or layout.OPTION.DIFFERENCE_TARGET
     view.judge_shown = option[layout.OPTION_NAME.JUDGE] ~= layout.OPTION.JUDGE_HIDE

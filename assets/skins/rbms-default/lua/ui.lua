@@ -22,6 +22,7 @@ local OBJECT_LISTS = {
     "graph",
     "gaugegraph",
     "judgegraph",
+    "judgeindicator",
     "bpmgraph",
     "hiterrorvisualizer",
     "timingvisualizer",

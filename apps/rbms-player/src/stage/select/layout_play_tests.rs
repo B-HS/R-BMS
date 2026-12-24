@@ -384,3 +384,47 @@ fn the_ranking_panel_of_the_built_in_browser_names_the_chart_in_its_head() {
         (panel.x as u32..(panel.x + panel.w) as u32).all(|x| (panel.y as u32..panel.y as u32 + HEAD_H).all(|y| drawn(x, y) == named.pixel_at(x, y)));
     assert!(matches_named, "the built-in browser's panel is not the one with the chart's name in its head");
 }
+
+/// A folder no chart of the fixture is in: where the songs were before they were moved.
+const MOVED_FROM: &str = "/songs/before-the-move/alpha.bms";
+
+/// Where the library lists the first chart.
+fn listed_at(browser: &Browser) -> String {
+    let songs = browser.app.shared.library.songs();
+    songs.iter().find(|entry| entry.md5 == FIRST_CHART).map(|entry| entry.path.to_string_lossy().into_owned()).expect("the fixture lists its first chart")
+}
+
+/// A replay names the file its chart was in when it was recorded. The songs may have been moved
+/// since, or the settings brought to another machine: the chart is looked for by its hash, and the
+/// file it is in now is the one that is opened.
+#[test]
+fn a_replay_of_a_chart_that_was_moved_opens_the_chart_where_it_is_now() {
+    let recorded = Replay { chart_path: MOVED_FROM.to_string(), ..a_replay("RANDOM", REPLAY_SEED) };
+    let mut browser = browser_with_a_run("replay-moved", true, Some(recorded));
+    let now_at = listed_at(&browser);
+    open_the_modal(&mut browser);
+    browser.key(KeyCode::Enter);
+    assert_ne!(now_at, MOVED_FROM, "the fixture's chart is where it is said to have been moved from");
+    assert_eq!(browser.app.shared.chart_path, now_at);
+    assert!(browser.app.shared.replay.is_some(), "the chart is not opened as a replay");
+}
+
+/// The hash is read whatever case it is written in, a chart that is still where it was recorded is
+/// played from there though the library has a copy of it, and a chart the library has nowhere is
+/// looked for where it was.
+#[test]
+fn a_replay_is_played_from_the_file_it_was_recorded_on_while_that_is_there() {
+    const COPY: &str = "/songs/copy/alpha.bms";
+    let browser = Browser::three_songs("replay-copies");
+    let here = listed_at(&browser);
+    let mut songs = browser.app.shared.library.songs().to_vec();
+    let original = songs.iter().find(|entry| entry.md5 == FIRST_CHART).cloned().expect("the fixture lists its first chart");
+    songs.insert(0, rbms_library::SongEntry { path: COPY.into(), ..original });
+    let library = rbms_library::Library::from_songs(songs);
+    let on = |chart_path: &str, md5: &str| Replay { chart_path: chart_path.to_string(), md5: md5.to_string(), ..a_replay("OFF", REPLAY_SEED) };
+    let played_from = |replay: Replay| crate::app_play::chart_file_of(&replay, &library);
+    assert_eq!(played_from(on(&here, FIRST_CHART)), here);
+    assert_eq!(played_from(on(MOVED_FROM, &FIRST_CHART.to_uppercase())), COPY);
+    assert_eq!(played_from(on(MOVED_FROM, "0123456789abcdef")), MOVED_FROM);
+    assert_eq!(played_from(on(MOVED_FROM, "")), MOVED_FROM);
+}

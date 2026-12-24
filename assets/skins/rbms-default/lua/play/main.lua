@@ -15,17 +15,29 @@ local BOMB_UP_TO_GREAT = 1
 local CLOSING = 500
 local FAILED = { cover_alpha = 200, cover_fade = 400, size = theme.type.display, slide = 300, at = 150 }
 
-local function chosen(name, first, second)
-    return { name = name, item = { first, second }, def = first.name }
+local LANE, JUDGE, INFO = "lane", "judge", "info"
+
+local function chosen(name, first, second, group)
+    return { name = name, item = { first, second }, def = first.name, play = group }
 end
 
 local function properties(mode)
     local option, name = layout.OPTION, layout.OPTION_NAME
-    local list = { chosen(name.LANES, { name = "Normal", op = option.LANES_NORMAL }, { name = "Wide", op = option.LANES_WIDE }) }
+    local list = { chosen(name.LANES, { name = "Normal", op = option.LANES_NORMAL }, { name = "Wide", op = option.LANES_WIDE }, LANE) }
     if mode.sides == 1 and mode.scratch then
-        table.insert(list, chosen(name.FIELD, { name = "Left", op = option.FIELD_LEFT }, { name = "Right", op = option.FIELD_RIGHT }))
-        table.insert(list, chosen(name.SCRATCH, { name = "Left", op = option.SCRATCH_LEFT }, { name = "Right", op = option.SCRATCH_RIGHT }))
+        table.insert(list, chosen(name.FIELD, { name = "Left", op = option.FIELD_LEFT }, { name = "Right", op = option.FIELD_RIGHT }, LANE))
+        table.insert(list, chosen(name.SCRATCH, { name = "Left", op = option.SCRATCH_LEFT }, { name = "Right", op = option.SCRATCH_RIGHT }, LANE))
     end
+    table.insert(list, {
+        name = name.TIMING,
+        item = {
+            { name = "Text", op = option.TIMING_TEXT },
+            { name = "Indicator", op = option.TIMING_INDICATOR },
+            { name = "Text + Indicator", op = option.TIMING_BOTH },
+        },
+        def = "Text",
+        play = JUDGE,
+    })
     table.insert(list, {
         name = name.DETAIL,
         item = {
@@ -34,6 +46,7 @@ local function properties(mode)
             { name = "Off", op = option.DETAIL_OFF },
         },
         def = "Fast-Slow",
+        play = JUDGE,
     })
     table.insert(list, {
         name = name.DIFFERENCE,
@@ -43,11 +56,14 @@ local function properties(mode)
             { name = "Off", op = option.DIFFERENCE_OFF },
         },
         def = "Target",
+        play = INFO,
     })
-    table.insert(list, parts.shown_or_hidden(name.JUDGE, option.JUDGE_SHOW, option.JUDGE_HIDE))
-    table.insert(list, chosen(name.NPS, { name = "On", op = option.NPS_ON }, { name = "Off", op = option.NPS_OFF }))
+    local judge = parts.shown_or_hidden(name.JUDGE, option.JUDGE_SHOW, option.JUDGE_HIDE)
+    judge.play = JUDGE
+    table.insert(list, judge)
+    table.insert(list, chosen(name.NPS, { name = "On", op = option.NPS_ON }, { name = "Off", op = option.NPS_OFF }, INFO))
     if mode.sides == 1 then
-        table.insert(list, chosen(name.GRAPH, { name = "On", op = option.GRAPH_ON }, { name = "Off", op = option.GRAPH_OFF }))
+        table.insert(list, chosen(name.GRAPH, { name = "On", op = option.GRAPH_ON }, { name = "Off", op = option.GRAPH_OFF }, INFO))
     end
     if mode.scratch then
         local sets = {}
@@ -61,7 +77,11 @@ local function properties(mode)
 end
 
 local function offsets(mode)
-    local list = { { name = layout.JUDGE_POSITION.name, id = layout.JUDGE_POSITION.id, y = true } }
+    local list = {
+        { name = layout.JUDGE_POSITION.name, id = layout.JUDGE_POSITION.id, y = true, play = JUDGE },
+        { name = layout.INDICATOR_POSITION.name, id = layout.INDICATOR_POSITION.id, y = true, play = JUDGE },
+        { name = layout.INDICATOR_OPACITY.name, id = layout.INDICATOR_OPACITY.id, a = true, play = JUDGE },
+    }
     for _, row in ipairs(layout.PART_ROWS) do
         if mode.sides == 1 or not row.single_only then
             table.insert(list, { name = row.name, id = row.id, a = true })

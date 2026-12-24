@@ -30,6 +30,7 @@
 mod bpm;
 mod gauge_graph;
 mod hit_error;
+mod judge_indicator;
 #[cfg(test)]
 mod limit_tests;
 mod notes_dist;
@@ -58,6 +59,8 @@ pub(crate) use bpm::{BpmGraphBody, draw_bpm_graph};
 pub use gauge_graph::{GAUGE_SAMPLE_MS, GaugeHistory};
 pub(crate) use gauge_graph::{GaugeGraphBody, draw_gauge_graph};
 pub(crate) use hit_error::{HitErrorBody, draw_hit_error};
+pub use judge_indicator::{INDICATOR_WINDOWS, IndicatorHit, IndicatorScale, MARK_SHOWN_US};
+pub(crate) use judge_indicator::{JudgeIndicatorBody, draw_judge_indicator};
 pub use notes_dist::{EARLY_LATE_BUCKETS, JUDGEMENTS, NOTE_KINDS, NoteDistribution, PlayCursor};
 pub(crate) use notes_dist::{JudgeGraphBody, draw_judge_graph};
 pub(crate) use radar::{RadarImage, RadarValues};
@@ -329,6 +332,7 @@ pub(crate) fn build_graph(
     let distribution = notes_dist::build(def, id, warnings);
     bpm::build(def, id, warnings)
         .or_else(|| hit_error::build(def, id, warnings))
+        .or_else(|| judge_indicator::build(def, id, warnings))
         .or_else(|| timing_vis::build(def, id, warnings))
         .or_else(|| timing_dist::build(def, id, warnings))
         .or(distribution)

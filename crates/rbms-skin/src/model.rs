@@ -15,7 +15,7 @@
 mod graphs;
 mod objects;
 
-pub use graphs::{BpmGraph, GaugeGraph, HitErrorVisualizer, JudgeGraph, TimingDistributionGraph, TimingVisualizer};
+pub use graphs::{BpmGraph, GaugeGraph, HitErrorVisualizer, JudgeGraph, JudgeIndicator, TimingDistributionGraph, TimingVisualizer};
 pub use objects::{
     BgaDef, FloatValueDef, GaugeDef, GraphDef, HiddenCover, ImageDef, ImageSet, JudgeDef, LiftCover, NoteSet, PmChara, Practice, SkinConfigurationProperty,
     SkinPreview, SliderDef, SongList, TextDef, ValueDef,
@@ -284,6 +284,34 @@ pub struct Category {
     pub item: Vec<String>,
 }
 
+/// The group of the play menu a row of a play skin belongs in, for a row that changes how the
+/// player plays rather than how the skin looks.
+///
+/// This is an R-BMS extension: a property or an offset names its group with `play`
+/// ([`PlayGroup::named`]), and the reference ignores the key. A row that names none is the skin
+/// menu's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayGroup {
+    /// The lanes: how wide they are and which side they stand on.
+    Lane,
+    /// What is said of a judgement, and where.
+    Judge,
+    /// What else is written on the screen while a chart plays.
+    Info,
+}
+
+impl PlayGroup {
+    /// The group a document names `name`, or `None` for a name that is no group's.
+    pub fn named(name: &str) -> Option<PlayGroup> {
+        match name {
+            "lane" => Some(PlayGroup::Lane),
+            "judge" => Some(PlayGroup::Judge),
+            "info" => Some(PlayGroup::Info),
+            _ => None,
+        }
+    }
+}
+
 /// One customisation choice the document offers, with the option ids each item enables.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
@@ -292,6 +320,9 @@ pub struct PropertyDef {
     pub name: String,
     pub item: Vec<PropertyItem>,
     pub def: Option<String>,
+    /// The group of the play menu the row is listed in ([`PlayGroup`]), or empty for a row of the
+    /// skin menu.
+    pub play: String,
 }
 
 /// One item of a [`PropertyDef`], naming the option id it turns on.
@@ -325,6 +356,9 @@ pub struct OffsetDef {
     pub h: bool,
     pub r: bool,
     pub a: bool,
+    /// The group of the play menu the row is listed in ([`PlayGroup`]), or empty for a row of the
+    /// skin menu.
+    pub play: String,
 }
 
 /// The colour id that names no colour. A `tint` below zero tints nothing, and it is how a note
@@ -628,6 +662,8 @@ pub struct SkinDef {
     pub judgegraph: Vec<JudgeGraph>,
     pub bpmgraph: Vec<BpmGraph>,
     pub hiterrorvisualizer: Vec<HitErrorVisualizer>,
+    /// The judgement indicators, an R-BMS extension ([`JudgeIndicator`]).
+    pub judgeindicator: Vec<JudgeIndicator>,
     pub timingvisualizer: Vec<TimingVisualizer>,
     pub timingdistributiongraph: Vec<TimingDistributionGraph>,
     pub note: Option<NoteSet>,
@@ -686,6 +722,7 @@ impl Default for SkinDef {
             judgegraph: Vec::new(),
             bpmgraph: Vec::new(),
             hiterrorvisualizer: Vec::new(),
+            judgeindicator: Vec::new(),
             timingvisualizer: Vec::new(),
             timingdistributiongraph: Vec::new(),
             note: None,

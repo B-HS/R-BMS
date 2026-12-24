@@ -803,7 +803,7 @@ impl SelectState {
         match Replay::load(&dir.join(file)) {
             Ok(rp) => {
                 self.record_modal = None;
-                shared.chart_path = rp.chart_path.clone();
+                shared.chart_path = crate::app_play::chart_file_of(&rp, &shared.library);
                 shared.replay = Some(rp);
                 self.stop_preview(shared);
                 match shared.load() {

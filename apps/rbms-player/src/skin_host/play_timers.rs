@@ -273,6 +273,14 @@ pub fn judge_regions(def: &SkinDef) -> usize {
     usize::try_from(regions).unwrap_or_default()
 }
 
+/// How many regions the judgement indicators a play skin places split the lanes into, counted as
+/// [`judge_regions`] counts the judge objects'. They are asked apart because a skin may show an
+/// indicator while it hides the judgement.
+pub fn indicator_regions(def: &SkinDef) -> usize {
+    let placed = def.destination.iter().filter_map(|placed| def.judgeindicator.iter().find(|indicator| indicator.id == placed.id));
+    placed.filter_map(|indicator| usize::try_from(indicator.index).ok()).map(|index| index + 1).max().unwrap_or_default()
+}
+
 /// The region a judgement in `lane` belongs to: the lane's place in the chart over how many lanes
 /// make a region (`JudgeManager.java:677`), both divisions whole.
 ///

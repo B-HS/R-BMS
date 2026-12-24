@@ -1,6 +1,6 @@
 # 플레이 옵션
 
-> 최종 갱신 2026-11-19 · 대응 커밋 `b47398a`·`e62240d`·`c4e75c2`·`df80201`·`1eb4768`·`3c546d3`·`37e8ddd`·`51f4884`. 반영한 변경: 2026-11-19 기능 고도화(새 19~24절: 출력 장치 지연 보정 OUTPUT LATENCY, 창 모드 FULLSCREEN, 컨트롤러 ESC 와 키 조합, 플레이 화면의 출발 폴더·옵션 줄·NPS, LAYOUT PICK 재생 미리보기와 결과 화면 capture, 사용자 오프셋의 단위. 5.1절의 키 설정 행, 8절의 위치 행, 10.13절의 표시 목록, 10.16절의 미리보기 행, 17절의 선곡 화면 구성 문장을 고침). 램프 반 쪼개기(요구 13)는 구현 중이라 이 문서에 아직 없다. 이전: 최종 갱신 2026-11-04 · 대응 커밋 2026-11-04 AI 훈련곡 작업(커밋 예정). 반영한 변경: 2026-11-04 내 폴더(MY FOLDERS)의 없는 곡 흐린 줄·받기 모달·서버가 만든 훈련곡 받기(새 13.6절, 13.2절·13.3절 끝에 한 줄씩). 이전: 최종 갱신 2026-10-29 · 대응 커밋 `cf8afe5`·`435839e`·`c38a7ea`·`9f1b484`(웨이브 1). 반영한 변경: 2026-10-29 선곡에서 배치를 써서 미리 보고 치는 LAYOUT PICK(새 10.16절, 5.1절의 키 행), 플레이 배속 PLAYBACK RATE(새 18절, 2절 표의 새 행, 7.2·7.4·7.5절의 새 행, 9.3절의 연습 수리, 10.2절의 판의 종류 새 행), 선곡 정보창의 새 배치와 NPS 평균·최고, 글자 넘침 overflow 3(17.2절), 선곡 음량 슬라이더가 진짜 마스터를 움직이고 미리듣기 키음이 Key 버스로 울리는 것(새 17.6절), 2026-10-24 UI 언어 LANGUAGE(새 15절), 선곡의 랭킹 모드와 설정 RANKING KEYS(새 16절), IIDX 식 기본 스킨 선곡 화면(새 17절), 리플레이의 배치로 치기(새 10.15절), 코스 막대 위에서 연습 키가 코스를 시작(9절, 13.3절의 모달 문구 언어), 2026-10-23 노트를 친 판의 Esc 는 결과 화면(코스 도중은 FAILED 코스 결과까지. 10.2절의 도중 포기 행, 10.6절 5번), SCRATCH AUTO COLOR 행과 색 접이(2절, 7.2절, 10.5절 끝), COURSE GAUGE 설정과 코스 시작 게이지·9칸 이월·ln/cn/hcn 제약·제출 게이지(새 10.14절, 10.13절 4번), 선곡 패널 키의 스킨 opt-in(12.2절, 12.7절), 없는 곡 보이기·다운로드 폴더·다운로드 모달(새 13절), 연습 패널의 GAUGE CATEGORY 에 IIDX(9.1절), 2026-10-22 선곡 옵션 패널 1~3 의 새 배치와 켬·끔 토글, F1 오버레이 홀드 키(새 12절, 2절 표의 "바꾸는 곳" 칸), 램프 등급과 코스 스테이지의 게이지(새 10.13절, 10.1·10.2·10.6·10.12절의 해당 칸), PLAY 메뉴의 색 행 접이(7.2·7.3·7.4절), 2026-10-20 과거 판 trace 소급(웹 AI 기능 W6, 10.12절의 소급·소급 실행·설정·테스트·남은 것 행, 10.1절의 `play_trace` 행), 2026-10-20 판별 trace(웹 AI 기능 W4 클라이언트, 10.1절의 `play_trace`·`ir_sync`·`pending-runs` 행, 10.9절의 trace 행, 새 10.12절), 2026-10-19 기록 목표의 진행 중 값이 그 기록 판의 노트별 판정을 따름(11.7절, 8절의 점수 차 행), 2026-10-19 노트를 하나도 치지 않은 판은 Esc·앱 종료로 남기지 않음(10.2절의 도중 포기·앱 종료 행), 2026-10-15 S19 의 입력 시각과 KEY·PAD DEBOUNCE(3.4절), 기록 정의(규칙 세대 4: avgjudge·BP·코스 스테이지 콤보·풀콤·TOTAL 어시스트, Esc 판은 모두 저장과 코스 도중 Esc: 10.2절의 FAILED·TOTAL·Esc 행, 새 10.11절), 0.1.4 의 기록 동기화와 Esc 포기 판 저장(10.1·10.2·10.4·10.8절과 새 10.9절, 커밋 `5f4a9a2`), 저장 스레드와 리플레이 보존(10.10절), 웨이브 20(점수 서버가 SCRATCH AUTO 판을 순위에 올리되 기본 목록에서는 숨긴다: 10.2절의 SCRATCH AUTO·코스 행. 결과 화면은 그 순위를 `IR: RANK #n (SCRATCH AUTO)` 로 쓴다), 웨이브 18(SCRATCH AUTO 의 새 규칙과 모든 판의 저장·전송: 10절, 같은 배치로 다시 하기: 10.7절), 웨이브 16(기록이 저장되는 조건과 SCRATCH AUTO: 10절, 목표 점수와 TARGET FALLBACK·TARGET RATE: 11절, 리플레이를 본 뒤 설정이 그대로 남는 것: 10.2절), 웨이브 14(플레이 중 조작: START + 턴테이블의 1 단위 걸음과 리프트 조합, 판정 오프셋의 출하 키와 누름 반복, 스크래치 역방향 키의 출하: 2절의 "바꾸는 곳" 열, 5절), 웨이브 13(판정 오프셋을 원본의 노트 표시 타이밍으로: 1~3절, 7.4절. 기본 스킨의 판정선을 필드 맨 아래로: 8절), 웨이브 12(연습 패널의 숫자 행: 9절)
+> 최종 갱신 2026-12-24(5.1절 키 설정 그림, 7.2절 묶음 다시 나눔, 8.1절 판정 인디케이터, 25절 수직동기화·FPS 표시). 이전: 최종 갱신 2026-11-19 · 대응 커밋 `b47398a`·`e62240d`·`c4e75c2`·`df80201`·`1eb4768`·`3c546d3`·`37e8ddd`·`51f4884`. 반영한 변경: 2026-11-19 기능 고도화(새 19~24절: 출력 장치 지연 보정 OUTPUT LATENCY, 창 모드 FULLSCREEN, 컨트롤러 ESC 와 키 조합, 플레이 화면의 출발 폴더·옵션 줄·NPS, LAYOUT PICK 재생 미리보기와 결과 화면 capture, 사용자 오프셋의 단위. 5.1절의 키 설정 행, 8절의 위치 행, 10.13절의 표시 목록, 10.16절의 미리보기 행, 17절의 선곡 화면 구성 문장을 고침). 램프 반 쪼개기(요구 13)는 구현 중이라 이 문서에 아직 없다. 이전: 최종 갱신 2026-11-04 · 대응 커밋 2026-11-04 AI 훈련곡 작업(커밋 예정). 반영한 변경: 2026-11-04 내 폴더(MY FOLDERS)의 없는 곡 흐린 줄·받기 모달·서버가 만든 훈련곡 받기(새 13.6절, 13.2절·13.3절 끝에 한 줄씩). 이전: 최종 갱신 2026-10-29 · 대응 커밋 `cf8afe5`·`435839e`·`c38a7ea`·`9f1b484`(웨이브 1). 반영한 변경: 2026-10-29 선곡에서 배치를 써서 미리 보고 치는 LAYOUT PICK(새 10.16절, 5.1절의 키 행), 플레이 배속 PLAYBACK RATE(새 18절, 2절 표의 새 행, 7.2·7.4·7.5절의 새 행, 9.3절의 연습 수리, 10.2절의 판의 종류 새 행), 선곡 정보창의 새 배치와 NPS 평균·최고, 글자 넘침 overflow 3(17.2절), 선곡 음량 슬라이더가 진짜 마스터를 움직이고 미리듣기 키음이 Key 버스로 울리는 것(새 17.6절), 2026-10-24 UI 언어 LANGUAGE(새 15절), 선곡의 랭킹 모드와 설정 RANKING KEYS(새 16절), IIDX 식 기본 스킨 선곡 화면(새 17절), 리플레이의 배치로 치기(새 10.15절), 코스 막대 위에서 연습 키가 코스를 시작(9절, 13.3절의 모달 문구 언어), 2026-10-23 노트를 친 판의 Esc 는 결과 화면(코스 도중은 FAILED 코스 결과까지. 10.2절의 도중 포기 행, 10.6절 5번), SCRATCH AUTO COLOR 행과 색 접이(2절, 7.2절, 10.5절 끝), COURSE GAUGE 설정과 코스 시작 게이지·9칸 이월·ln/cn/hcn 제약·제출 게이지(새 10.14절, 10.13절 4번), 선곡 패널 키의 스킨 opt-in(12.2절, 12.7절), 없는 곡 보이기·다운로드 폴더·다운로드 모달(새 13절), 연습 패널의 GAUGE CATEGORY 에 IIDX(9.1절), 2026-10-22 선곡 옵션 패널 1~3 의 새 배치와 켬·끔 토글, F1 오버레이 홀드 키(새 12절, 2절 표의 "바꾸는 곳" 칸), 램프 등급과 코스 스테이지의 게이지(새 10.13절, 10.1·10.2·10.6·10.12절의 해당 칸), PLAY 메뉴의 색 행 접이(7.2·7.3·7.4절), 2026-10-20 과거 판 trace 소급(웹 AI 기능 W6, 10.12절의 소급·소급 실행·설정·테스트·남은 것 행, 10.1절의 `play_trace` 행), 2026-10-20 판별 trace(웹 AI 기능 W4 클라이언트, 10.1절의 `play_trace`·`ir_sync`·`pending-runs` 행, 10.9절의 trace 행, 새 10.12절), 2026-10-19 기록 목표의 진행 중 값이 그 기록 판의 노트별 판정을 따름(11.7절, 8절의 점수 차 행), 2026-10-19 노트를 하나도 치지 않은 판은 Esc·앱 종료로 남기지 않음(10.2절의 도중 포기·앱 종료 행), 2026-10-15 S19 의 입력 시각과 KEY·PAD DEBOUNCE(3.4절), 기록 정의(규칙 세대 4: avgjudge·BP·코스 스테이지 콤보·풀콤·TOTAL 어시스트, Esc 판은 모두 저장과 코스 도중 Esc: 10.2절의 FAILED·TOTAL·Esc 행, 새 10.11절), 0.1.4 의 기록 동기화와 Esc 포기 판 저장(10.1·10.2·10.4·10.8절과 새 10.9절, 커밋 `5f4a9a2`), 저장 스레드와 리플레이 보존(10.10절), 웨이브 20(점수 서버가 SCRATCH AUTO 판을 순위에 올리되 기본 목록에서는 숨긴다: 10.2절의 SCRATCH AUTO·코스 행. 결과 화면은 그 순위를 `IR: RANK #n (SCRATCH AUTO)` 로 쓴다), 웨이브 18(SCRATCH AUTO 의 새 규칙과 모든 판의 저장·전송: 10절, 같은 배치로 다시 하기: 10.7절), 웨이브 16(기록이 저장되는 조건과 SCRATCH AUTO: 10절, 목표 점수와 TARGET FALLBACK·TARGET RATE: 11절, 리플레이를 본 뒤 설정이 그대로 남는 것: 10.2절), 웨이브 14(플레이 중 조작: START + 턴테이블의 1 단위 걸음과 리프트 조합, 판정 오프셋의 출하 키와 누름 반복, 스크래치 역방향 키의 출하: 2절의 "바꾸는 곳" 열, 5절), 웨이브 13(판정 오프셋을 원본의 노트 표시 타이밍으로: 1~3절, 7.4절. 기본 스킨의 판정선을 필드 맨 아래로: 8절), 웨이브 12(연습 패널의 숫자 행: 9절)
 > 대상: 플레이 중 스크롤·가림막·판정 타이밍을 정하는 옵션과 그 키, 그 옵션을 바꾸는 화면인 PLAY 메뉴(7절), 기본 스킨의 판정 표시(8절), 연습 패널(9절), 선곡의 옵션 패널 1~3(12절), 언어(15절), 랭킹 모드(16절), 선곡 화면의 새 구성과 음량(17절), 선곡의 배치 지정(10.16절), 플레이 배속(18절), 출력 장치 지연 보정(19절), 창 모드 FULLSCREEN(20절), 컨트롤러 ESC 와 키 조합(21절), 플레이 화면의 출발 폴더·옵션 줄·NPS(22절), LAYOUT PICK 재생 미리보기와 결과 화면 capture(23절), 사용자 오프셋의 단위(24절). 스킨이 그리는 옵션(Lane Width 등)과 부위별 불투명도는 [skin.md](./skin.md) 3.4절, 구현 위치는 [crates.md](./crates.md)를 본다. PLAY 메뉴의 설계는 [plan/2026-10-11-play-menu.md](./plan/2026-10-11-play-menu.md).
 > beatoraja 원본의 같은 기능이 기준이다. 다르게 한 곳은 "원본과 다른 점" 열에 이유를 적는다.
 
@@ -121,6 +121,8 @@ JUDGE OFFSET 은 노트 필드를 그리는 시각에만 더해진다. 원본이
 | 항목 | 내용 |
 | --- | --- |
 | 키 설정 화면을 여는 길 | 선곡에서 `F5`, Settings 의 `KEY CONFIG >` 단추 또는 `F5`, 스킨 브라우저의 숫자 `6` |
+| 화면 구성(2026-12-24) | 왼쪽이 동작 표(동작, 키보드, 컨트롤러), 오른쪽이 그림이다. 위는 편집 중인 모드의 레인을 플레이 화면과 같은 순서로(턴테이블은 바깥쪽), 가운데는 키보드 전체, 아래는 커서가 있는 동작의 키와 그 키를 함께 쓰는 다른 동작이다. 레인의 색이 표의 줄 앞, 레인 그림, 키보드의 키에 같이 칠해진다. 레인이 아닌 동작의 키는 회색, 비어 있는 키는 어둡게, 부딪히는 키는 빨강이다. [ADR](./acknowledge/2026-12-24-adr-key-config-picture.md) |
+| 그림으로 옮기기 | 레인이나 키를 누르면 표의 그 줄로 간다. 고른 칸을 다시 누르면 새 키를 기다린다. 조작에 쓰지 않는 키를 키보드에서 누르면 그 키가 하는 일의 줄로 간다. 휠로 표를 넘긴다 |
 | 사용자 지정 범위 | 레인과 스크래치 역방향, 플레이 조작 21종(2026-11-19 에 ESC 를 더함), 선곡 단축키 11종(난이도표 다시 받기 `F6`, 배치 지정 `Y` 포함), 화면 여는 키 6종(PLAY 메뉴 `F8` 포함), 스킨 브라우저 숫자 키 8종, 결과 3종(재도전 `R`, 다음 곡 `N`, 배치 저장 `P`), 리플레이 분석 6종(배치로 치기 `J` 포함). 키보드와 컨트롤러 둘 다(옵션 오버레이 두 키와 상세 패널 홀드 키는 키보드 전용). 조작·단축키는 키 하나 대신 두 개를 함께 누르는 조합에도 묶을 수 있다(레인·스크래치 역방향은 단일 키만. 21절) |
 | 고정 키 | `Esc`, `Enter`, 화살표, `H`(키 안내)와 각 메뉴 안의 키. `Esc` 는 컨트롤러 버튼이나 다른 키에도 조작 `ESC` 로 줄 수 있다(21절) |
 | 레인 커버 조작 | `RIGHT` = 더 가림(LANE COVER DOWN), `LEFT` = 덜 가림(LANE COVER UP), `BACKSLASH` = 켬·끔. 커버가 꺼져 있을 때 값을 바꾸면 발치의 COVER 수치가 1.5초 동안 뜬다 |
@@ -131,6 +133,10 @@ JUDGE OFFSET 은 노트 필드를 그리는 시각에만 더해진다. 원본이
 | 난이도표 다시 받기 | 선곡에서 `F6`(RELOAD DIFFICULTY TABLES, 설정 파일 키 `reload_tables`, 키 설정 화면에서 바꿀 수 있고 패드에도 줄 수 있다). 등록한 표를 전부 다시 받는다. 검색어를 치는 중에는 듣지 않는다. 표 하나만 받으려면 Tables 화면(`T`)에서 `R`, 전부는 `A`. 저장과 다시 받기의 규칙은 `README.md` 의 Difficulty tables 절 |
 | 배치 지정 | 선곡에서 `Y`(LAYOUT PICK, 설정 파일 키 `layout_pick`, 키 설정 화면의 Browser 그룹에서 바꿀 수 있고 패드에도 줄 수 있다). 커서가 차트 막대일 때만 열린다. 검색어를 치는 중에 누르면 검색을 끝내고 연다. `Y` 는 출하 레인 키·플레이 조작 키·다른 선곡 단축키 어디에도 쓰이지 않는다. 이미 `Y` 를 다른 선곡 단축키에 둔 키 설정 파일에서는 LAYOUT PICK 이 키 없이 남는다. 화면은 10.16절 |
 | 저장 | `~/.config/rbms/keyconfig.ron`. 이전 파일은 그대로 읽히고 없는 항목은 기본 키로 채워진다. 조합은 두 키 이름을 `+` 로 이은 토큰(`A+B`)이고 컨트롤러 조합은 `pad.control_chords`·`pad.shortcut_chords` 에 있다(21절). 단, 파일에 없는 단축키의 기본 키를 같은 화면의 다른 단축키가 파일에서 이미 쓰고 있으면 그 단축키는 미지정으로 읽힌다(사용자가 고른 키가 이긴다. 예: FOLDERS 를 `F8` 로 옮겨 둔 파일에서 PLAY MENU 는 키 없음으로 나오고 키 설정 화면에서 새로 지정한다). 나중에 출하 키가 생긴 것(판정 오프셋 두 키, 스크래치 역방향 키)의 규칙은 5.3절과 5.4절 |
+
+![키 설정 화면, 바꾸기 전](./assets/2026-12-24/key-config-before.png)
+
+![키 설정 화면(7키, LANE 2 에 커서)](./assets/2026-12-24/key-config-after.png)
 
 ### 5.2 플레이 중 START·SELECT 조합
 
@@ -226,7 +232,7 @@ START + 턴테이블의 세부
 | 색 행과 색 채널 행(7.2절) | `apps/rbms-player/src/skin_select.rs`(`SkinRow::Color`·`ColorChannel`·`ColorChannels`, `color_for`·`set_color_for`·`reset_color_for`, 프리셋 `COLOR_PRESETS`), PLAY 메뉴의 접이 `stage/play_menu/rows.rs`(`Fold::Color`·`Fold::ColorChannels`), 16진 입력 `apps/rbms-player/src/number_row.rs`(`begin_hex_edit`, `typed_color`), 견본 사각형 `stage/preview_menu.rs`(`ColorCell`), 저장 `crates/rbms-config/src/schema.rs`(`SkinCustomisation.colors`) |
 | 목표 점수(TARGET, TARGET FALLBACK, TARGET RATE. 11절) | 목표와 물러나는 순서 `apps/rbms-player/src/target.rs`(`resolve`, `settle`, `target_ex`, `target_name`), 설정 필드와 어휘 `crates/rbms-config/src/judge.rs`(`ScoreTarget`, `FALLBACKS`, `label_then`)·`schema.rs`(`JudgeOptions.target_fallback`, `target_rate_percent`), 행 `settings.rs`(`SettingId::TargetFallback`, `TargetRate`), 판이 쓰는 곳 `app_result.rs`(`run_target`, `target_context`)와 `stage/play/mod.rs`(`ensure_pace_target`), 스킨에 넘기는 곳 `skin_host/options.rs`(`OptionsState::paced_by`, `SettingsView::target_text`)·`skin_screen.rs`(`PlayDraw::paced_by`)·`skin_host/select/bridge.rs`(`target_stand_in_on`) |
 | 미리보기의 대상과 계산 요약 | `apps/rbms-player/src/skin_preview/target.rs`(`PlayTarget`, `SpeedReadout`, `PlayTarget::readout`) |
-| 행이 속한 묶음 | `crates/rbms-config/src/settings.rs`(`SettingTab::PLAY_MENU` = `PlaySpeed`·`PlayLane`·`PlayJudge`·`PlayChart`, `SettingTab::SHOWN` = Settings 의 탭 6개) |
+| 행이 속한 묶음 | `crates/rbms-config/src/settings.rs`(`SettingTab::PLAY_MENU` = `PlaySpeed`·`PlayLane`·`PlayJudge`·`PlayInfo`·`PlayChart`, `SettingTab::SHOWN` = Settings 의 탭 6개) |
 | 화면을 지정하는 스킨 옵션 통로 | `apps/rbms-player/src/skin_select.rs`(`rows_for`, `line_for`, `step_for`, `reset_property_for`) |
 | 연습 패널(9절) | 값의 범위·제약·저장은 `apps/rbms-player/src/practice.rs`(`PracticePanel::number`·`set_number`·`reset_number`·`cycle`, `PracticeBook`), 화면과 조작은 `apps/rbms-player/src/stage/practice.rs`. 숫자 행의 부품과 모델은 PLAY 메뉴와 같은 `number_row.rs`·`rbms_config::NumberSpec`(시각 행은 `NumberSpec::as_clock`) |
 
@@ -245,6 +251,12 @@ START + 턴테이블의 세부
 
 ### 7.2 행
 
+2026-12-24 에 치는 방법과 읽는 정보의 행은 PLAY 메뉴로, 생김새의 행은 SKIN 메뉴로 나눴다. 왼쪽이 PLAY, 오른쪽이 SKIN 이다.
+
+![전: 두 메뉴에 같은 행이 있던 때](./assets/2026-12-24/menu-before.png)
+
+![후: 나눈 뒤](./assets/2026-12-24/menu-after.png)
+
 | 묶음 | 행 | 표시 | 한 칸 / Shift |
 | --- | --- | --- | --- |
 | PREVIEW | PREVIEW BPM | `150 BPM` | 100·120·150·180·200 을 돈다. 설정이 아니다(7.4) |
@@ -258,27 +270,24 @@ START + 턴테이블의 세부
 | LANE | LANE COVER | 목록 `30.0%`, 정보 패널 `30.0% (WHITE 300)`: 비율과 흰색 숫자 | 0.1%(흰색 숫자 1) / 1%. 범위 0~100% |
 | LANE | LIFT, HIDDEN+ | `15.0%` | 0.1% / 1%. 범위 0~100% |
 | LANE | COVER FINE STEP | 목록 `0.0010`, 정보 패널 `0.0010 (WHITE 1.0)`: 비율과 그 한 칸이 흰색 숫자로 얼마인지 | 0.0001 / 0.0010. 범위 0.0001~0.0100 |
-| LANE | 미리보는 플레이 스킨 문서가 선언한 옵션(기본 스킨: Lane Width, Field Side, Scratch Side, Judge Detail, Score Difference, Judge Display, Score Graph) | 항목 이름 | 한 항목. 그 문서의 커스터마이즈(`skin.custom`)에 저장되고 문서를 다시 읽는다. SKIN 메뉴의 같은 행과 같은 값이다. 파일 칸은 SKIN 메뉴에만 있다 |
-| LANE | 그 문서가 선언한 위치·크기 오프셋(기본 스킨: `JUDGE POSITION Y`). 옵션 바로 뒤 | `+0` | 1 / 10(스킨 문서 화소. 각도 축은 도). 범위 ±2000. 문서를 다시 읽지 않고 다음 프레임의 미리보기에 반영된다. SKIN 메뉴의 같은 행과 같은 값이다 |
+| LANE | 미리보는 플레이 스킨 문서가 이 묶음에 둔 옵션(기본 스킨: LANE WIDTH, FIELD SIDE, SCRATCH SIDE) | 항목 이름 | 한 항목. 그 문서의 커스터마이즈(`skin.custom`)에 저장되고 문서를 다시 읽는다. 어느 묶음에 두는지는 문서의 `play` 키가 말한다(`docs/skin.md` 1.4절). 키가 없는 옵션은 SKIN 메뉴에 있다 |
 | JUDGE | JUDGE OFFSET | `+5 MS` | 1 ms / 10 ms. 범위 -200~+200 ms |
 | JUDGE | AUTO ADJUST | `ON` / `OFF` | 뒤집기 |
+| JUDGE | FAST-SLOW DISPLAY, JUDGE DETAIL, JUDGE DISPLAY(기본 스킨의 옵션) | 항목 이름 | 한 항목. 뜻은 8절 |
+| JUDGE | JUDGE POSITION Y, INDICATOR POSITION Y(기본 스킨의 오프셋) | `+0` | 1 / 10(스킨 문서 화소). 범위 ±2000. 문서를 다시 읽지 않고 다음 프레임의 미리보기에 반영된다 |
+| JUDGE | INDICATOR OPACITY(기본 스킨의 오프셋) | `100%` | 1% / 10%. 0% 면 인디케이터가 사라진다 |
+| INFO | SCORE DIFFERENCE, NPS DISPLAY, SCORE GRAPH(기본 스킨의 옵션. SCORE GRAPH 는 싱글만) | 항목 이름 | 한 항목. 미리보는 문서가 이 묶음에 둔 옵션이 없으면 묶음이 나오지 않는다 |
 | CHART | RANDOM, GAUGE, TARGET, TARGET FALLBACK, ESCAPE | 항목 이름. TARGET 은 점수를 이름으로 삼는 목표(LOCAL BEST·IR BEST·RIVAL)일 때 `LOCAL BEST > AAA` 처럼 점수가 없을 때 쓰는 것을 뒤에 붙인다(11절) | 한 항목 |
 | CHART | TARGET RATE | `85%` | 1% / 10%. 범위 1~100%. RATE CUSTOM 목표가 요구하는 몫(11절) |
 | CHART | LEGACY NOTE, AUTOPLAY, SCRATCH AUTO, AUTO REPLAY | `ON` / `OFF` | 뒤집기 |
 | CHART | PLAYBACK RATE | `100%`. 목록에서 RANDOM, GAUGE, LEGACY NOTE 다음이다 | 1% / 10%. 범위 50~200%. 0 키로 100%. 정보 패널의 설명은 "차트를 재생하는 속도로, 음높이도 함께 바뀝니다. 100%가 아닌 플레이는 저장·리플레이·전송되지 않습니다."(`RowDescriptionText::PlaybackRate`, 세 언어). 뜻은 18절 |
-| CHART | SCRATCH AUTO COLOR | 색 견본 사각형과 값. 저장한 색이 있으면 `#RRGGBBAA`, 없으면 `DEFAULT`(출하 `#30E050FF`). SCRATCH AUTO 가 꺼져 있어도 늘 보인다 | 색 행(SKIN 묶음)과 같다: ← → 로 프리셋 16색(알파 유지), Enter 로 16진 `RRGGBB`·`RRGGBBAA`, 0 키로 저장값 지움 |
-| CHART | 접이 `SCRATCH AUTO CHANNELS` | `HIDDEN` / `SHOWN`: 접힘 여부(든 행 4) | 접이 `COLOR CHANNELS` 와 같이 편다. 펴면 R, G, B, A 네 행(각 0~255, 한 칸 1, Shift 10)이 나오고 0 키는 그 채널만 출하 초록의 값으로 되돌린다. 닫힌 채로 열린다 |
-| SKIN | 접이 `COLOR` | `HIDDEN (17)` / `SHOWN (17)`: 접힘 여부와 든 행 수(기본 스킨 7키) | Enter·← →·클릭으로 펴고 접는다. 그 문서가 `color` 로 선언한 색 행이 한 행씩 바로 아래에 나온다(기본 스킨 5·7·10·14키 17행, 9키 22행. 목록은 3.4.4절). 선언한 색이 없는 문서에는 접이가 없다. 닫힌 채로 열린다 |
-| SKIN | 색 행(접이 `COLOR` 를 폈을 때. 기본 스킨: `LANE > WHITE KEY`, `NOTE > BLACK KEY`, `EFFECT > BOMB` 등) | 그 색의 견본 사각형(16px)과 값. 저장한 색이 있으면 `#RRGGBBAA`, 없으면 `DEFAULT` | ← → 로 프리셋 16색을 돈다(알파는 그대로. 프리셋 밖의 색에서는 → 가 첫 색, ← 가 끝 색). Enter 로 16진 `RRGGBB`·`RRGGBBAA` 를 쳐서 넣는다(`#` 는 받는다. 색이 아니면 행에 1.5초 동안 `NOT A COLOR`). 0 키는 `DEFAULT`(스킨이 정한 색으로 돌려놓고 저장값을 지운다). 저장값이 없다가 생기거나 있다가 없어지면 문서를 한 번 다시 읽고, 이미 저장된 색을 바꾸는 것은 다시 읽지 않고 다음 프레임에 반영한다. 저장값이 없는 행의 시작은 스킨이 지금 그 부위를 그리는 색이다(3.4.4절) |
-| SKIN | 접이 `COLOR CHANNELS` | `HIDDEN (68)` / `SHOWN (68)`(기본 스킨 7키: 17색 x 4) | 접이 `COLOR` 와 같이 펴고 접는다. 펴면 색 행마다 `<행 이름> R`, `G`, `B`, `A` 네 행이 나온다. 각 행은 0~255 숫자 행(한 칸 1, Shift 10, 슬라이더·직접 입력은 7.3절 그대로)이고 0 키는 그 색이 출하된 값(헤더의 `def`, 팩이 조절값 파일로 색을 주었으면 그 색)의 그 채널로 되돌린다. 알파는 그 부위의 불투명도에 곱해진다. 접이 `COLOR` 와 같이 닫힌 채로 열린다 |
-| SKIN | 접이 `OPACITY` | `HIDDEN (18)` / `SHOWN (18)`: 접힘 여부와 든 행 수 | Enter·← →·클릭으로 펴고 접는다. 펴면 그 문서의 불투명도 행이 바로 아래에 나온다(기본 스킨 7키 18행, 14키 17행. 웨이브 13 에서 Key Display Opacity 행이 없어져 하나씩 줄었다) |
-| SKIN | 불투명도 행(접이를 폈을 때. 기본 스킨: `LANE BACKGROUND OPACITY` 등) | `100%` | 1% / 10%. 슬라이더와 ← → 는 0~100%. 0% 면 그 부위가 사라진다. 0 키로 100%. 직접 입력만 200% 까지 받는다(알파 0 의 덮개를 밝히는 스킨용. `docs/skin.md` 2.2절의 불투명도 행 주의) |
-| SKIN | 접이 `POSITION AND SIZE` | `HIDDEN (15)` / `SHOWN (15)` | 엔진이 모든 플레이 스킨에 붙이는 오프셋 네 개의 행(`ALL OFFSET(%) X` … `JUDGE DETAIL OFFSET ALPHA`). 1 / 10 |
+| CHART | SCRATCH AUTO COLOR | 색 견본 사각형과 값. 저장한 색이 있으면 `#RRGGBBAA`, 없으면 `DEFAULT`(출하 `#30E050FF`). SCRATCH AUTO 가 꺼져 있어도 늘 보인다 | SKIN 메뉴의 색 행과 같다: ← → 로 프리셋 16색(알파 유지), Enter 로 16진 `RRGGBB`·`RRGGBBAA`, 0 키로 저장값 지움 |
+| CHART | 접이 `SCRATCH AUTO CHANNELS` | `HIDDEN` / `SHOWN`: 접힘 여부(든 행 4) | Enter·← →·클릭으로 펴고 접는다. 펴면 R, G, B, A 네 행(각 0~255, 한 칸 1, Shift 10)이 나오고 0 키는 그 채널만 출하 초록의 값으로 되돌린다. 닫힌 채로 열린다 |
 
 - KEEP GREEN NUMBER 가 켜져 있으면 GREEN NUMBER 가 조절 대상이고 HI-SPEED 는 예시 BPM 에서 계산된 값을 보이는 읽기 전용 행이다(범위 끝에 걸리면 정보 패널에 `20.00x (LIMIT) AUTO`). 꺼져 있으면 반대로 HI-SPEED 가 조절 대상이고 GREEN NUMBER 는 그 속도가 예시 BPM 에서 내는 녹색 숫자와 이동 시간을 보인다. 읽기 전용 행은 이름·값·슬라이더가 모두 흐리고(슬라이더는 계산된 값의 자리에 선다), 좌우·Enter·0·클릭·끌기·직접 입력에 움직이지 않으며, 정보 패널이 값 뒤에 `AUTO` 를 붙이고 이유를 말한다. 유지 중에는 저장된 HI-SPEED 가 쓰이지 않으므로 보이지 않는다(끄면 다시 보인다).
 - LANE COVER·LIFT·HIDDEN+ 는 0.1% 격자 위에서 움직인다(`rbms_config::set_number_steps` 가 값을 걸음 수로 세어 `걸음 / 1000` 을 저장한다. 더해 가지 않으므로 천 번 옮겨도 오차가 쌓이지 않는다). 30.0% 는 흰색 숫자 300 이고 한 칸이 흰색 숫자 1 이다. 저장값은 스킨이 천분율로 잘라 읽어도 한 칸 모자라게 읽히지 않는 쪽으로 고른다(25.1% 는 250 이 아니라 251). 플레이 중 미세 단계로 격자 밖에 둔 값은 가장 가까운 칸으로 읽히고, 한 칸 움직이면 거기서 한 칸 간 값이 된다. 선곡 옵션 패널과 스킨 이벤트의 한 칸은 전과 같은 1% 다(`rbms_config::adjust`).
-- SKIN 묶음은 목록의 마지막 묶음이고 접이 넷(`COLOR`, `COLOR CHANNELS`, `OPACITY`, `POSITION AND SIZE` 순)은 닫힌 채로 열린다(접이 상태는 저장되지 않는다). 접이를 펴면 든 행이 화면에 들어오도록 목록이 스크롤된다: 다 들어가면 전부, 넘치면 접이 행이 목록 첫 줄에 온다. 스킨이 색·불투명도·엔진 오프셋을 갖지 않으면 그 접이는 없고, 모두 없으면 묶음도 없다. 불투명도와 오프셋은 SKIN 메뉴의 같은 행과 같은 곳(그 문서의 `skin.custom` 오프셋)에, 색은 같은 곳의 `colors`(색 id 를 키로 한 RGBA)에 저장된다. 색 행은 SKIN 메뉴에서는 접이 없이 옵션·파일 행 바로 뒤에 평평하게 나오고 채널 행만 `COLOR CHANNELS` 접이 한 행 뒤에 든다(`docs/skin.md` 2.2절).
-- 이름이 비슷한 세 가지는 다른 값이다. JUDGE 묶음의 `JUDGE OFFSET`(ms)은 판정 타이밍이다. LANE 묶음의 `JUDGE POSITION Y` 는 기본 스킨이 판정 글자·콤보·위 줄을 함께 옮기는 오프셋이다(8절). 접이 안의 `JUDGE OFFSET X/Y/W/H/ALPHA` 와 `JUDGE DETAIL OFFSET …` 은 엔진이 스킨과 무관하게 붙이는 오프셋으로, 판정 글자와 그 위 줄을 따로 옮긴다. 오프셋의 길이 성분은 모두 스킨 문서 단위이고 해상도와 무관하다(2026-11-19부터, 24절).
+- 스킨의 생김새(테마, 노트·폭발 색, 색 행, 부위별 불투명도, 엔진 오프셋, 파일)는 2026-12-24 부터 SKIN 메뉴에만 있다. 그 전에는 플레이 스킨의 모든 행이 두 메뉴에 함께 나왔다. 저장 위치는 그대로라 맞춰 둔 값이 그대로 쓰인다. 나눈 기준은 [ADR](./acknowledge/2026-12-24-adr-play-and-skin-menu-rows.md).
+- 이름이 비슷한 세 가지는 다른 값이다. JUDGE 묶음의 `JUDGE OFFSET`(ms)은 판정 타이밍이다. 같은 묶음의 `JUDGE POSITION Y` 는 기본 스킨이 판정 글자·콤보·위 줄을 함께 옮기는 오프셋이다(8절). SKIN 메뉴의 `JUDGE OFFSET X/Y/W/H/ALPHA` 와 `JUDGE DETAIL OFFSET …` 은 엔진이 스킨과 무관하게 붙이는 오프셋으로, 판정 글자와 그 위 줄을 따로 옮긴다. 오프셋의 길이 성분은 모두 스킨 문서 단위이고 해상도와 무관하다(2026-11-19부터, 24절).
 - LANE OPTION 은 아직 플레이에 적용되지 않아 어디에도 보이지 않는다(값은 저장·복원된다).
 - 큰 단계가 범위를 넘으면 범위 끝까지만 간다(HI-SPEED 는 0.01~20.00).
 - JUDGE OFFSET 의 한 칸은 선곡 패널 3·플레이 중 키와 같은 1 ms 다(SETTINGS 의 옛 행은 5 ms 였다).
@@ -343,7 +352,7 @@ START + 턴테이블의 세부
 | LANE COVER·LIFT·HIDDEN+ 와 각 ON 행 | 가림막의 위치와 스킨의 숫자(커버 300, 리프트 150 등) |
 | 스킨 옵션(Lane Width, Judge Display 등) | 문서를 다시 읽어 그린다(잠깐 어두워졌다가 같은 위치에서 이어 간다) |
 | 스킨 오프셋(JUDGE POSITION Y 등)과 불투명도 | 문서를 다시 읽지 않는다. 값이 바뀐 다음 프레임부터 그 위치·그 진하기로 그린다 |
-| 색 행과 색 채널 행(SKIN 묶음의 `COLOR`, `COLOR CHANNELS` 접이) | 이미 저장한 색을 바꾸면 문서를 다시 읽지 않고 다음 프레임부터 그 색으로 그린다. 저장한 색이 없던 행에 처음 색을 주거나 0 키로 지울 때만 문서를 한 번 다시 읽는다(Lua 스킨이 로드 때 그 부위를 칠할지 정하기 때문). 색의 알파는 그 부위의 불투명도 오프셋을 더한 뒤의 알파에 곱해진다 |
+| 색 행과 색 채널 행(SKIN 메뉴) | 이미 저장한 색을 바꾸면 문서를 다시 읽지 않고 다음 프레임부터 그 색으로 그린다. 저장한 색이 없던 행에 처음 색을 주거나 0 키로 지울 때만 문서를 한 번 다시 읽는다(Lua 스킨이 로드 때 그 부위를 칠할지 정하기 때문). 색의 알파는 그 부위의 불투명도 오프셋을 더한 뒤의 알파에 곱해진다 |
 | JUDGE OFFSET, AUTO ADJUST | 노트가 오프셋만큼 앞서(음수면 늦게) 그려진다. 예시 손이 치는 시각은 그대로라 +면 노트가 판정선에서 사라진 뒤에 폭발과 판정 글자가 뜨고, -면 폭발이 뜬 뒤에도 노트가 판정선까지 내려온다. 스킨의 TIMING 숫자와 `TIMING AUTO` 표지도 따른다. 예시 판정은 달라지지 않는다 |
 | GAUGE | 게이지의 종류와 색 |
 | TARGET, TARGET FALLBACK, TARGET RATE | 점수 그래프의 타깃 막대와 `TARGET +n`, 그 막대의 이름표. 기록·IR·라이벌 없이 예시 차트의 노트 수만으로 정한 타깃이다. 그래서 LOCAL BEST·IR BEST·RIVAL 은 TARGET FALLBACK 으로 물러난 값이고, 이름표도 물러난 목표의 이름이다(웨이브 16 전에는 MAX 로 물러났다) |
@@ -376,13 +385,13 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 
 ## 8. 판정 표시(기본 스킨)
 
-기본 스킨의 플레이 화면이 판정을 보이는 방식이다. 판정·점수 계산은 달라지지 않고 표시만의 설정이다. 조절하는 행은 PLAY 메뉴의 LANE 묶음과 SKIN 메뉴에 같은 값으로 있다.
+기본 스킨의 플레이 화면이 판정을 보이는 방식이다. 판정·점수 계산은 달라지지 않고 표시만의 설정이다. 조절하는 행은 PLAY 메뉴의 JUDGE 묶음에 있다(SCORE DIFFERENCE 는 INFO 묶음).
 
 | 항목 | 동작 | 행 |
 | --- | --- | --- |
 | 정적 표시 | 판정 글자와 콤보는 판정이 난 프레임부터 0.5초 동안 같은 자리·크기·색으로 서 있다가 한 번에 사라진다. 튀어나오거나 커지거나 깜빡이거나 서서히 사라지지 않는다. 콤보가 올라가도 글자의 자리는 그대로이고 숫자만 바뀐다. 콤보는 글자 바로 뒤에 붙고(`GREAT 67`) 자릿수가 늘면 오른쪽으로만 자란다. 앞자리 0 은 없다 | 없음(항상) |
 | 위 줄 왼쪽: 점수 차 | 목표 대비 EX 점수 차를 부호와 네 자리로 쓴다(`+0003`, `-0125`). 스코어 그래프의 `TARGET` 숫자와 같은 값이고 CHART 묶음의 TARGET 이 목표를 정한다(목표의 점수가 없으면 TARGET FALLBACK. 11절). 견주는 쪽은 판이 지금까지 판정한 노트 수만큼에서 서 있는 값이다: TARGET 은 LOCAL BEST 와 이 기기에서 친 IR BEST 면 그 기록 판이 같은 수의 노트를 판정했을 때의 EX, 그 밖의 목표는 최종 EX 를 판정된 노트 수에 비례시킨 값이고, BEST 는 로컬 최고 판의 같은 시점 EX(그 판의 노트별 판정을 얻지 못하면 최고 EX 의 비례값. 11.7). PGREAT 에도 뜬다 | `SCORE DIFFERENCE`: TARGET(기본) / BEST(자기 최고 기록 대비) / OFF |
-| 위 줄 오른쪽: FAST/SLOW | PGREAT 가 아닌 판정이 빨랐으면 FAST(파랑), 늦었으면 SLOW(빨강) | `JUDGE DETAIL`: FAST-SLOW(기본) / MILLISECONDS(어긋난 시간을 ms 로. 빠르면 `+`) / OFF |
+| 위 줄 오른쪽: FAST/SLOW | PGREAT 가 아닌 판정이 빨랐으면 `‹ FAST`(파랑), 늦었으면 `SLOW ›`(빨강). 두 글자는 자리가 따로이고(FAST 왼쪽, SLOW 오른쪽) 저마다 0.7초 동안 흐려지므로, 엇갈려 치면 둘 다 보인다. 좁은 필드(NPS 까지 한 줄에 못 서는 폭)에서는 한 자리를 나눠 쓴다. 인디케이터만 켜면 이 자리에 뜨지 않고, 둘 다 켜면 인디케이터 바로 아래 양쪽에 뜬다 | `JUDGE DETAIL`: FAST-SLOW(기본) / MILLISECONDS(어긋난 시간을 ms 로. 빠르면 `+`) / OFF |
 | 위치 | 판정 글자·콤보·위 줄(과 22절의 NPS)을 함께 옮긴다. + 는 위, - 는 아래. 한 칸 스킨 문서 1화소, Shift 로 10, 0 키로 제자리. 단위는 스킨 문서 좌표(기본 스킨은 1920x1080)이고 창 크기·RESOLUTION·표시 배율과 무관하게 같은 자리다(2026-11-19부터. 전에는 화면 물리 화소라 해상도마다 이동량이 달랐다. 24절) | `JUDGE POSITION Y`: -2000 ~ +2000, 기본 +0 |
 | 숨김 | 판정 글자·콤보·위 줄을 그리지 않는다 | `JUDGE DISPLAY`: SHOW(기본) / HIDE |
 
@@ -390,6 +399,34 @@ SETTINGS 의 탭은 JUDGE, DISPLAY, INPUT, NETWORK, AUDIO, SELECT 여섯이다(P
 - 다른 스킨 팩은 자기 판정 객체와 자기 옵션을 쓴다(ModernChic 의 판정 연출은 그대로다). 위 행들은 기본 스킨 문서가 선언한 것이라 다른 팩에서는 나오지 않는다.
 - 레인 면·레인 구분선·마디선 같은 부위를 지워 노트와 판정만 남기는 법은 `docs/skin.md` 3.4.2절(부위별 불투명도)에 있다.
 - 판정선은 필드의 맨 아래에 붙어 있다(웨이브 13). 판정선 아래에 레인이 이어지던 건반 표시 칸은 없어졌고, 판정 글자와 위 줄은 필드와 함께 64px 내려왔다(판정선과의 거리는 전과 같다). 판정선을 올리려면 LIFT 를 쓴다. 좌표는 기본 스킨 설계서 6.3·6.4절.
+
+### 8.1 판정 인디케이터(2026-12-24)
+
+친 타마다 얼마나 빨랐거나 늦었는지를 눈금 위의 선으로 보인다. 결정과 근거는 [ADR](./acknowledge/2026-12-24-adr-judge-indicator.md).
+
+| 항목 | 동작 |
+| --- | --- |
+| 켜기 | PLAY 메뉴 > JUDGE > FAST-SLOW DISPLAY: TEXT(기본, 글자만) / INDICATOR(인디케이터만) / TEXT + INDICATOR(둘 다) |
+| 읽는 법 | 가운데 선이 정확한 시각, 왼쪽이 빠름, 오른쪽이 늦음. 노란 띠가 PGREAT 이고 밖으로 GREAT(`GR`), GOOD(`GD`), BAD(`BD`)의 경계가 같은 간격으로 선다. 한 타는 제 판정의 칸 안에서 어긋난 비율만큼의 자리에 선다. 차트의 판정 폭과 JUDGE WIDTH 를 따른다 |
+| 타의 표시 | 1.1초 동안 남아 흐려진다. PGREAT 는 밝은 노랑의 긴 선, 나머지는 판정 색의 짧은 선이다. 눈금 밖의 타는 눈금 끝 바로 바깥에 선다 |
+| 확대 | 잘 치면 눈금이 가운데로 확대된다. 1단계(BAD 까지)에서 GOOD 이상을 연속 15번 치면 2단계(GOOD 까지), 거기서 GREAT 이상을 연속 25번 치면 3단계(GREAT 까지) |
+| 되돌아가기 | 눈금 밖의 판정(놓친 노트 포함)이 이어지면 한 단계 넓어진다: 판정 폭 70% 이상 차트는 3번, 50% 이상은 5번, 그보다 엄한 차트는 7번. 친 노트가 없는 입력(空POOR)은 세지 않는다 |
+| 자리와 진하기 | INDICATOR POSITION Y(위가 +, 1 / 10 화소, ±2000), INDICATOR OPACITY(0~100%). LIFT 를 켜면 판정선과 함께 올라간다 |
+| JUDGE DISPLAY 가 HIDE 일 때 | 판정 글자와 따로 켜고 끈다. 인디케이터는 그대로 보인다 |
+| DP | 필드마다 하나씩, 그 쪽에서 친 타만 보인다 |
+| 다른 스킨 | 기본 스킨 문서의 옵션이라 다른 팩에서는 나오지 않는다. 스킨이 `judgeindicator` 객체를 두면 쓸 수 있다(`docs/skin.md` 1.4절) |
+
+![FAST-SLOW DISPLAY 의 세 값, 전과 후](./assets/2026-12-24/fast-slow.png)
+
+![치는 동안의 인디케이터](./assets/2026-12-24/indicator.gif)
+
+![눈금의 세 단계](./assets/2026-12-24/indicator-zoom.png)
+
+![INDICATOR OPACITY 100%, 50%, 20%](./assets/2026-12-24/indicator-opacity.png)
+
+![5키, 9키, 14키](./assets/2026-12-24/indicator-modes.png)
+
+판정·점수·기록에는 영향이 없다.
 
 ## 9. 연습 패널(PRACTICE)
 
@@ -1249,7 +1286,7 @@ SETTINGS > DISPLAY 탭의 WINDOW MODE 행이 WINDOWED·BORDERLESS·FULLSCREEN �
 | 출발 폴더 | 머리 둘째 줄 오른쪽 끝, 강조색. 선곡 경로의 마지막 두 마디를 ` / ` 로 이은 글자(`発狂BMS / ★8`). 머리 너비의 40% 까지 쓰고 넘치면 줄인다. 출발 폴더가 있을 때만 아티스트 칸이 줄어든다. 코스, 리플레이 보기, 선곡의 맨 위, 선곡 없이 명령줄로 시작한 판은 빈 값이다. 재시도와 다음 곡에서는 경로가 바뀌지 않아 유지된다 |
 | 옵션 줄 | 필드 아래(HI-SPEED·GREEN 밑 줄)에 `게이지 · 배치 · 어시스트`. 게이지는 엔진이 지금 선택한 게이지의 이름이고 그 게이지가 주는 램프 색이다(코스의 CLASS 계열 게이지와 GAUGE AUTO SHIFT 로 바뀌는 게이지를 따라간다). 배치는 그 판의 배치 이름(빌린 배치와 리플레이 배치 포함, OFF 도 `OFF`)이고 DP 는 사이드마다 쓴다. 어시스트는 켜진 것만 SCRATCH AUTO, LN MODE(CN·HCN, 그 모드가 차트의 롱노트를 정할 때만), EX JUDGE, CONSTANT, LEGACY NOTE 순서로 ` · ` 로 이은 것이다. AUTOPLAY/REPLAY 표지는 같은 줄 오른쪽으로 옮겼다 |
 | NPS | 판정 글자 위 줄에서 FAST/SLOW(또는 ms) 칸 오른쪽에 숫자와 작은 `NPS` 라벨. 값은 직전 1,000 ms 동안 판정선을 지난 일반 노트와 롱노트 시작의 수(지뢰·보이지 않는 노트·롱노트 끝은 세지 않음). 기준 시간은 차트 시간(연습·재생 속도가 바뀐 판에서도). DP 는 첫 사이드에만 그린다. 판정 위치 오프셋(JUDGE POSITION)을 따라간다 |
-| NPS 끄기 | 스킨 옵션 `NPS Display`(On 기본 / Off, 옵션 id 916·917, 다섯 플레이 문서 모두 Judge Display 다음 행). PLAY 메뉴 LANE 묶음과 SKIN 메뉴에 같은 행으로 나온다(8절과 같은 방식, 7.2절). Judge Display 가 Hide 여도 NPS 는 따로 켜고 끈다 |
+| NPS 끄기 | 스킨 옵션 `NPS Display`(On 기본 / Off, 옵션 id 916·917, 다섯 플레이 문서 모두 Judge Display 다음 행). PLAY 메뉴의 INFO 묶음에 있다(7.2절). Judge Display 가 Hide 여도 NPS 는 따로 켜고 끈다 |
 | 미리보기 | PLAY 메뉴·SKIN 메뉴의 플레이 미리보기도 같은 값을 보인다(미리보기는 설정이 바뀌면 따라간다) |
 | 선곡 NPS 와의 차이 | 선곡 정보창의 NPS 평균·최고(17.2절)는 차트를 1초 칸으로 나눠 롱노트 몸통을 걸친 초마다 센다. 이 NPS 는 이동 창에서 롱노트 시작만 센다 |
 

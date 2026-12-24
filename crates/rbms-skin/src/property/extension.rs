@@ -10,6 +10,7 @@
 //!
 //! - events [`EXTENSION_EVENT_FIRST`] to [`EXTENSION_EVENT_LAST`];
 //! - options [`EXTENSION_OPTION_FIRST`] to [`EXTENSION_OPTION_LAST`];
+//! - timers [`EXTENSION_TIMER_FIRST`] to [`EXTENSION_TIMER_LAST`];
 //! - numbers, rates, floats and texts [`EXTENSION_VALUE_FIRST`] to [`EXTENSION_VALUE_LAST`], each
 //!   space on its own, as the reference keeps them. The rates and the floats are read through one
 //!   lookup (a float the float space does not hold is asked of the rates), so a number is given to
@@ -40,6 +41,12 @@ pub const EXTENSION_OPTION_LAST: i32 = 21_199;
 /// The first and last of the numbers, rates, floats and texts this player keeps for itself.
 pub const EXTENSION_VALUE_FIRST: i32 = 21_000;
 pub const EXTENSION_VALUE_LAST: i32 = 21_199;
+
+/// The first and last of the timers this player keeps for itself. A timer is named by the
+/// destinations that follow it and is asked of nothing else, so no gate reads this band: an id in it
+/// that nothing switches is a timer that is off, as every other id is.
+pub const EXTENSION_TIMER_FIRST: i32 = 21_000;
+pub const EXTENSION_TIMER_LAST: i32 = 21_099;
 
 /// The first and last of the reference images this player draws itself, as image ids: a document
 /// places one by the negated id as its destination id.
@@ -102,7 +109,14 @@ mod tests {
 
     #[test]
     fn every_band_lies_above_what_the_reference_leaves_to_a_skin() {
-        const { assert!(EXTENSION_EVENT_FIRST > SKIN_TIMER_LAST && EXTENSION_VALUE_FIRST > SKIN_TIMER_LAST && EXTENSION_IMAGE_FIRST > SKIN_TIMER_LAST) };
+        const {
+            assert!(
+                EXTENSION_EVENT_FIRST > SKIN_TIMER_LAST
+                    && EXTENSION_TIMER_FIRST > SKIN_TIMER_LAST
+                    && EXTENSION_VALUE_FIRST > SKIN_TIMER_LAST
+                    && EXTENSION_IMAGE_FIRST > SKIN_TIMER_LAST
+            )
+        };
         const { assert!(EXTENSION_EVENT_LAST < EXTENSION_OPTION_FIRST, "the event and the option bands are apart") };
         for space in NameSpace::ALL {
             if let Some((first, last)) = band(space) {

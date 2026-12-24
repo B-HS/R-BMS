@@ -170,7 +170,7 @@ fn only_the_screens_with_clickable_rows_record_hot_regions() {
     let mut app = app();
     for (name, stage) in every_stage() {
         render(&mut app, stage);
-        let clickable = matches!(name, "Select" | "Settings" | "SkinMenu" | "PlayMenu");
+        let clickable = matches!(name, "Select" | "Settings" | "SkinMenu" | "PlayMenu" | "KeyConfig");
         assert_eq!(!app.shared.hot.is_empty(), clickable, "{name} hot regions");
     }
 }

@@ -803,6 +803,7 @@ impl ResultRun {
                 playing: None,
             }),
             recent_hits: None,
+            judge_indicator: None,
         }
     }
 }
@@ -975,6 +976,7 @@ impl ResultState {
                 bpm: Some(BpmTimeline::new(&self.bpm_points)),
                 notes: Some(NoteDistribution::of_judgements(&self.view.judge_dist)),
                 recent_hits: None,
+                judge_indicator: None,
             },
         }
     }

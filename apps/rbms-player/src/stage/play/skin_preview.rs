@@ -810,7 +810,12 @@ impl PlaySample {
         let data = FrameData {
             notes: Some(&notes),
             gauge: Some(self.gauge_frame()),
-            series: FrameSeries { recent_hits: Some(self.feed.recent_hits()), notes: Some(distribution), ..chart_series },
+            series: FrameSeries {
+                recent_hits: Some(self.feed.recent_hits()),
+                judge_indicator: Some(self.feed.indicator(at.now_us)),
+                notes: Some(distribution),
+                ..chart_series
+            },
             bga: BgaFrame::blank(BgaExpand::default()),
             judge: self.feed.trace().regions(),
             ..FrameData::default()

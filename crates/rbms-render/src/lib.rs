@@ -42,8 +42,9 @@ pub use select::{
 };
 pub use skin::{Skin, SkinConfig, SkinError};
 pub use skin_render::{
-    BgaFrame, BpmTimeline, FrameData, FrameSeries, GaugeFrame, GaugeHistory, NoExpressions, NoteDistribution, RecentHits, ReferenceImage, ReferenceImages,
-    SkinAssets, SkinFrame, SkinImage, SkinObjectKind, SkinPointer, SkinPointerButton, SkinScreen, SkinViewport, SongBars, TimingHistogram, parse_hex_color,
+    BgaFrame, BpmTimeline, FrameData, FrameSeries, GaugeFrame, GaugeHistory, IndicatorHit, IndicatorScale, NoExpressions, NoteDistribution, RecentHits,
+    ReferenceImage, ReferenceImages, SkinAssets, SkinFrame, SkinImage, SkinObjectKind, SkinPointer, SkinPointerButton, SkinScreen, SkinViewport, SongBars,
+    TimingHistogram, parse_hex_color,
 };
 pub use theme::{SelectLayout, SelectLayoutConfig, Theme, ThemeConfig, select_layout, set_theme, theme};
 pub use toast::{ToastLevel, ToastView, render_toasts, render_toasts_ctx, render_toasts_with_bottom_inset, toast_color};

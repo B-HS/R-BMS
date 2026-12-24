@@ -141,6 +141,22 @@ impl AppShared {
     }
 }
 
+/// The chart file a saved `replay` is played on: where it was recorded, while the library still has
+/// the same chart there, and otherwise wherever in the library that chart is now.
+///
+/// A replay names its chart by the path it was at and by its hash. Until 2026-12-24 only the path
+/// was followed, so moving or renaming a song folder, or bringing the settings over to another
+/// machine, left every replay of its charts unable to open although the chart was in the library and
+/// under the cursor. A chart the library has nowhere is still looked for where it was, for a replay
+/// opened from the command line.
+pub(crate) fn chart_file_of(replay: &Replay, library: &rbms_library::Library) -> String {
+    let copies: Vec<String> = library.indices_for_md5(&replay.md5).iter().map(|at| library.songs()[*at].path.to_string_lossy().into_owned()).collect();
+    match copies.first() {
+        Some(copy) if !replay.md5.is_empty() && !copies.contains(&replay.chart_path) => copy.clone(),
+        _ => replay.chart_path.clone(),
+    }
+}
+
 /// A parsed chart, ready to play as soon as the files it names have been decoded.
 ///
 /// The background images are not part of it yet: they are decoded on the worker pool like the

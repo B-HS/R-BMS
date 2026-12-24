@@ -47,15 +47,12 @@ local JUDGE = {
 
 local ABOVE = {
     top = 584,
-    size = 24,
     sprite = "snum24",
     gap = 16,
     word_width = 72,
     difference_digits = 5,
     difference = theme.color.text,
     timing_digits = 4,
-    fast = theme.timing.fast,
-    slow = theme.timing.slow,
     even = theme.color.sub,
     refs = {
         [layout.OPTION.DIFFERENCE_TARGET] = props.number.DIFF_EXSCORE,
@@ -72,6 +69,14 @@ local NPS = {
     value = theme.color.text,
     caption = theme.color.muted,
 }
+
+local WORDS = {
+    { text = "‹ FAST", align = "left", timer = props.extension_timer.EARLY_1P, color = theme.timing.fast, ops = { props.option.JUDGE_1P_EARLY, props.option.JUDGE_2P_EARLY } },
+    { text = "SLOW ›", align = "right", timer = props.extension_timer.LATE_1P, color = theme.timing.slow, ops = { props.option.JUDGE_1P_LATE, props.option.JUDGE_2P_LATE } },
+}
+local WORD = { size = 19, shown = 700 }
+
+local INDICATOR = { width = 412, height = 76, middle = 746, words_inset = 16, words_drop = 30 }
 
 local COVER = {
     edge = 2,
@@ -317,12 +322,41 @@ local function detail_x(s, view, row)
     return row.left + s:number_box(difference, { x = row.left, top = ABOVE.top }).span + ABOVE.gap
 end
 
+local function words_above(view)
+    return view.judge_shown and view.detail == layout.OPTION.DETAIL_FAST_SLOW and view.fast_slow == layout.OPTION.TIMING_TEXT
+end
+
+local function nps_width(s)
+    return s:sprite(NPS.sprite).cell_w * NPS.digits + NPS.label_gap + NPS.label_width
+end
+
+local function word_slots(s, view, side, row)
+    local x = detail_x(s, view, row)
+    local second = x + ABOVE.word_width + ABOVE.gap
+    local after = second + ABOVE.word_width + ABOVE.gap
+    local apart = after + (view.nps_shown and nps_width(s) or 0) <= side.x + side.w
+    local first = { x = x, top = ABOVE.top, w = ABOVE.word_width }
+    if apart then
+        return { first, { x = second, top = ABOVE.top, w = ABOVE.word_width } }, after, true
+    end
+    return { first, first }, second, false
+end
+
+local function words(s, side, slots, offsets, apart)
+    for index, word in ipairs(WORDS) do
+        s:text({ text = word.text, size = WORD.size, align = apart and word.align or "left" }, slots[index], {
+            op = not apart and { word.ops[side.side + 1] } or nil,
+            color = word.color,
+            timer = word.timer + side.side,
+            keys = { { time = 0 }, { time = WORD.shown, a = TRANSPARENT } },
+            loop = props.loop.ONCE,
+            offsets = offsets,
+        })
+    end
+end
+
 local function above_of(s, view, side, row)
-    local option = layout.OPTION
     local first = side.side == 0
-    local perfect = first and props.option.JUDGE_1P_PERFECT or props.option.JUDGE_2P_PERFECT
-    local early = first and props.option.JUDGE_1P_EARLY or props.option.JUDGE_2P_EARLY
-    local late = first and props.option.JUDGE_1P_LATE or props.option.JUDGE_2P_LATE
     local placed = function(op, color)
         return {
             op = op,
@@ -337,21 +371,42 @@ local function above_of(s, view, side, row)
     if difference ~= nil then
         s:number(difference, { x = row.left, top = ABOVE.top, w = ABOVE.word_width }, placed(nil, ABOVE.difference))
     end
-    local slot = { x = detail_x(s, view, row), top = ABOVE.top, w = ABOVE.word_width }
-    if view.detail == option.DETAIL_FAST_SLOW then
-        s:text({ text = "FAST", size = ABOVE.size }, slot, placed({ early }, ABOVE.fast))
-        s:text({ text = "SLOW", size = ABOVE.size }, slot, placed({ late }, ABOVE.slow))
-    elseif view.detail == option.DETAIL_MILLISECONDS then
+    if words_above(view) then
+        local slots, _, apart = word_slots(s, view, side, row)
+        words(s, side, slots, above_offsets(), apart)
+    elseif view.detail == layout.OPTION.DETAIL_MILLISECONDS then
+        local perfect = first and props.option.JUDGE_1P_PERFECT or props.option.JUDGE_2P_PERFECT
+        local slot = { x = detail_x(s, view, row), top = ABOVE.top, w = ABOVE.word_width }
         local timing = { sprite = ABOVE.sprite, ref = props.number.JUDGE_1P_DURATION + side.side, digit = ABOVE.timing_digits, saturate = true }
         s:number(timing, slot, placed({ perfect }, ABOVE.even))
-        s:number(timing, slot, placed({ early }, ABOVE.fast))
-        s:number(timing, slot, placed({ late }, ABOVE.slow))
+        for _, word in ipairs(WORDS) do
+            s:number(timing, slot, placed({ word.ops[side.side + 1] }, word.color))
+        end
     end
 end
 
-local function nps(s, view, row)
+local function indicator_of(s, view, side)
+    if view.fast_slow == layout.OPTION.TIMING_TEXT then
+        return
+    end
+    local width = math.min(INDICATOR.width, side.w)
+    local box = { x = side.x + (side.w - width) / 2, top = INDICATOR.middle - INDICATOR.height / 2, w = width, h = INDICATOR.height }
+    local moved = { props.offset.LIFT, layout.INDICATOR_POSITION.id }
+    local color = theme.indicator
+    local def = { index = side.side, PGColor = color.pgreat, GRColor = color.great, GDColor = color.good, BDColor = color.bad, arrowColor = color.arrow }
+    s:object("judgeindicator", def, box, { offsets = { moved[1], moved[2], layout.INDICATOR_OPACITY.id } })
+    if view.fast_slow == layout.OPTION.TIMING_BOTH and view.detail == layout.OPTION.DETAIL_FAST_SLOW then
+        local below = { x = box.x + INDICATOR.words_inset, top = INDICATOR.middle + INDICATOR.words_drop, w = width - INDICATOR.words_inset * 2 }
+        words(s, side, { below, below }, moved, true)
+    end
+end
+
+local function nps(s, view, side, row)
     local x = detail_x(s, view, row)
-    if view.detail ~= layout.OPTION.DETAIL_OFF then
+    if words_above(view) then
+        local _, after = word_slots(s, view, side, row)
+        x = after
+    elseif view.detail == layout.OPTION.DETAIL_MILLISECONDS then
         x = x + ABOVE.word_width + ABOVE.gap
     end
     local value = { sprite = NPS.sprite, ref = props.extension_number.PLAY_NPS, digit = NPS.digits, saturate = true, align = "right" }
@@ -368,8 +423,9 @@ local function judges(s, view)
             judge_of(s, side, row)
             above_of(s, view, side, row)
         end
+        indicator_of(s, view, side)
         if view.nps_shown and side.side == 0 then
-            nps(s, view, row)
+            nps(s, view, side, row)
         end
     end
 end

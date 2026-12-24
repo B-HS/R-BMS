@@ -74,6 +74,7 @@ const ROOT_ARRAY_FIELDS: &[&str] = &[
     "imageset",
     "judge",
     "judgegraph",
+    "judgeindicator",
     "liftCover",
     "offset",
     "pmchara",

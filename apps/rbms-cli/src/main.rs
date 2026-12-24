@@ -276,7 +276,7 @@ fn config_command(path: &Path) -> ExitCode {
     for line in migration_lines(&outcome) {
         println!("{line}");
     }
-    for tab in SettingTab::ALL {
+    for tab in SettingTab::ALL.into_iter().filter(|tab| tab.has_settings()) {
         println!("[{}]", tab_heading(tab));
         for line in tab_lines(&outcome.config, tab) {
             println!("{line}");
@@ -463,7 +463,7 @@ mod tests {
         let mut rows = 0;
         for tab in SettingTab::ALL {
             let lines = tab_lines(&config, tab);
-            assert!(!lines.is_empty(), "{tab:?} has no rows");
+            assert_eq!(!lines.is_empty(), tab.has_settings(), "{tab:?}");
             for line in &lines {
                 assert!(line.split_whitespace().count() >= 2, "{tab:?} row has no value: {line}");
             }
@@ -487,7 +487,7 @@ mod tests {
     #[test]
     fn every_settings_group_is_printed_under_its_own_heading() {
         let mut headings: Vec<String> = SettingTab::ALL.into_iter().map(tab_heading).collect();
-        assert_eq!(headings[..SettingTab::PLAY_MENU.len()], ["PLAY SPEED", "PLAY LANE", "PLAY JUDGE", "PLAY CHART"]);
+        assert_eq!(headings[..SettingTab::PLAY_MENU.len()], ["PLAY SPEED", "PLAY LANE", "PLAY JUDGE", "PLAY INFO", "PLAY CHART"]);
         let count = headings.len();
         headings.sort_unstable();
         headings.dedup();

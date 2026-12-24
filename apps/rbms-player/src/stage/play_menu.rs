@@ -9,10 +9,10 @@
 //! The rows are the settings a player changes from one sitting to the next: how fast the notes
 //! scroll and what the lane is covered with, when a press counts, and how a chart is dealt out.
 //! They are the same fields the settings screen has always written, in the same settings file, and
-//! with them the options and the offsets of the play skin of the previewed mode ([`rows`]): how
-//! wide the lanes are, where the judgement is written, how opaque each part of the screen is.
-//! Those are the document's own and are stored where the skin menu stores them, so either menu
-//! reads what the other wrote.
+//! with them the options and the offsets the play skin of the previewed mode declares for this menu
+//! ([`rows`]): how wide the lanes are, what is said of a judgement and where it is written. Those are
+//! the document's own and are stored with every other choice made in it. How the skin looks -- its
+//! colours, how opaque each part of it is -- is the skin menu's alone.
 //!
 //! Two values of this screen are not settings and are stored nowhere: the mode on the strip of tabs
 //! and the tempo of the sample chart. They choose what the options are shown on ([`PlayTarget`]).
@@ -33,18 +33,13 @@
 //! reads as its number alone, in the room its slider leaves; what the number comes to -- the white
 //! number of a cover, the travel time of a green number -- is said under the preview.
 //!
-//! A colour the play skin lets the player set is one row in the COLOR fold, read as its colour: the
-//! arrows go round a list of colours keeping its alpha, Enter opens it to have a colour typed in hex,
-//! and the zero key gives it back to the skin. Its red, green, blue and alpha are rows of their own
-//! in the COLOR CHANNELS fold, set as any number is. A colour that was set already is read where it
-//! is stored by every frame; one that comes to be set, or stops being set, has the document read
-//! again once ([`crate::skin_select::SkinLibrary::set_color_for`]).
-//!
-//! The colour the notes SCRATCH AUTO plays are drawn in is set the same way, from the two rows under
-//! SCRATCH AUTO: one read as the colour and a fold of its four channels. It is the player's own and
-//! is drawn on every skin, so it is stored in the play options and not with any document, and
-//! nothing is read again when it moves. The preview does not play SCRATCH AUTO, so the square of the
-//! colour on its row is where it is seen.
+//! The colour the notes SCRATCH AUTO plays are drawn in is two rows under SCRATCH AUTO. One is read
+//! as its colour: the arrows go round a list of colours keeping its alpha, Enter opens it to have a
+//! colour typed in hex, and the zero key gives back the green it ships in. The other shows or hides
+//! its four channels, each set as any number is. The colour is the player's own and is drawn on
+//! every skin, so it is stored in the play options and not with any document, and nothing is read
+//! again when it moves. The preview does not play SCRATCH AUTO, so the square of the colour on its
+//! row is where it is seen.
 //!
 //! A row of the play skin that other screens' skins declare under the same name -- the five play
 //! modes share most of theirs -- says so under the preview, and the key the skin menu has for it
@@ -67,13 +62,13 @@ use crate::notify::{Level, notify_with};
 use crate::number_row::{EditKey, NumberInput, NumberValue, RowPart};
 use crate::skin_preview::target::SpeedReadout;
 use crate::skin_preview::{PlayTarget, SkinPreview};
-use crate::skin_select::{CHANNEL_STEPS, ColorChannel, SkinRow, SkinRowKind, color_value, hex_color, preset_after};
+use crate::skin_select::{CHANNEL_STEPS, ColorChannel, SkinRow, color_value, hex_color, preset_after};
 use crate::stage::preview_menu::{
     ColorCell, INFO_ROW_UNDER_FIGURES_Y, InfoFigure, LIST_RECT, ListEntry, ListWindow, NEXT_TAB, NumberCell, PREVIOUS_TAB, ROW_STEP_BACK, ROW_STEP_FORWARD,
     RowLook, VISIBLE_ROWS, click_step, contains, draw_head, draw_hint, draw_info_figures, draw_info_panel, draw_info_row_noted, draw_list, draw_preview,
     draw_tabs, fitted_value, fold_value, last_top, number_part_at, revealed_top, shift_after, stepped_tab, wheel_scrolled,
 };
-use crate::stage::skin_menu::{APPLY_TO_ALL_KEY, automatic_offset_help, shared_row_note};
+use crate::stage::skin_menu::{APPLY_TO_ALL_KEY, shared_row_note};
 use crate::stage::{Canvas, FrameCtx, KeyInput, Stage, StageHandler, Transition, is_left_press};
 use crate::text::menus::play_menu::PlayMenuText;
 use crate::text::settings::shown_skin_value;
@@ -82,8 +77,8 @@ use crate::{AppShared, Hot};
 mod rows;
 
 use rows::{
-    BPM_UNIT, Fold, Folds, Line, Row, bpm_value, folded, help, hispeed_figure, is_read_only, listed, number_figure, number_of, preview_bpm_label,
-    reset_setting, scratch_auto_color_label, setting_value, step_setting,
+    BPM_UNIT, Line, Row, bpm_value, help, hispeed_figure, is_read_only, listed, number_figure, number_of, preview_bpm_label, reset_setting,
+    scratch_auto_color_label, setting_value, step_setting,
 };
 
 /// What the names of the play screens in the settings table begin with, which the screen's title
@@ -115,8 +110,8 @@ const TRAVEL_UNIT: &str = "MS";
 /// next mode into the key for the one before and one step of a number into ten.
 ///
 /// `rows` is rebuilt when `dirty` says the list may have changed, which is when the mode moved --
-/// the options and the offsets of the play skin are another document's -- and when a fold was
-/// opened or closed. What each row reads is worked out as it is drawn. `top` is the first entry on
+/// the options and the offsets of the play skin are another document's -- and when the
+/// channels of the SCRATCH AUTO colour were shown or hidden. What each row reads is worked out as it is drawn. `top` is the first entry on
 /// show: the cursor is brought back onto the screen by every key that moves it or the row under
 /// it, and the wheel moves the list alone.
 pub(crate) struct PlayMenuState {
@@ -130,8 +125,8 @@ pub(crate) struct PlayMenuState {
     top: usize,
     rows: Vec<Row>,
     dirty: bool,
-    /// Which folds of the play skin's offsets have their rows on show.
-    folds: Folds,
+    /// Whether the channels of the SCRATCH AUTO colour are on show.
+    channels_open: bool,
     /// The part of a line the wheel has turned that has not moved the list yet.
     wheel_lines: f32,
     /// Which row that holds a number is being typed into, and which is being dragged.
@@ -150,7 +145,7 @@ impl PlayMenuState {
             top: 0,
             rows: Vec::new(),
             dirty: true,
-            folds: Folds::default(),
+            channels_open: false,
             wheel_lines: 0.0,
             numbers: NumberInput::new(),
         }
@@ -196,13 +191,13 @@ impl PlayMenuState {
 
     /// Read the list again, keeping the cursor on the row it was on.
     ///
-    /// The tempo row, a row of the settings table, a fold and a row of the SCRATCH AUTO colour are followed to wherever they now are,
-    /// since the rows of the play skin come and go above them; a row of a skin is held by its
+    /// The tempo row, a row of the settings table and a row of the SCRATCH AUTO colour are followed
+    /// to wherever they now are, since the rows of the play skin come and go above them; a row of a skin is held by its
     /// place, because the row at that place of another document is the nearest thing to it.
     fn refresh(&mut self, shared: &AppShared) {
         let focused = self.focused();
-        self.rows = listed(shared, self.target().screen, self.folds);
-        if let Some(row @ (Row::PreviewBpm | Row::Setting(_) | Row::Fold(_) | Row::AutoColor | Row::AutoChannel(_))) = focused
+        self.rows = listed(shared, self.target().screen, self.channels_open);
+        if let Some(row @ (Row::PreviewBpm | Row::Setting(_) | Row::AutoColor | Row::AutoChannels | Row::AutoChannel(_))) = focused
             && let Some(at) = self.rows.iter().position(|entry| *entry == row)
         {
             self.sel = at;
@@ -244,15 +239,14 @@ impl PlayMenuState {
         self.top = revealed_top(self.sel, self.top, self.rows.len());
     }
 
-    /// Scroll the list just far enough to have the rows of a fold that was opened on show under
-    /// it: all of them when there is room for them, and as many as fit under the fold on the first
-    /// line when there is not. A fold that showed nothing new when it was opened would read as one
-    /// that did nothing.
-    fn reveal_fold(&mut self, fold: Fold) {
-        let Some(at) = self.rows.iter().position(|row| *row == Row::Fold(fold)) else {
+    /// Scroll the list just far enough to have the channels of the SCRATCH AUTO colour on show under
+    /// their row once they are opened: rows that came up below the foot of the list would read as
+    /// a step that did nothing.
+    fn reveal_channels(&mut self) {
+        let Some(at) = self.rows.iter().position(|row| *row == Row::AutoChannels) else {
             return;
         };
-        let held = self.rows[at + 1..].iter().take_while(|row| matches!(row, Row::Skin(_) | Row::AutoChannel(_))).count();
+        let held = self.rows[at + 1..].iter().take_while(|row| matches!(row, Row::AutoChannel(_))).count();
         self.top = revealed_top(at + held, self.top, self.rows.len());
         self.top = revealed_top(at, self.top, self.rows.len());
     }
@@ -279,19 +273,12 @@ impl PlayMenuState {
     }
 
     /// Put one row that holds a number on the step `steps`, and tell the preview when that moved
-    /// it. A row whose number is worked out from the others is left as it is. A channel of a colour
-    /// that was not set has the document read again, as the colour comes to be set.
+    /// it. A row whose number is worked out from the others is left as it is.
     fn set_number(&mut self, ctx: &mut FrameCtx<'_>, row: Row, steps: i64) {
         let moved = match row {
             _ if is_read_only(&ctx.shared.config.play, row) => false,
             Row::Setting(id) => ctx.shared.set_row_number(crate::settings_ui::SettingRow::Fixed(id), steps),
-            Row::Skin(skin_row) => {
-                let moved = ctx.shared.skins.set_number_for(&mut ctx.shared.config, self.target().screen, skin_row, steps);
-                if moved {
-                    self.reread_skin(ctx.shared);
-                }
-                moved
-            }
+            Row::Skin(skin_row) => ctx.shared.skins.set_number_for(&mut ctx.shared.config, self.target().screen, skin_row, steps),
             Row::AutoChannel(channel) => {
                 let held = scratch_auto_color(&ctx.shared.config.play);
                 if let Ok(value) = u8::try_from(CHANNEL_STEPS.clamp(steps))
@@ -301,25 +288,9 @@ impl PlayMenuState {
                 }
                 false
             }
-            Row::Group(_) | Row::PreviewBpm | Row::Fold(_) | Row::AutoColor => false,
+            Row::Group(_) | Row::PreviewBpm | Row::AutoColor | Row::AutoChannels => false,
         };
         if moved {
-            self.preview.settings_changed(ctx.shared);
-        }
-    }
-
-    /// Set the colour row at `at` of the previewed play skin to `color`, or give it back to the skin
-    /// with `None`, and tell the preview when that moved it. A colour that comes to be set, or stops
-    /// being set, has the document read again.
-    fn put_color(&mut self, ctx: &mut FrameCtx<'_>, at: usize, color: Option<SkinColor>) {
-        let screen = self.target().screen;
-        let config = &mut ctx.shared.config;
-        let moved = match color {
-            Some(color) => ctx.shared.skins.set_color_for(config, screen, at, color),
-            None => ctx.shared.skins.reset_color_for(config, screen, at),
-        };
-        if moved {
-            self.reread_skin(ctx.shared);
             self.preview.settings_changed(ctx.shared);
         }
     }
@@ -341,12 +312,6 @@ impl PlayMenuState {
         let Some((row, typed)) = self.numbers.take_edit() else {
             return;
         };
-        if let Row::Skin(SkinRow::Color(at)) = row {
-            if let Some(color) = self.numbers.typed_color(row, &typed, ctx.now) {
-                self.put_color(ctx, at, Some(color));
-            }
-            return;
-        }
         if row == Row::AutoColor {
             if let Some(color) = self.numbers.typed_color(row, &typed, ctx.now) {
                 self.put_scratch_auto_color(ctx, Some(color));
@@ -404,12 +369,6 @@ impl PlayMenuState {
         let Some(row) = self.focused() else {
             return;
         };
-        if let Row::Skin(SkinRow::Color(at)) = row {
-            if let Some((color, _)) = ctx.shared.skins.color_for(&ctx.shared.config, self.target().screen, at) {
-                self.numbers.begin_hex_edit(row, &hex_color(color));
-            }
-            return;
-        }
         if row == Row::AutoColor {
             self.numbers.begin_hex_edit(row, &hex_color(scratch_auto_color(&ctx.shared.config.play)));
             return;
@@ -426,7 +385,7 @@ impl PlayMenuState {
     /// is.
     ///
     /// The tempo of the sample chart is no setting: the preview is shown another target, and is not
-    /// told a setting moved. Neither is a fold, which shows or hides its rows whichever way it is
+    /// told a setting moved. Neither is the row of the channels, which shows or hides them whichever way it is
     /// stepped.
     fn step(&mut self, ctx: &mut FrameCtx<'_>, row: Row, delta: i32, wide: bool) {
         if is_read_only(&ctx.shared.config.play, row) {
@@ -440,12 +399,12 @@ impl PlayMenuState {
             }
             Row::Setting(id) => step_setting(&mut ctx.shared.config, id, delta, wide),
             Row::Skin(skin_row) => self.step_skin_row(ctx.shared, skin_row, delta, wide),
-            Row::Fold(fold) => {
-                self.folds.toggle(fold);
+            Row::AutoChannels => {
+                self.channels_open = !self.channels_open;
                 self.refresh(ctx.shared);
                 self.reveal_cursor();
-                if self.folds.is_open(fold) {
-                    self.reveal_fold(fold);
+                if self.channels_open {
+                    self.reveal_channels();
                 }
                 false
             }
@@ -492,9 +451,9 @@ impl PlayMenuState {
 
     /// Put the row under the cursor back to what it ships as: a setting to what a fresh
     /// configuration holds, the tempo to the one the menu opens on, an option of the skin to the
-    /// item its author chose, an offset of it to none -- which for an opacity is all of it -- a colour
-    /// of it back to the skin's own, and a channel of a colour to where the colour ships. A row
-    /// whose value is worked out from the others is left as it is, and so is a fold.
+    /// item its author chose, an offset of it to none -- which for an opacity is all of it -- and the
+    /// SCRATCH AUTO colour or a channel of it to the green it ships in. A row whose value is worked
+    /// out from the others is left as it is, and so is the row of the channels.
     fn reset_focused(&mut self, ctx: &mut FrameCtx<'_>) {
         self.reveal_cursor();
         let Some(row) = self.focused().filter(|row| !is_read_only(&ctx.shared.config.play, *row)) else {
@@ -513,7 +472,7 @@ impl PlayMenuState {
                 }
                 moved
             }
-            Row::Skin(number @ (SkinRow::Offset(_, _) | SkinRow::ColorChannel(_, _))) => {
+            Row::Skin(number @ SkinRow::Offset(_, _)) => {
                 let screen = self.target().screen;
                 let shipped = ctx.shared.skins.number_for(&ctx.shared.config, screen, number).map(|value| value.shipped);
                 let moved = shipped.is_some_and(|shipped| ctx.shared.skins.set_number_for(&mut ctx.shared.config, screen, number, shipped));
@@ -521,10 +480,6 @@ impl PlayMenuState {
                     self.reread_skin(ctx.shared);
                 }
                 moved
-            }
-            Row::Skin(SkinRow::Color(at)) => {
-                self.put_color(ctx, at, None);
-                false
             }
             Row::AutoColor => {
                 self.put_scratch_auto_color(ctx, None);
@@ -536,7 +491,7 @@ impl PlayMenuState {
                 }
                 false
             }
-            Row::Group(_) | Row::Skin(SkinRow::File(_) | SkinRow::Export | SkinRow::ColorChannels) | Row::Fold(_) => false,
+            Row::Group(_) | Row::AutoChannels | Row::Skin(_) => false,
         };
         if moved {
             self.preview.settings_changed(ctx.shared);
@@ -605,12 +560,8 @@ impl PlayMenuState {
                 let (label, value) = shared.skins.line_for(&shared.config, self.target().screen, option);
                 Line { label, value: shown_skin_value(&value), look }
             }
-            Row::Fold(fold) => {
-                let held = match fold {
-                    Fold::AutoChannels => ColorChannel::ALL.len(),
-                    _ => folded(shared, self.target().screen, fold).len(),
-                };
-                Line { label: fold.label().to_string(), value: fold_value(self.folds.is_open(fold), held), look }
+            Row::AutoChannels => {
+                Line { label: PlayMenuText::FoldAutoChannels.get(language()).to_string(), value: fold_value(self.channels_open, ColorChannel::ALL.len()), look }
             }
             Row::AutoColor => Line { label: scratch_auto_color_label().to_string(), value: color_value(shared.config.play.scratch_auto_color), look },
             Row::AutoChannel(channel) => Line {
@@ -621,20 +572,13 @@ impl PlayMenuState {
         }
     }
 
-    /// What is said of one row under the preview. An offset the game adds to every play skin is
-    /// said as the skin menu says one.
+    /// What is said of one row under the preview.
     fn help_of(&self, shared: &AppShared, row: Row) -> &'static str {
-        let screen = self.target().screen;
         let kind = match row {
-            Row::Skin(skin_row) => shared.skins.kind_for(&shared.config, screen, skin_row),
+            Row::Skin(skin_row) => shared.skins.kind_for(&shared.config, self.target().screen, skin_row),
             _ => None,
         };
-        match (row, kind) {
-            (Row::Skin(skin_row), Some(SkinRowKind::Offset(axis))) if shared.skins.is_automatic_for(&shared.config, screen, skin_row) => {
-                automatic_offset_help(axis)
-            }
-            _ => help(&shared.config.play, row, kind),
-        }
+        help(&shared.config.play, row, kind)
     }
 
     /// Keys on the list, once the modifier has had its say.
@@ -673,7 +617,6 @@ impl PlayMenuState {
         let shown = self.top..(self.top + VISIBLE_ROWS).min(self.rows.len());
         let screen = self.target().screen;
         let color_of = |row: &Row| match row {
-            Row::Skin(SkinRow::Color(at)) => shared.skins.color_for(&shared.config, screen, *at).map(|(color, _)| Color::from(color)),
             Row::AutoColor => Some(Color::from(scratch_auto_color(&shared.config.play))),
             _ => None,
         };

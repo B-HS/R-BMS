@@ -189,6 +189,11 @@ props.extension_event = {
     SIBLING_CHART_FIRST = 21010,
 }
 
+props.extension_timer = {
+    EARLY_1P = 21000,
+    LATE_1P = 21010,
+}
+
 props.extension_number = {
     LANE_NOTES_FIRST = 21000,
     NOTES_RADAR_FIRST = 21020,

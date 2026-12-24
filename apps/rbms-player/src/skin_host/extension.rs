@@ -265,6 +265,13 @@ pub const RBMS_FLOAT_NOTES_RADAR_LAST: i32 = run_last(RBMS_FLOAT_NOTES_RADAR_FIR
 /// plays.
 pub const RBMS_NUMBER_PLAY_NPS: i32 = 21_085;
 
+/// The timer that switches on with every judgement but a perfect great given for an early input, for
+/// each of the judgement regions a play screen can have, and the same for a late one. Unlike the
+/// options that say which way the last judgement went, one of the two running does not stop the
+/// other: a skin fades each word out by its own.
+pub const RBMS_TIMER_EARLY_FIRST: i32 = 21_000;
+pub const RBMS_TIMER_LATE_FIRST: i32 = 21_010;
+
 /// The first of the shares of each lane of the chart under the cursor: the notes on the lane over the
 /// notes on its fullest lane, in the lane order of [`RBMS_NUMBER_LANE_NOTES_FIRST`].
 pub const RBMS_RATE_LANE_NOTES_FIRST: i32 = 21_000;
