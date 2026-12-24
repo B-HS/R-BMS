@@ -121,6 +121,7 @@ pub mod target;
 mod text;
 mod textedit;
 mod timing;
+mod timing_calls;
 mod toast;
 mod trace_backfill;
 mod user_folders;

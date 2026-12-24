@@ -87,6 +87,7 @@ mod play_parts;
 mod play_rows;
 mod search;
 mod side_panel;
+mod timed_run;
 
 use std::collections::BTreeMap;
 use std::ops::Range;

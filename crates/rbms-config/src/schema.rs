@@ -198,6 +198,18 @@ pub const PAD_DEBOUNCE_STEP_MS: u32 = 1;
 /// (`BMControllerInputProcessor.java:61`) both ship 16 ms.
 pub const DEFAULT_PAD_DEBOUNCE_MS: u32 = 16;
 
+/// How far off a perfect great has to be to be called FAST or SLOW, when it is called neither however
+/// far off it is: what a run did before there was a row for it.
+pub const FAST_SLOW_FROM_OFF_MS: i32 = 0;
+
+/// The furthest off a FAST-SLOW FROM row can ask a perfect great to be: past every PGREAT window the
+/// judge rules have at their own width.
+pub const FAST_SLOW_FROM_MAX_MS: i32 = 50;
+
+/// One left/right step on a FAST-SLOW FROM row, in the whole milliseconds a judgement's timing is
+/// shown in.
+pub const FAST_SLOW_FROM_STEP_MS: i32 = 1;
+
 /// Lowest judge offset the JUDGE OFFSET row can hold: the notes drawn this far behind the song.
 pub const JUDGE_OFFSET_MIN_MS: i32 = -200;
 
@@ -680,6 +692,13 @@ pub struct JudgeOptions {
     /// AUTO ADJUST: let every input of a run played by hand move `offset_ms`
     /// (`PlayerConfig.notesDisplayTimingAutoAdjust`).
     pub auto_offset: bool,
+    /// FAST-SLOW KEYS FROM: from how many milliseconds off a PGREAT given on a key is called FAST or
+    /// SLOW, or [`FAST_SLOW_FROM_OFF_MS`] for never. Every other judgement is called one or the other
+    /// whatever this says. It changes what the play screen says of a judgement and nothing else: the
+    /// judgement, the score and the FAST and SLOW counts of the run stay as they were.
+    pub fast_slow_key_ms: i32,
+    /// FAST-SLOW SCRATCH FROM: the same for a PGREAT given on a turntable.
+    pub fast_slow_scratch_ms: i32,
     /// `[PGREAT, GREAT, GOOD]` JUDGE WIDTH percentages for key lanes.
     pub judge_rate_key: [i32; JUDGE_WIDTH_TIER_COUNT],
     /// The same three percentages for scratch lanes.
@@ -721,6 +740,8 @@ impl Default for JudgeOptions {
         JudgeOptions {
             offset_ms: 0,
             auto_offset: false,
+            fast_slow_key_ms: FAST_SLOW_FROM_OFF_MS,
+            fast_slow_scratch_ms: FAST_SLOW_FROM_OFF_MS,
             judge_rate_key: UNMODIFIED_JUDGE_RATES,
             judge_rate_scratch: UNMODIFIED_JUDGE_RATES,
             longnote_margin_rate: LN_MARGIN_DEFAULT_PERCENT,
@@ -749,6 +770,9 @@ impl JudgeOptions {
     /// Pull every value back into the range its row can produce.
     pub fn sanitise(&mut self) {
         self.offset_ms = self.offset_ms.clamp(JUDGE_OFFSET_MIN_MS, JUDGE_OFFSET_MAX_MS);
+        for from in [&mut self.fast_slow_key_ms, &mut self.fast_slow_scratch_ms] {
+            *from = (*from).clamp(FAST_SLOW_FROM_OFF_MS, FAST_SLOW_FROM_MAX_MS);
+        }
         for rate in self.judge_rate_key.iter_mut().chain(self.judge_rate_scratch.iter_mut()) {
             *rate = (*rate).clamp(JUDGE_RATE_MIN_PERCENT, JUDGE_RATE_MAX_PERCENT);
         }

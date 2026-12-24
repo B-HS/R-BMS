@@ -31,6 +31,7 @@ use crate::skin_host::play_timers::{
 use crate::skin_host::score::RunScore;
 use crate::skin_host::score::standing::PacedScores;
 use crate::stage::result::judge_area;
+use crate::timing_calls::TimingCalls;
 
 /// How many of the run's latest judgements are kept for the strips a skin plots its timing on, which
 /// is how many the reference keeps (`JudgeManager.recentJudges`).
@@ -124,6 +125,10 @@ pub(super) struct SkinFeed {
     /// it and for the words that say which way a judgement went.
     indicator: JudgeIndicator,
     indicator_regions: usize,
+    /// Which judgements are called FAST or SLOW, and which lanes are turntables, which it is asked
+    /// for apart.
+    calls: TimingCalls,
+    turntables: Vec<bool>,
 }
 
 impl SkinFeed {
@@ -149,6 +154,8 @@ impl SkinFeed {
             judge_area: judge_area(session),
             indicator: JudgeIndicator::new(session.judge_window_rule().judgerank_for(model.meta.rank, model.meta.defexrank)),
             indicator_regions: 0,
+            calls: TimingCalls::default(),
+            turntables: (0..model.mode.key).map(|lane| model.mode.is_scratch(lane)).collect(),
         }
     }
 
@@ -157,19 +164,28 @@ impl SkinFeed {
         self.indicator.scale(now_us, self.judge_area)
     }
 
+    /// Which judgements are called from here on. A run under way keeps the ones already called, so the
+    /// play menu can move the rows this comes from under the run it shows.
+    pub(super) fn call(&mut self, calls: TimingCalls) {
+        self.calls = calls;
+    }
+
+    /// Whether a judgement is called FAST or SLOW ([`TimingCalls::calls`]).
+    fn called(&self, seen: Seen) -> bool {
+        self.calls.calls(seen.judge, seen.fast_us, self.turntables.get(seen.lane).copied().unwrap_or_default())
+    }
+
     /// Hand one judgement given at `now_us` to the indicator, and switch on the timer that says
-    /// which way it went: of every judgement but a perfect great, by whole milliseconds, as the
-    /// options that say it of the last one do.
-    fn indicate(&mut self, timers: &mut TimerState, now_us: i64, seen: Seen, lane_count: usize) {
+    /// which way it went when it is `called` one or the other, as the options that say it of the last
+    /// one do.
+    fn indicate(&mut self, timers: &mut TimerState, now_us: i64, seen: Seen, called: bool) {
+        let lane_count = self.driver.lanes().len();
         let region = judge_region(seen.lane, lane_count, self.indicator_regions).unwrap_or_default();
         self.indicator.judged(now_us, region, seen.judge, seen.fast_us);
-        let first = match (seen.fast_us / MICROS_PER_MILLI).signum() {
-            _ if seen.judge == Judge::PerfectGreat => return,
-            1 => RBMS_TIMER_EARLY_FIRST,
-            -1 => RBMS_TIMER_LATE_FIRST,
-            _ => return,
-        };
-        timers.set_on(region_timer(first, region), now_us);
+        if called {
+            let first = if seen.fast_us > 0 { RBMS_TIMER_EARLY_FIRST } else { RBMS_TIMER_LATE_FIRST };
+            timers.set_on(region_timer(first, region), now_us);
+        }
     }
 
     /// The run's latest judgements, for the timing and the hit error visualisers.
@@ -278,9 +294,10 @@ impl SkinFeed {
         let mut broke = false;
         for seen in seen {
             self.driver.apply(timers, now_us, SceneEvent::Judged(Judgement { lane: seen.lane, judge: seen.judge, fast_us: seen.fast_us, reached }));
-            self.trace.note_judgement(seen, lane_count, self.judge_regions, now_us);
+            let called = self.called(seen);
+            self.trace.note_judgement(seen, called, lane_count, self.judge_regions, now_us);
             self.keep_hit(seen);
-            self.indicate(timers, now_us, seen, lane_count);
+            self.indicate(timers, now_us, seen, called);
             broke |= self.trace.stage_combo(seen.combo, standing.carried_combo) == 0;
         }
         broke
@@ -316,3 +333,6 @@ impl SkinFeed {
         broke
     }
 }
+
+#[cfg(test)]
+mod tests;

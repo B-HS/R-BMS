@@ -23,6 +23,11 @@ local TABLE = {
     notes = { label = i18n.t("common_total_notes"), sprite = "num18", gap = 8, label_width = 160 },
 }
 
+local BY_LANE = {
+    label = i18n.template("result_fast_slow_by_lane"),
+    refs = { props.extension_number.KEY_FAST, props.extension_number.KEY_SLOW, props.extension_number.SCRATCH_FAST, props.extension_number.SCRATCH_SLOW },
+}
+
 local function cell(left, column)
     return { x = left.x + column.offset, w = column.w }
 end
@@ -125,7 +130,22 @@ local function breaks(s, main_state, left, top)
     count(s, main_state, empty.count, figure, baseline, theme.color.sub, "left")
 end
 
-local function totals(s, main_state, left, top)
+local function by_lane(s, main_state, left, baseline)
+    local size = theme.type.caption
+    local x = left.x + TABLE.bar.offset
+    local reading = function()
+        local figures = {}
+        for index, ref in ipairs(BY_LANE.refs) do
+            figures[index] = main_state.number(ref)
+        end
+        return BY_LANE.label(table.unpack(figures))
+    end
+    local box = { x = x, top = theme.text_top(baseline, size), w = left.x + left.w - x }
+    local shown = layout.appear(layout.order.judges, { op = { -props.option.KEYS_9 }, color = theme.color.sub })
+    s:text({ value = reading, size = size, overflow = props.text_overflow.SHRINK }, box, shown)
+end
+
+local function totals(s, main_state, left, top, course)
     local order = layout.order.judges
     local fast = cell(left, TABLE.fast)
     local slow = cell(left, TABLE.slow)
@@ -137,6 +157,9 @@ local function totals(s, main_state, left, top)
     s:text({ text = TABLE.total.label, size = size, overflow = props.text_overflow.SHRINK }, label, layout.appear(order, { color = theme.color.muted }))
     count(s, main_state, { props.number.TOTAL_EARLY }, fast, baseline, theme.color.text)
     count(s, main_state, { props.number.TOTAL_LATE }, slow, baseline, theme.color.text)
+    if not course then
+        by_lane(s, main_state, left, baseline)
+    end
 end
 
 function judges.build(s, main_state, course)
@@ -148,7 +171,7 @@ function judges.build(s, main_state, course)
         row(s, main_state, left, top + TABLE.first_row + (index - 1) * TABLE.pitch, entry)
     end
     breaks(s, main_state, left, top + TABLE.first_row + #parts.judges * TABLE.pitch)
-    totals(s, main_state, left, top)
+    totals(s, main_state, left, top, course)
 end
 
 return judges

@@ -381,10 +381,13 @@ local function above_of(s, view, side, row)
         local slots, _, apart = word_slots(s, view, side, row)
         words(s, side, slots, above_offsets(), apart)
     elseif view.detail == layout.OPTION.DETAIL_MILLISECONDS then
-        local perfect = first and props.option.JUDGE_1P_PERFECT or props.option.JUDGE_2P_PERFECT
+        local even = { first and props.option.JUDGE_1P_PERFECT or props.option.JUDGE_2P_PERFECT }
+        for _, word in ipairs(WORDS) do
+            table.insert(even, -word.ops[side.side + 1])
+        end
         local slot = { x = detail_x(s, view, row), top = ABOVE.top, w = ABOVE.word_width }
         local timing = { sprite = ABOVE.sprite, ref = props.number.JUDGE_1P_DURATION + side.side, digit = ABOVE.timing_digits, saturate = true }
-        s:number(timing, slot, placed({ perfect }, ABOVE.even))
+        s:number(timing, slot, placed(even, ABOVE.even))
         for _, word in ipairs(WORDS) do
             s:number(timing, slot, placed({ word.ops[side.side + 1] }, word.color))
         end

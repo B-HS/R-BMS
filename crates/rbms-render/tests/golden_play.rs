@@ -33,6 +33,7 @@ fn hud_view() -> HudView<'static> {
         combo: 123,
         last_judge: Some(0),
         last_fast: false,
+        perfect_called: false,
         fast: [26, 4],
         slow: [35, 5],
         counts: [712, 64, 21, 8, 5, 2],

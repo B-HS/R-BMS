@@ -126,6 +126,8 @@ rbms_model::translations! {
         DiscordStatus => ("DISCORD STATUS", "DISCORD 상태", "DISCORDステータス"),
         PlaybackRate => ("PLAYBACK RATE", "재생 속도", "再生速度"),
         OutputLatency => ("OUTPUT LATENCY", "출력 지연", "出力遅延"),
+        FastSlowKeyFrom => ("FAST-SLOW KEYS FROM", "FAST-SLOW 건반 기준", "FAST-SLOW 鍵盤の基準"),
+        FastSlowScratchFrom => ("FAST-SLOW SCR FROM", "FAST-SLOW 스크래치 기준", "FAST-SLOW 皿の基準"),
     }
 }
 
@@ -245,6 +247,8 @@ impl RowLabelText {
             SettingId::DiscordStatus => RowLabelText::DiscordStatus,
             SettingId::PlaybackRate => RowLabelText::PlaybackRate,
             SettingId::OutputLatency => RowLabelText::OutputLatency,
+            SettingId::FastSlowKeyFrom => RowLabelText::FastSlowKeyFrom,
+            SettingId::FastSlowScratchFrom => RowLabelText::FastSlowScratchFrom,
         }
     }
 }

@@ -281,6 +281,46 @@ fn the_default_pack_draws_an_early_press_and_a_late_one_apart_on_the_field_they_
     assert!(differing_in(&early, &late, &fields[1]) > 0, "the second side's field is drawn alike for a GREAT that came early and one that came late");
 }
 
+/// Two presses inside the PGREAT window, one nearer the note than a player who asks for FAST-SLOW KEYS
+/// FROM at [`ASKED_FROM_MS`] is told of and one further off, and what the captures of each are called.
+const NEAR_PERFECT: Stroke = Stroke { name: "pgreat-3ms-fast", lead_ms: 3 };
+const FAR_PERFECT: Stroke = Stroke { name: "pgreat-12ms-fast", lead_ms: 12 };
+const FAR_LATE_PERFECT: Stroke = Stroke { name: "pgreat-12ms-slow", lead_ms: -12 };
+const ASKED_FROM_MS: i32 = 8;
+
+/// How long after its note the frame of such a press is drawn: while its word is still strong.
+const PERFECT_SHOWN_AFTER_MS: i64 = 120;
+
+/// The default pack's field after one PGREAT taken with `stroke` by a player whose FAST-SLOW KEYS FROM
+/// is `from_ms`: at the pack's own size when it is saved to be looked at, and at [`HELD_SIZE`] otherwise.
+fn perfect_frame(stroke: Stroke, from_ms: i32) -> Vec<u8> {
+    let tag = format!("fast-slow-from-{from_ms}-{}", stroke.name);
+    let setup = HandSetup {
+        tag: &tag,
+        channel: FIRST_SIDE_KEY,
+        mode: rbms_model::Mode::BEAT_7K,
+        strokes: 1,
+        size: std::env::var_os(CAPTURE_DIR_ENV).is_none().then_some(HELD_SIZE),
+        choices: &[],
+    };
+    let mut run = HandRun::enter(&default_pack(), &setup).unwrap_or_else(|reason| panic!("{tag}: not entered: {reason}"));
+    run.app.shared.config.judge.fast_slow_key_ms = from_ms;
+    run.play(0, stroke, PERFECT_SHOWN_AFTER_MS).unwrap_or_else(|reason| panic!("{tag}: not played: {reason}"));
+    assert_eq!(run.counts().unwrap_or_else(|reason| panic!("{tag}: {reason}"))[0], 1, "{tag}: the press was not taken as a PGREAT");
+    save(&tag, CAPTURE_EXTENSION, run.size, run.pixels.rgba());
+    run.pixels.rgba().to_vec()
+}
+
+/// A PGREAT that is as far off as FAST-SLOW KEYS FROM asks is drawn with its word, one word for each
+/// way, and a nearer one is drawn as it is for a player who asked for nothing.
+#[test]
+fn the_default_pack_says_which_way_a_perfect_great_went_only_from_the_milliseconds_asked_for() {
+    let fast = perfect_frame(FAR_PERFECT, ASKED_FROM_MS);
+    assert!(fast != perfect_frame(FAR_PERFECT, 0), "nothing is said of a PGREAT further off than asked for");
+    assert!(fast != perfect_frame(FAR_LATE_PERFECT, ASKED_FROM_MS), "an early PGREAT and a late one read alike");
+    assert!(perfect_frame(NEAR_PERFECT, ASKED_FROM_MS) == perfect_frame(NEAR_PERFECT, 0), "something is said of a PGREAT nearer than asked for");
+}
+
 /// The rows of a pack's settings that turn on what it draws for a press that was off, by the name of
 /// the capture: as the pack comes, with its words, and with its figures. A row a pack does not offer
 /// is passed over, so the rows of every pack these captures are taken of are listed together.

@@ -62,7 +62,7 @@ fn live() -> PlayLive {
         best_score: 4,
         target_score: 6,
         paced_now: PacedScores::EVEN,
-        judgements: [Some(Judgement { judge: 2, timing_ms: -100 }), None, None],
+        judgements: [Some(Judgement { judge: 2, timing_ms: -100, called: true }), None, None],
         lanes: LaneSettings {
             hispeed: 2.0,
             lane_cover: 0.25,
@@ -180,9 +180,15 @@ fn the_border_option_is_on_while_the_gauge_is_over_its_border() {
     assert_eq!(state(&shown).boolean(OPTION_1P_BORDER_OR_MORE), Some(false));
 }
 
-/// What a judgement of one kind and one timing turns on, as `(perfect, early, late)` of the first side.
+/// What a judgement of one kind and one timing turns on, as `(perfect, early, late)` of the first
+/// side, for a player who asked for nothing: a perfect great is called neither way.
 fn side_options(judge: usize, timing_ms: i64) -> (bool, bool, bool) {
-    let shown = shown_with(PlayLive { judgements: [Some(Judgement { judge, timing_ms }), None, None], ..live() });
+    called_side_options(judge, timing_ms, judge > 0 && timing_ms != 0)
+}
+
+/// The same for a judgement that is `called` FAST or SLOW, or is not.
+fn called_side_options(judge: usize, timing_ms: i64, called: bool) -> (bool, bool, bool) {
+    let shown = shown_with(PlayLive { judgements: [Some(Judgement { judge, timing_ms, called }), None, None], ..live() });
     let state = state(&shown);
     let on = |id: i32| state.boolean(id) == Some(true);
     (on(OPTION_1P_PERFECT), on(OPTION_1P_EARLY), on(OPTION_1P_LATE))
@@ -202,8 +208,18 @@ fn at_most_one_judgement_option_of_a_side_is_on_and_a_perfect_has_no_timing() {
 }
 
 #[test]
+fn a_perfect_that_is_called_is_perfect_and_early_or_late_at_once() {
+    assert_eq!(called_side_options(0, 9, true), (true, true, false));
+    assert_eq!(called_side_options(0, -14, true), (true, false, true));
+    assert_eq!(called_side_options(0, 14, false), (true, false, false));
+}
+
+#[test]
 fn each_side_answers_for_its_own_last_judgement_and_a_side_never_judged_answers_for_none() {
-    let shown = shown_with(PlayLive { judgements: [Some(Judgement { judge: 0, timing_ms: 3 }), Some(Judgement { judge: 2, timing_ms: -50 }), None], ..live() });
+    let shown = shown_with(PlayLive {
+        judgements: [Some(Judgement { judge: 0, timing_ms: 3, called: false }), Some(Judgement { judge: 2, timing_ms: -50, called: true }), None],
+        ..live()
+    });
     let state = state(&shown);
     let all = [
         OPTION_1P_PERFECT,
@@ -380,8 +396,10 @@ fn the_clock_figures_count_from_the_play_timer_and_the_time_left_runs_a_second_p
 
 #[test]
 fn the_duration_of_the_last_judgement_of_each_side_is_its_timing_in_milliseconds() {
-    let shown =
-        shown_with(PlayLive { judgements: [Some(Judgement { judge: 2, timing_ms: -100 }), Some(Judgement { judge: 1, timing_ms: 37 }), None], ..live() });
+    let shown = shown_with(PlayLive {
+        judgements: [Some(Judgement { judge: 2, timing_ms: -100, called: true }), Some(Judgement { judge: 1, timing_ms: 37, called: true }), None],
+        ..live()
+    });
     let state = state(&shown);
 
     assert_eq!(

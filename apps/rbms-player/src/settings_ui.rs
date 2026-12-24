@@ -528,6 +528,8 @@ mod tests {
         (SettingId::DiscordStatus, "DISCORD STATUS", "ON"),
         (SettingId::PlaybackRate, "PLAYBACK RATE", "100%"),
         (SettingId::OutputLatency, "OUTPUT LATENCY", "AUTO"),
+        (SettingId::FastSlowKeyFrom, "FAST-SLOW KEYS FROM", "OFF"),
+        (SettingId::FastSlowScratchFrom, "FAST-SLOW SCR FROM", "OFF"),
     ];
 
     /// An app with no library, no window and no server, so every row reads out of a fresh document.
@@ -875,7 +877,7 @@ mod tests {
         let mut shared = shared();
         let speed = tab_rows(SettingTab::PlaySpeed, &shared.config);
         assert_eq!(&speed[..3], [SettingId::KeepGreenNumber, SettingId::GreenNumber, SettingId::HiSpeed]);
-        assert_eq!(tab_rows(SettingTab::PlayJudge, &shared.config), [SettingId::JudgeOffset, SettingId::AutoCal]);
+        assert_eq!(tab_rows(SettingTab::PlayJudge, &shared.config)[..2], [SettingId::JudgeOffset, SettingId::AutoCal]);
 
         assert_eq!(adjust(&mut shared.config, SettingId::KeepGreenNumber, 1), AdjustOutcome::Changed);
         for _ in 0..10 {

@@ -171,6 +171,7 @@
 | [2026-12-24-adr-video-bga.md](2026-12-24-adr-video-bga.md) | 곡 배경 동영상. mp4(H.264)와 mpg(MPEG-1)는 앱이, wmv·avi 등은 설치된 `ffmpeg` 가 푼다 |
 | [2026-12-24-adr-score-import.md](2026-12-24-adr-score-import.md) | LR2·beatoraja 의 최고 기록을 따로 보관하고 읽을 때만 합친다. LR2 점수는 LR2 판정하고만 비교하고, 이력과 서버에는 넣지 않는다 |
 | [2026-12-24-adr-bokutachi.md](2026-12-24-adr-bokutachi.md) | Bokutachi 로 전송. 그쪽이 순위에 넣는 판만(7·14키는 LR2 판정과 게이지, 9키는 원본대로), 키는 이 컴퓨터에만 두고 못 보낸 판은 보관한다 |
+| [2026-12-24-adr-fast-slow-threshold.md](2026-12-24-adr-fast-slow-threshold.md) | PGREAT 도 정한 ms 이상 어긋나면 FAST·SLOW 를 띄운다. 건반과 스크래치가 따로이고 기본은 OFF. 기록의 수는 바꾸지 않는다 |
 
 ## 2026-12-02 세션의 ADR
 

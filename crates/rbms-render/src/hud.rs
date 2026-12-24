@@ -65,6 +65,9 @@ pub struct HudView<'a> {
     pub combo: u32,
     pub last_judge: Option<u8>,
     pub last_fast: bool,
+    /// Whether the last judgement is a PGREAT far enough off for the player to be told which way it
+    /// went, as they are of a GREAT, a GOOD or a BAD whatever this says.
+    pub perfect_called: bool,
     /// Early and late hits, split into the keys and the turntable. A scratch is thrown rather than
     /// pressed and drifts in its own direction, so a run's key timing says nothing about it and the
     /// two are counted apart; the headline number stays the sum.
@@ -227,7 +230,7 @@ pub fn render_hud_ctx<R: Renderer>(ctx: &mut RenderCtx<'_>, r: &mut R, skin: &Sk
     if let Some(j) = hud.last_judge {
         let j = j as usize;
         ctx.draw_text_centered(r, cx, (jy - judge_text_offset(skin, hud.judge_text_y)).max(top), 3.0, skin.judge_colors[j], &skin.judge_labels[j]);
-        if (1..=3).contains(&j) {
+        if hud.perfect_called || (1..=3).contains(&j) {
             let (txt, col) = if hud.last_fast { ("FAST", Color::CYAN) } else { ("SLOW", Color::ORANGE) };
             ctx.draw_text_centered(r, cx, (jy - skin.fastslow_y_offset).max(top), 2.0, col, txt);
         }
@@ -290,6 +293,7 @@ mod tests {
             combo: 12,
             last_judge: Some(1),
             last_fast: true,
+            perfect_called: false,
             fast: [8, 3],
             slow: [5, 2],
             counts: [10, 4, 2, 1, 0, 0],

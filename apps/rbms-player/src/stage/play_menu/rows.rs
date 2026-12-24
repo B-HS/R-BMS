@@ -26,7 +26,8 @@
 //! options and drawn on every skin, so unlike a colour of a skin it is not that document's.
 
 use rbms_config::{
-    AdjustOutcome, Config, HISPEED_DECIMALS, MILLISECOND_UNIT, PlayOptions, SettingId, SettingTab, adjust, descriptor, move_number_steps, number_spec, tab_rows,
+    AdjustOutcome, Config, FAST_SLOW_FROM_OFF_MS, HISPEED_DECIMALS, MILLISECOND_UNIT, OFF_VALUE, PlayOptions, SettingId, SettingTab, adjust, descriptor,
+    move_number_steps, number_spec, tab_rows,
 };
 
 use rbms_model::translations::Catalog;
@@ -216,6 +217,8 @@ pub(super) fn help(play: &PlayOptions, row: Row, kind: Option<SkinRowKind>) -> &
         Row::Setting(SettingId::HiSpeed) if play.keep_green_number => PlayMenuText::HispeedWorkedOutHelp.get(language()),
         Row::Setting(SettingId::GreenNumber) if !play.keep_green_number => PlayMenuText::GreenNumberWorkedOutHelp.get(language()),
         Row::Setting(SettingId::PlaybackRate) => RowDescriptionText::PlaybackRate.get(language()),
+        Row::Setting(SettingId::FastSlowKeyFrom) => RowDescriptionText::FastSlowKeyFrom.get(language()),
+        Row::Setting(SettingId::FastSlowScratchFrom) => RowDescriptionText::FastSlowScratchFrom.get(language()),
         Row::Setting(id) => descriptor(id).help,
         Row::Skin(_) => match kind {
             Some(kind @ (SkinRowKind::Offset(_) | SkinRowKind::Opacity)) => skin_row_help(kind),
@@ -271,6 +274,7 @@ pub(super) fn number_figure(row: Row, value: &NumberValue) -> String {
     let figure = value.spec.text(value.steps);
     match row {
         Row::Setting(SettingId::HiSpeed | SettingId::HiSpeedStep) => format!("{figure}{HISPEED_UNIT}"),
+        Row::Setting(SettingId::FastSlowKeyFrom | SettingId::FastSlowScratchFrom) if value.steps <= i64::from(FAST_SLOW_FROM_OFF_MS) => OFF_VALUE.to_string(),
         _ => figure,
     }
 }
@@ -306,6 +310,8 @@ pub(super) fn reset_setting(config: &mut Config, id: SettingId) -> bool {
         SettingId::LaneCoverFineStep => put(&mut config.play.lanecover_step_fine, shipped.play.lanecover_step_fine),
         SettingId::JudgeOffset => put(&mut config.judge.offset_ms, shipped.judge.offset_ms),
         SettingId::AutoCal => put(&mut config.judge.auto_offset, shipped.judge.auto_offset),
+        SettingId::FastSlowKeyFrom => put(&mut config.judge.fast_slow_key_ms, shipped.judge.fast_slow_key_ms),
+        SettingId::FastSlowScratchFrom => put(&mut config.judge.fast_slow_scratch_ms, shipped.judge.fast_slow_scratch_ms),
         SettingId::Random => put(&mut config.play.random, shipped.play.random),
         SettingId::LaneOption => put(&mut config.play.lane_option, shipped.play.lane_option),
         SettingId::Gauge => put(&mut config.play.gauge, shipped.play.gauge),
