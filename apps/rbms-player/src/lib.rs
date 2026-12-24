@@ -102,6 +102,7 @@ mod pointer;
 mod practice;
 mod precise_timing;
 mod record_sync;
+mod rival_overtakes;
 mod save_worker;
 mod scene_clock;
 mod score_import;
@@ -802,6 +803,8 @@ struct AppShared {
     /// The signed-in player's own folders of charts and the fetch of them, which like a table's
     /// outlives the screen that started it.
     user_folders: user_folders::UserFolders,
+    /// The scores of the player that a rival went past, and which the player was told of.
+    rival_overtakes: rival_overtakes::RivalOvertakes,
     /// The folders the browser has opened, outermost first; empty at the top of the library.
     select_path: Vec<select_tree::OpenedFolder>,
     select_items: Vec<SelectItem>,
@@ -1216,6 +1219,7 @@ impl App {
                 library_generation: 0,
                 table_generation: 0,
                 user_folders: user_folders::UserFolders::default(),
+                rival_overtakes: rival_overtakes::RivalOvertakes::default(),
                 select_path: Vec::new(),
                 select_items: Vec::new(),
                 select_filter: stage::select::SelectFilter::default(),

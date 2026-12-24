@@ -95,7 +95,7 @@ const setUp = () => {
         },
         rivals: async (viewer, query) => {
             seen.push({ route: 'rivals', userId: viewer.id, argument: query })
-            return service.rivals({ userId: viewer.id, limit: query.limit })
+            return { ...(await service.rivals({ userId: viewer.id, limit: query.limit })), overtakes: [] }
         },
         replays: async (viewer, query) => {
             seen.push({ route: 'replays', userId: viewer.id, argument: query })

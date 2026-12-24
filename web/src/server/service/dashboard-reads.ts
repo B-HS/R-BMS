@@ -1,6 +1,6 @@
 import 'server-only'
 import { compose } from '@server/compose'
-import type { DashboardCalendarQuery, DashboardReplaysQuery, DashboardRivalsQuery } from '@server/dto/dashboard'
+import type { DashboardCalendarQuery, DashboardReplaysQuery, DashboardRivalsOutput, DashboardRivalsQuery } from '@server/dto/dashboard'
 import type { AuthUser } from '@server/lib/auth-context'
 import { toDashboardRank } from '@server/service/domain/dashboard/dashboard.service'
 import { kstDayStartOf } from '@server/service/domain/fe/player-play-days'
@@ -38,8 +38,14 @@ export const readDashboardTableProgress = async (viewer: DashboardViewer, tableI
 export const readDashboardCourses = async (viewer: DashboardViewer) => getDashboardCoursesCached({ userId: viewer.id, loginId: viewer.loginId })
 
 /** A rival's plays arrive without the viewer's doing, so no score submit of the viewer could drop a cached copy: this read is never cached. */
-export const readDashboardRivals = async (viewer: DashboardViewer, query: DashboardRivalsQuery) =>
-    compose().dashboardService.rivals({ userId: viewer.id, limit: query.limit })
+export const readDashboardRivals = async (viewer: DashboardViewer, query: DashboardRivalsQuery): Promise<DashboardRivalsOutput> => {
+    const { dashboardService, rivalOvertakeService } = compose()
+    const [rivals, overtakes] = await Promise.all([
+        dashboardService.rivals({ userId: viewer.id, limit: query.limit }),
+        rivalOvertakeService.listByUserId({ userId: viewer.id, now: Date.now() }),
+    ])
+    return { ...rivals, overtakes }
+}
 
 export const readDashboardReplays = async (viewer: DashboardViewer, query: DashboardReplaysQuery) =>
     getDashboardReplaysCached({ userId: viewer.id, loginId: viewer.loginId, limit: query.limit })

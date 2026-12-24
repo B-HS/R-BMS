@@ -236,7 +236,7 @@ export const createDashboardService = (deps: DashboardServiceDeps) => ({
         }
     },
 
-    rivals: async (params: { userId: string; limit: number }): Promise<DashboardRivalsOutput> => {
+    rivals: async (params: { userId: string; limit: number }): Promise<Omit<DashboardRivalsOutput, 'overtakes'>> => {
         const rivals = await deps.db.listRivals(params.userId)
         if (rivals.length === 0) return { rivals: [], recent: [], versus: [] }
         const rivalIds = rivals.map((rival) => rival.userId)

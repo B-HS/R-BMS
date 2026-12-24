@@ -108,6 +108,7 @@ bun run db:status            # which migrations a database has
 | `tables/` | the copy of each fetched difficulty table, `<hash of the address>.json`; the insane table's copy is written the first time it is given (the player carries it), the two Stella tables have none until their first fetch; a copy a day old, or one that says no date, is fetched again once per run |
 | `<download folder>/` | not under the config folder: the folder the player chose in SETTINGS > SELECT for charts it downloads, scanned with the song folders. A download works in `.rbms-partial/` inside it, removes that on the way out, and no scan of the library walks into it; each unpacked chart ends in a folder of its own named from its title and the first eight characters of its md5 |
 | `user-folders/` | the copy of the signed-in account's folders (`MY FOLDERS`), `<hash of the server and the login id>.ron` (has a `version`; a copy of an older version is fetched again whole once); deleted on sign-out |
+| `rival-overtakes.ron` | which rival overtakes the signed-in account has been told of, so a start of the game does not say them again; deleted on sign-out |
 | `favorites.ron` | starred chart MD5 values |
 | `practice.ron` | per-chart practice properties |
 | `theme.ron` | UI-theme file; a template that sets no colour is written on first run, and an untouched template of an earlier version is replaced (see `theme.md`) |

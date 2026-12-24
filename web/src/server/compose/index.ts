@@ -30,6 +30,7 @@ import { composeFe } from '@server/compose/fe'
 import { composeRating } from '@server/compose/rating'
 import { composeReplay } from '@server/compose/replay'
 import { composeRival } from '@server/compose/rival'
+import { composeRivalOvertake } from '@server/compose/rival-overtake'
 import { composeSetting } from '@server/compose/setting'
 import { composeFolder } from '@server/compose/folder'
 import { composeTable } from '@server/compose/table'
@@ -407,6 +408,7 @@ const composeAll = () => {
         ...composeReplay(db),
         ...composeSetting(db),
         ...composeRival(db, { rankPointsOf: ratingService.pointsOf }),
+        ...composeRivalOvertake(db, { lookupTableText: findSnapshotTextByMd5 }),
         ...composeAdmin(db),
         ...composeFe(db, {
             lookupTableText: findSnapshotTextByMd5,
