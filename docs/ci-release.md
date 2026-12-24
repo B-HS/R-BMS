@@ -1,6 +1,6 @@
 # CI / 릴리스 (GitHub Actions)
 
-최종 갱신 2026-11-19 · 대응 커밋 `cd82edb` (2026-11-19 에 2.3절 `v0.1.12`·`v0.1.13` 행을 더했다: v0.1.12 는 공증 계정의 약관 동의로 첫 시도가 실패했고 실패한 잡만 다시 실행해 만든 뒤 사용자가 게시, v0.1.13 은 램프 조건 수정 패치의 draft. 이전: 최종 갱신 2026-11-04 · 대응 커밋 2026-11-04 AI 훈련곡 작업 (2026-11-04 에 web-db 동작 둘(`analysis-recompute-count`·`analysis-recompute`)과 `analysis-recompute.ts` 를 더했다. 이전: 최종 갱신 2026-11-02 · 대응 커밋 `28085a7`·`8af1a39`·`f737c4d` (2026-11-02 에 발광 표 제외 목록이 두 곡이 되고 `chart-purge-*` 가 두 md5 를 대상으로 넓어졌다. 이전: 최종 갱신 2026-10-24 · 대응 커밋 76e026a(web-db 새 동작 여덟 개와 표 Cron 추가, 2026-10-23 운영 실행 기록. v0.1.7 행은 d438294. 2026-10-24 에 6.1·6.2절의 `dan-recompute` 출력 숫자 설명과 0013 기록만 더했다)))
+최종 갱신 2026-12-24 (릴리스 빌드를 `release-build.yml` 로 나눠 나란히 돌리고 의존성 캐시를 미리 데우게 했다: 2절·2.4절. 이전: 최종 갱신 2026-11-19 · 대응 커밋 `cd82edb` (2026-11-19 에 2.3절 `v0.1.12`·`v0.1.13` 행을 더했다: v0.1.12 는 공증 계정의 약관 동의로 첫 시도가 실패했고 실패한 잡만 다시 실행해 만든 뒤 사용자가 게시, v0.1.13 은 램프 조건 수정 패치의 draft. 이전: 최종 갱신 2026-11-04 · 대응 커밋 2026-11-04 AI 훈련곡 작업 (2026-11-04 에 web-db 동작 둘(`analysis-recompute-count`·`analysis-recompute`)과 `analysis-recompute.ts` 를 더했다. 이전: 최종 갱신 2026-11-02 · 대응 커밋 `28085a7`·`8af1a39`·`f737c4d` (2026-11-02 에 발광 표 제외 목록이 두 곡이 되고 `chart-purge-*` 가 두 md5 를 대상으로 넓어졌다. 이전: 최종 갱신 2026-10-24 · 대응 커밋 76e026a(web-db 새 동작 여덟 개와 표 Cron 추가, 2026-10-23 운영 실행 기록. v0.1.7 행은 d438294. 2026-10-24 에 6.1·6.2절의 `dan-recompute` 출력 숫자 설명과 0013 기록만 더했다))))
 
 > 이 문서는 워크플로 구현, 릴리스 절차와 이력, 현재 배포 경계를 설명합니다. 워크플로가 존재한다는 사실은 산출물이 지금 사용 가능하다는 보증이 아닙니다. 게시된 릴리스는 `v0.1.4` 하나입니다(`gh release view v0.1.4` 의 `publishedAt` 이 2026-10-15T07:27:28Z, 대응 커밋 ea698a9 의 3분 뒤). `v0.1.0`·`v0.1.3` 은 게시하지 않은 draft 로 남아 있습니다(2.3절).
 >
@@ -15,6 +15,7 @@
 | ci | `.github/workflows/ci.yml` | `dev`·`prod` 푸시와 PR(`web/` 만 바뀐 변경 제외. 단 `web/data/tables/**` 는 포함) | Rust 세 OS 빌드와 테스트(Windows 는 아이콘 리소스를 먼저 컴파일), fmt + clippy | 1절 |
 | web | `.github/workflows/web.yml` | `web/**`, `contract/**` 또는 이 워크플로 파일이 바뀐 `dev`·`prod` 푸시와 PR | 웹 typecheck, lint, test, format, build(`verify` 잡)와 임시 MySQL 위의 통합 테스트(`db` 잡) | 6절 |
 | release | `.github/workflows/release.yml` | 수동 실행(실제로 쓰는 경로), `prod` 푸시, `v*.*.*` 태그 푸시 | 버전·태그, macOS 앱 번들과 dmg(서명·공증), Windows zip, draft Release | 2절 |
+| release-build | `.github/workflows/release-build.yml` | `release.yml` 이 부름, `dev` 의 push·pull request 중 `Cargo.lock`·`Cargo.toml`·`rust-toolchain.toml`·이 파일이 바뀐 것, 닷새마다, 수동 | 릴리스 바이너리 셋(맥 두 아키텍처, Windows)을 나란히 빌드. 릴리스가 부르지 않은 실행은 캐시만 데운다 | 2.4절 |
 | signing-check | `.github/workflows/signing-check.yml` | 수동 | 서명·공증 시크릿의 꼴과 로그인 점검(빌드 없음) | 3.2절 |
 | web-db | `.github/workflows/web-db.yml` | 수동 | 운영 DB 의 상태 확인, 마이그레이션, 시험 계정 정리, 차트 노트 수 점검·복구·되돌리기·백업 삭제, 어시스트 등급 백필, 삭제 요청 차트의 행 지우기, 차단 목록 차트의 행 세기·지우기, GENOSIDE 코스 등록, Stella·Satellite 표 점검·강제 저장, 단위 다시 판정, 낡은 판 분석·곡 특징 다시 계산(동작 스물세 개) | 6.1절 |
 
@@ -25,7 +26,7 @@
 - Windows 아이콘 리소스: Windows 매트릭스에서만 빌드 앞에 `scripts/windows-icon-resource.ps1` 를 돌립니다(`Compile the icon resource`). 릴리스가 `rbms-player.exe` 에 링크하는 아이콘 리소스가 깨졌을 때 릴리스 실행이 아니라 푸시마다 드러나게 하려는 것입니다. 스크립트가 `RBMS_WINDOWS_RESOURCE` 를 `GITHUB_ENV` 에 적으므로 뒤의 `cargo build --workspace` 가 `apps/rbms-player/build.rs` 를 거쳐 실제로 링크합니다(2절 Windows).
 - Linux 의존성: `libasound2-dev`, `libgtk-3-dev`, `libudev-dev`, `libxkbcommon-dev`, `libwayland-dev`, `libx11-dev`, `libxrandr-dev`, `libxi-dev`, `libxcursor-dev`를 설치합니다. 이는 cpal(ALSA), gilrs(udev), winit(X11/Wayland), rfd(GTK3) 링크 요구를 덮습니다.
 - `lint` 잡: Ubuntu에서 Rust 1.95.0과 `rustfmt`, `clippy`를 설치한 뒤 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`를 실행합니다. 둘 다 실패 시 CI를 실패시키는 게이트입니다.
-- 캐시: 모든 잡은 `Swatinem/rust-cache@v2`를 사용합니다. CI 툴체인은 `rust-toolchain.toml`과 같은 1.95.0으로 고정됩니다.
+- 캐시: 모든 잡은 `Swatinem/rust-cache@v2`를 사용합니다. CI 툴체인은 `rust-toolchain.toml`과 같은 1.95.0으로 고정됩니다. 두 잡의 캐시 이름은 `prefix-key: v1-rust` 로 시작합니다. 이 액션의 키에는 `Cargo.lock` 과 툴체인만 들어가고 `[profile.dev]` 는 들어가지 않아, 프로필을 바꾸면 옛 프로필로 만든 의존성을 계속 받아 놓고(전체 일치라 새로 저장하지도 않는다) 매번 전부 다시 컴파일합니다(2026-12-24 에 실제로 그랬다). 프로필을 바꿀 때 이 번호를 올립니다. `cache-on-failure` 가 켜져 있어 시험이 실패한 실행도 빌드한 의존성을 남깁니다.
 - 제한 시간(`timeout-minutes`): `test` 30분, `lint` 15분. 가장 최근 통과 실행(ea698a9, run `38698550145`)에서 `test` 잡은 Ubuntu 9.3분, macOS 10.6분, Windows 14.1분(가장 느린 쪽), `lint` 잡은 1.5분이었습니다. 앞선 실행은 run `38557704381`(Ubuntu 9.1분, macOS 7.0분, Windows 13.3분, lint 1.4분)과 run `38562057725`(Ubuntu 8.7분, macOS 8.2분, Windows 12.8분, lint 1.2분)입니다. 제한은 가장 느린 실측의 약 2.1배이며, 캐시가 빈 첫 실행에서 모든 의존성을 다시 컴파일하는 시간과 멈춘 잡을 기본 6시간까지 두지 않는 것 사이의 값입니다. 2026-10-10 의 실행에서는 `test` 가 2.8~8.3분이었고 이후 테스트가 늘어 Windows 가 13~14분대가 되었습니다. 빈 캐시 실행의 소요는 측정하지 못했으므로, Windows 가 제한의 3분의 2(20분)에 닿으면 올립니다.
 - OpenH264(동영상): `openh264-sys2` 가 C 소스를 `cc` 로 컴파일하므로 세 OS 모두 추가 설치 단계가 없습니다. x86_64 에서는 `nasm` 이 있으면 어셈블리를 쓰고 없거나 실패하면 어셈블리 없이 C 로만 빌드합니다(빌드는 실패하지 않음).
 - 봇이 만드는 `release: vX.Y.Z` 커밋은 `GITHUB_TOKEN` 으로 푸시되므로 CI 를 시작하지 않습니다(GitHub 의 동작. 실제로 `release: v0.1.1`·`v0.1.2`·`v0.1.3`(fb29d24)·`v0.1.4`(87eacd0) 커밋에는 실행이 없습니다. `gh run list --commit <해시>` 로 확인). 그 커밋이 바꾸는 것은 `Cargo.toml` 과 `Cargo.lock` 의 버전뿐이고, 다음 푸시의 CI 가 같은 `--locked` 빌드로 덮습니다.
@@ -44,9 +45,11 @@
 
 빌드와 게시 단계는 다음과 같습니다.
 
-- macOS: 빌드보다 먼저 자격 증명을 확인합니다(사용자 지시 2026-10-13: 빌드 뒤에 확인하면 틀린 시크릿 하나에 10분 넘게 걸린다). 첫 두 단계가 인증서를 임시 키체인에 넣어 서명 신원을 정하고(`Prepare the signing keychain`), 공증 계정으로 로그인해 봅니다(`Check the notarisation account`). 어느 쪽이든 틀리면 체크아웃과 빌드 전에 잡이 멈춥니다. 이어서 `aarch64-apple-darwin`과 `x86_64-apple-darwin` release binary를 `cargo build --release --locked -p rbms-player` 로 빌드하고 `lipo`로 합친 뒤, `scripts/macos-app.sh` 로 앱 번들 `R-BMS.app`(번들 ID `uk.hyuns.rbms`, 실행 파일 `Contents/MacOS/rbms-player`, 최소 macOS 11.0, 아이콘은 `assets/icon/R-BMS.icns` 를 `Contents/Resources/R-BMS.icns` 로 복사하고 `Info.plist` 의 `CFBundleIconFile` 이 `R-BMS` 를 가리킴. 아이콘 파일이 없으면 스크립트가 종료 코드 1 로 멈추므로 아이콘 없는 앱이 만들어지지 않습니다)을 만듭니다. 시크릿이 있으면 앱을 Developer ID 로 서명(hardened runtime, 보안 타임스탬프)하고 공증해 티켓을 붙인 뒤(`scripts/macos-notarize.sh`: `notarytool submit --wait`, 로그의 `status: Accepted` 줄로 통과를 판정, `stapler staple`, `stapler validate`), 앱과 `Applications` 링크와 세 문서를 담은 `R-BMS-macos-universal.dmg` 를 만들어 서명·공증·티켓 부착을 한 번 더 하고, `spctl` 로 Gatekeeper 판정을 확인합니다(앱은 `--type execute`, dmg 는 `--type open --context context:primary-signature`). 시크릿이 없으면 ad-hoc 서명이고 공증은 없습니다. 결과물은 dmg 와 SHA-256 파일입니다.
+- 바이너리: `binaries` 잡이 `release-build.yml` 을 불러 `aarch64-apple-darwin`·`x86_64-apple-darwin`·`x86_64-pc-windows-msvc` 를 러너 셋에서 `cargo build --release --locked -p rbms-player --target <타깃>` 로 동시에 빌드합니다(2026-12-24. 전에는 맥 두 아키텍처를 한 잡에서 차례로 빌드했다, 2.4절).
+- 자격 증명: `credentials` 잡이 빌드와 동시에 인증서를 임시 키체인에 넣어 보고(`scripts/macos-signing-keychain.sh`) 공증 계정으로 로그인해 봅니다. 틀린 시크릿은 빌드를 기다리지 않고 실행 첫 1분 안에 이 잡의 실패로 드러나고, 그러면 서명 잡은 시작하지 않습니다(사용자 지시 2026-10-13: 빌드 뒤에 확인하면 틀린 시크릿 하나에 10분 넘게 걸린다).
+- macOS: `build-macos` 잡이 두 바이너리를 내려받아 `lipo`로 합친 뒤, `scripts/macos-app.sh` 로 앱 번들 `R-BMS.app`(번들 ID `uk.hyuns.rbms`, 실행 파일 `Contents/MacOS/rbms-player`, 최소 macOS 11.0, 아이콘은 `assets/icon/R-BMS.icns` 를 `Contents/Resources/R-BMS.icns` 로 복사하고 `Info.plist` 의 `CFBundleIconFile` 이 `R-BMS` 를 가리킴. 아이콘 파일이 없으면 스크립트가 종료 코드 1 로 멈추므로 아이콘 없는 앱이 만들어지지 않습니다)을 만듭니다. 시크릿이 있으면 앱을 Developer ID 로 서명(hardened runtime, 보안 타임스탬프)하고 공증해 티켓을 붙인 뒤(`scripts/macos-notarize.sh`: `notarytool submit --wait`, 로그의 `status: Accepted` 줄로 통과를 판정, `stapler staple`, `stapler validate`), 앱과 `Applications` 링크와 세 문서를 담은 `R-BMS-macos-universal.dmg` 를 만들어 서명·공증·티켓 부착을 한 번 더 하고, `spctl` 로 Gatekeeper 판정을 확인합니다(앱은 `--type execute`, dmg 는 `--type open --context context:primary-signature`). 시크릿이 없으면 ad-hoc 서명이고 공증은 없습니다. 결과물은 dmg 와 SHA-256 파일입니다.
 - 앱 번들로 바꾼 이유(2026-10-14, v0.1.1): 단독 실행 파일에는 공증 티켓을 붙일 수 없어 Gatekeeper 가 온라인 조회에 기댑니다. 공증이 통과한(`spctl` 의 온라인 판정 `accepted, source=Notarized Developer ID`) v0.1.1 의 실행 파일도 Chrome 으로 받은 압축을 푼 사용자 환경에서 "Apple could not verify" 로 막혔고, `syspolicy_check distribution` 은 "Notary Ticket Missing" 을 냈습니다. 앱과 dmg 에는 티켓을 붙일 수 있어 오프라인에서도 통과합니다. 따라서 워크플로의 `spctl` 판정은 온라인에서의 판정이라 이것만으로 충분하지 않고, 오프라인 증거는 `stapler validate` 입니다(2.2절의 점검에 둘 다 있습니다). Finder 로 앱을 처음 열 때 macOS 가 붙일 수 있는 `-psn_...` 인자는 곡 경로로 읽지 않습니다(`apps/rbms-player/src/lib.rs` 의 `is_system_launch_arg`).
-- Windows: 빌드 앞의 `Compile the icon resource` 단계가 `scripts/windows-icon-resource.ps1` 를 돌립니다. 스크립트는 러너의 Windows SDK(`%ProgramFiles(x86)%\Windows Kits\10\bin\*\x64\rc.exe` 중 버전이 가장 높은 것, 없으면 예외)로 `assets/icon/rbms.rc`(내용은 `1 ICON "rbms.ico"` 한 줄)를 `target/rbms-icon.res` 로 컴파일하고 그 경로를 `RBMS_WINDOWS_RESOURCE` 로 `GITHUB_ENV` 에 적습니다. `apps/rbms-player/build.rs` 의 `link_windows_resource` 가 그 `.res` 를 `rbms-player.exe` 에 링크합니다(탐색기와 작업 표시줄의 앱 아이콘). 변수가 없는 빌드는 아이콘 없이 링크하고(로컬 개발 빌드가 SDK 도구에 기대지 않게), 변수가 있는데 Windows MSVC 타깃이 아니거나 가리키는 파일이 없으면 빌드가 멈춥니다(아이콘 없는 실행 파일이 배포되지 않게). `winresource` 같은 크레이트 대신 SDK 도구를 쓴 것은 새 의존성을 들이지 않으려는 사용자 결정(2026-10-15, 옵션 Q2 A)입니다([앱 아이콘 ADR](acknowledge/2026-10-15-adr-app-icon.md), 기각된 대안 포함). `ci.yml` 의 Windows 잡도 같은 스크립트로 컴파일·링크해 깨진 리소스를 푸시마다 잡습니다(1절). `cargo build --release --locked -p rbms-player` 로 빌드한 `rbms-player.exe`를 `rbms-windows-x64.zip`으로 묶고 SHA-256 파일을 만듭니다(PowerShell `Get-FileHash` 의 출력이라 파일 이름 없이 대문자 해시 한 줄입니다. macOS 쪽은 `shasum` 형식이라 `shasum -a 256 -c` 로 검사할 수 있지만 이 파일은 안 됩니다). 코드 서명은 하지 않습니다.
+- Windows: `build-windows` 잡이 빌드된 `rbms-player.exe` 를 내려받아 문서와 함께 zip 으로 묶습니다. 빌드 쪽(`release-build.yml`)에서는 빌드 앞의 `Compile the icon resource` 단계가 `scripts/windows-icon-resource.ps1` 를 돌립니다. 스크립트는 러너의 Windows SDK(`%ProgramFiles(x86)%\Windows Kits\10\bin\*\x64\rc.exe` 중 버전이 가장 높은 것, 없으면 예외)로 `assets/icon/rbms.rc`(내용은 `1 ICON "rbms.ico"` 한 줄)를 `target/rbms-icon.res` 로 컴파일하고 그 경로를 `RBMS_WINDOWS_RESOURCE` 로 `GITHUB_ENV` 에 적습니다. `apps/rbms-player/build.rs` 의 `link_windows_resource` 가 그 `.res` 를 `rbms-player.exe` 에 링크합니다(탐색기와 작업 표시줄의 앱 아이콘). 변수가 없는 빌드는 아이콘 없이 링크하고(로컬 개발 빌드가 SDK 도구에 기대지 않게), 변수가 있는데 Windows MSVC 타깃이 아니거나 가리키는 파일이 없으면 빌드가 멈춥니다(아이콘 없는 실행 파일이 배포되지 않게). `winresource` 같은 크레이트 대신 SDK 도구를 쓴 것은 새 의존성을 들이지 않으려는 사용자 결정(2026-10-15, 옵션 Q2 A)입니다([앱 아이콘 ADR](acknowledge/2026-10-15-adr-app-icon.md), 기각된 대안 포함). `ci.yml` 의 Windows 잡도 같은 스크립트로 컴파일·링크해 깨진 리소스를 푸시마다 잡습니다(1절). `cargo build --release --locked -p rbms-player` 로 빌드한 `rbms-player.exe`를 `rbms-windows-x64.zip`으로 묶고 SHA-256 파일을 만듭니다(PowerShell `Get-FileHash` 의 출력이라 파일 이름 없이 대문자 해시 한 줄입니다. macOS 쪽은 `shasum` 형식이라 `shasum -a 256 -c` 로 검사할 수 있지만 이 파일은 안 됩니다). 코드 서명은 하지 않습니다.
 - 초안 릴리스: 두 플랫폼 아카이브와 체크섬을 `softprops/action-gh-release@v2`로 **초안(draft)** GitHub Release 에 첨부합니다(`draft: true`, `generate_release_notes: true`, `fail_on_unmatched_files: true`, 사용자 결정 2026-10-12). 어느 경로로 돌든 자동은 태그와 초안까지이고, 게시(publish)는 유지보수자가 GitHub 의 Releases 화면에서 릴리스 노트를 확인한 뒤 직접 합니다. 자동 생성 노트는 커밋 목록뿐이라 메인이 사실을 확인해 쓴 노트로 바꿉니다(2.2절).
 - 동영상: 두 빌드 모두 `rbms-player` 의 기본 피처 `video` 를 켠 채(`--no-default-features` 없이) 빌드하므로 OpenH264 가 바이너리에 정적으로 들어갑니다(결정 D10). 소스 빌드라 Cisco 가 배포하는 바이너리를 내려받지 않습니다.
 - 툴체인: 릴리스 빌드 잡도 CI 와 같이 `dtolnay/rust-toolchain@master` 에 `toolchain: "1.95.0"` 을 줍니다(`rust-toolchain.toml` 과 같은 값. 올릴 때 `rust-toolchain.toml`, `ci.yml`, `release.yml` 의 `1.95.0` 과 루트 `Cargo.toml` 의 `rust-version` 을 함께 올립니다). 첫 릴리스 실행(2026-10-12, 태그 `v0.1.0`, run 38222704409)은 `@stable` 에 macOS 두 타깃을 설치했는데, cargo 는 `rust-toolchain.toml` 의 1.95.0 으로 빌드하므로 `x86_64-apple-darwin` 의 `core` 를 찾지 못해 실패했습니다(`error[E0463]: can't find crate for core`). 빌드에 쓰이는 툴체인에 타깃을 설치해야 합니다.
@@ -110,6 +113,42 @@
 | `v1.0.0` | `6caa752`(release 워크플로의 버전 커밋, 부모 `7d8ddf7`) | 수동 실행 run 46816485125(2026-12-02, 사용자 지시 "release + draft까지 다 잘 해놔 이제 버전은 1.0.0에서 시작" 으로 메인이 `bump=major` 로 실행. 직전 커밋의 ci run 46814292618 3 OS 통과와 `signing-check` run 46814317166 통과를 확인한 뒤) | dmg, zip, sha256 둘 | 메인이 내려받아 확인: SHA-256 일치(둘), dmg·앱 `stapler validate`, Gatekeeper `accepted, source=Notarized Developer ID`(dmg·앱), `codesign --verify --deep --strict`, `syspolicy_check distribution` 통과, `lipo -archs` 가 `x86_64 arm64`, `CFBundleShortVersionString` 1.0.0, `CFBundleIconFile` R-BMS(`R-BMS.icns`), Game Mode 키 둘 true, `rbms-player --version` 이 1.0.0, dmg 에 앱·`Applications`·문서 셋(README 에 `RBMS_FRAME_LOG` 포함), Windows zip 에 exe·문서 셋. 네 잡 success. Windows exe 의 아이콘 리소스는 보지 않았다. 에셋 dmg 29,400,512바이트, zip 14,020,874바이트. 노트를 한글 초안([history/2026-12-02-release-notes-v1.0.0-draft.md](history/2026-12-02-release-notes-v1.0.0-draft.md): 수직동기 제거, 종료 패닉, 내장 글자, 프레임 로그)으로 교체. 메인은 draft 로 두었고(`gh release edit --draft=true`), 그 뒤 **게시됨**: 2026-12-02 05:57 UTC 에 `gh release view` 로 `isDraft` false·Latest 확인(메인이 게시하지 않았다) |
 
 `Cargo.toml` 의 workspace 버전은 가장 최근 릴리스 커밋의 값(지금 1.0.0)입니다. 원격 태그는 `v0.1.0`~`v0.1.13` 과 `v1.0.0` 입니다(2026-12-02 기준 `v1.0.0` 이 게시돼 Latest). 그 전의 기록: 원격 태그는 `v0.1.0`~`v0.1.13` 입니다(2026-11-19 기준 `v0.1.12` 는 게시돼 Latest, `v0.1.13` 은 draft)(`git ls-remote --tags origin`). 게시 상태는 `v0.1.4`·`v0.1.6`·`v0.1.7`·`v0.1.8`·`v0.1.9` 게시(v0.1.9 가 Latest, 2026-10-24 확인), `v0.1.0`·`v0.1.3`·`v0.1.5` 는 draft, `v0.1.1`·`v0.1.2` 는 draft 를 지우고 태그만 남았습니다(`gh release list`, 2026-10-15 확인).
+
+### 2.4 빌드 시간과 캐시(2026-12-24)
+
+사용자 지시(2026-12-24 원문): "rust build시간이 너무 길기도해서 용량이 조금 늘어나는걸 감수하더라도 thin-lto형식으로 빌드하는것을 방식을 바꿔서 빌드시간을 획기적으로 줄이도록해 ... 14분짜리가 caching + thin-lto방식으로하니까 거의 4분까지 줄어들더라고".
+
+- 원인: thin LTO 는 이미 쓰고 있었습니다(`Cargo.toml` 의 `lto = "thin"`). 느린 까닭은 셋이었습니다.
+  1. `codegen-units = 1` 이라 가장 큰 크레이트 `rbms-player` 가 코드 생성을 스레드 하나로 했습니다(리눅스 4코어에서 120초 중 104초).
+  2. 맥 두 아키텍처를 한 잡에서 차례로 빌드했습니다.
+  3. 릴리스 캐시가 대개 비어 있었습니다. GitHub 은 7일 동안 안 쓴 캐시를 지우는데 릴리스 간격이 그보다 길고, 캐시 이름이 잡마다 달라 다른 워크플로가 대신 데워 줄 수도 없었습니다.
+- 바꾼 것
+  - 릴리스 프로필: 우리 크레이트는 `codegen-units = 16`, 의존성은 1 그대로. thin LTO 는 유지합니다. 전부 16 으로 하면 마지막 링크(thin LTO)가 볼 모듈이 늘어 오히려 느렸습니다(아래 표).
+  - 바이너리 셋을 러너 셋에서 나란히 빌드합니다(`release-build.yml`).
+  - 캐시 이름을 타깃마다 하나로 고정하고(`shared-key: release-<타깃>`), 의존성이나 툴체인이 바뀐 `dev` 푸시와 닷새마다의 예약 실행이 같은 이름으로 데워 둡니다. `dev` 에서 실행한 릴리스는 `dev` 의 캐시를 읽습니다. GitHub 은 60일 동안 커밋이 없는 저장소의 예약 실행을 끕니다. 그 뒤 첫 릴리스는 캐시 없이 돌 수 있습니다.
+  - 개발·시험 프로필: 우리 크레이트 `opt-level = 1`, 의존성 2, `rbms-player` 만 0. `rbms-player` 는 가장 큰 크레이트라 최적화하면 시험용 컴파일이 42초에서 194초로 늘고 시험은 55초에서 48초로 7초만 줄었습니다(리눅스 4코어). 화면을 CPU 로 그리는 시험이 최적화 없이 돌던 것이 CI 시간의 절반이었습니다. 오버플로·`debug_assert` 검사는 그대로 켜져 있습니다. 디버그 정보는 줄 번호만 남겨 빌드와 캐시가 작아집니다(변수 값을 보는 디버거가 필요하면 `CARGO_PROFILE_DEV_DEBUG=full` 로 빌드).
+- 리눅스 4코어에서 잰 릴리스 빌드(의존성은 이미 컴파일됨, 우리 크레이트는 전부 다시. 릴리스가 늘 이 상태다: 버전이 오르면 우리 크레이트가 모두 다시 컴파일된다)
+
+| 프로필 | 시간 | 바이너리 |
+| --- | --- | --- |
+| 전부 1(고치기 전) | `rbms-player` 하나만 3분 57초(`cargo --timings`) | 40.0 MB |
+| 전부 16 | `rbms-player` 하나만 4분 34초 | 48.9 MB |
+| 우리 크레이트 16, 의존성 1 | **우리 크레이트 전부 2분 27초** | 44.4 MB |
+
+- GitHub Actions 에서 잰 시간. 전은 릴리스 run `46816485125` 과 CI run `50202663694`, 후는 PR #4 의 실행들이다. 릴리스는 빌드 단계만, CI 는 잡 전체를 쟀다. 릴리스의 맥은 전에는 두 아키텍처를 차례로, 후에는 나란히 빌드해 둘 중 느린 쪽이다.
+
+| 잡 | 전 | 후, 캐시 없음 | 후, 캐시가 찬 상태 |
+| --- | --- | --- | --- |
+| 릴리스 빌드 맥 | 14분 1초 | 6분 38초 | **2분 54초** |
+| 릴리스 빌드 Windows | 11분 0초 | 7분 10초 | **4분 20초** |
+| CI 시험 Ubuntu | 13분 56초 | 13분 25초 | **4분 16초** |
+| CI 시험 macOS | 15분 36초 | 10분 37초 | **4분 5초** |
+| CI 시험 Windows | 20분 30초 | 20분 48초 | **10분 10초** |
+| CI fmt + clippy | 3분 0초 | 3분 51초 | **1분 32초** |
+
+![GitHub Actions 에서 걸린 시간, 고치기 전과 후](assets/2026-12-24/build-time.png)
+
+캐시가 찬 릴리스 빌드는 세 번 쟀고 맥 2분 46초~3분 12초, Windows 3분 15초~4분 55초 사이였다. CI 의 "캐시 없음" 칸은 `rbms-player` 를 `opt-level` 0 으로 낮추기 전의 실행이다. CI Windows 의 남은 시간은 대부분(8분 8초) 시험 단계다.
 
 ## 3. 서명·공증과 보안 경계
 

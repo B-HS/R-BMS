@@ -1,0 +1,79 @@
+name: release-build
+
+# 릴리스 바이너리 셋을 서로 나란히 빌드한다. release.yml 이 부르고, 그 밖에는 릴리스가 쓸 의존성
+# 캐시를 dev 에 데워 두려고 돈다: GitHub 은 7일 동안 안 쓴 캐시를 지우고, 릴리스 실행은 dev 의
+# 캐시만 읽을 수 있어서, 데워 두지 않으면 릴리스마다 모든 의존성을 처음부터 다시 컴파일했다.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'What to build; the binaries are uploaded only for a caller that names it'
+        type: string
+        required: true
+  push:
+    branches: [dev]
+    paths:
+      - 'Cargo.lock'
+      - '**/Cargo.toml'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/release-build.yml'
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'Cargo.lock'
+      - '**/Cargo.toml'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/release-build.yml'
+  # Every five days, inside the seven after which an unused cache is dropped.
+  schedule:
+    - cron: '17 18 */5 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  binary:
+    name: binary (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      # Pinned to the same version as rust-toolchain.toml; bump both together. cargo follows that
+      # file whatever is installed here, so a target added to another toolchain is never used.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.95.0"
+          targets: ${{ matrix.target }}
+      # One cache a target, under a name of its own: the release run and the runs that keep the
+      # cache warm are different jobs, and by default each job would only find its own.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-${{ matrix.target }}
+      # The app icon: apps/rbms-player/build.rs links the resource this compiles into the exe.
+      - name: Compile the icon resource
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/windows-icon-resource.ps1
+      # rbms-player's default `video` feature is on, so this build includes the OpenH264 movie decoder
+      # (compiled from source by the cc crate; no extra install step).
+      - name: Build
+        run: cargo build --release --locked -p rbms-player --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.ref != ''
+        with:
+          name: binary-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/rbms-player
+            target/${{ matrix.target }}/release/rbms-player.exe
+          if-no-files-found: error
+          retention-days: 1

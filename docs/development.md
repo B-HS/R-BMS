@@ -28,6 +28,8 @@ cargo run --release -p rbms-player -- <chart.bms> --interactive
 .\target\release\rbms-player.exe <chart.bms> --auto
 ```
 
+The dev profile is lightly optimised (`Cargo.toml`, since 2026-12-24): the tests draw whole screens on the processor and took minutes without it. Overflow checks and `debug_assert` stay on, and only line numbers are kept of the debug information; `CARGO_PROFILE_DEV_DEBUG=full` brings a debugger's view of the values back. What it saves and costs: [`ci-release.md`](ci-release.md) §2.4.
+
 Commands added with the 2026-10-23 work (all offline; none of them uploads anything):
 
 ```bash

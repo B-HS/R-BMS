@@ -273,11 +273,16 @@ fn first_lane_key_at(app: &mut App, chart_ms: i64, pressed: bool) {
 /// A player who presses every note forty milliseconds early, with AUTO ADJUST on, has the judge
 /// offset taken down a millisecond by every press (`JudgeManager.java:697-703`), which draws the
 /// notes that much later, the settings hold it as it moves, and the pack's timing figure follows it.
+///
+/// The keys are sent with the song clock put where each belongs, a measure apart, but KEY DEBOUNCE
+/// goes by the machine's clock, on which they are only as far apart as the frames between them take:
+/// it is switched off, or a machine quick enough has a press taken for the bounce of the last.
 #[test]
 fn the_default_pack_is_drawn_for_a_judge_offset_that_adjusted_itself() {
     let mut config = Config::default();
     config.play.autoplay = false;
     config.judge.auto_offset = true;
+    config.play.key_debounce_ms = 0;
     let mut app = app_on_the_default_pack("adjusted-offset", config);
     let size = frame_size(&app);
     let mut pixels = HeadlessCanvas::new(size.0, size.1);
