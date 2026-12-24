@@ -25,7 +25,7 @@
 - 진행 방식: `dev` 로 가는 PR 을 차례로 쌓아 올리고 병합은 사용자가 한다. 버전은 `release.yml` 이 올리므로 바꾸지 않는다.
   - [x] I1. FAST/SLOW 기준(브랜치 `feat/fast-slow-threshold`). [ADR](acknowledge/2026-12-24-adr-fast-slow-threshold.md), [play-options.md](play-options.md) 32절
   - [x] I2. 결과 그래프(브랜치 `feat/result-graphs`). [ADR](acknowledge/2026-12-24-adr-result-graphs.md), [play-options.md](play-options.md) 33절
-  - [ ] I3. A-B 구간 반복과 실시간 오차
+  - [x] I3. A-B 구간 반복과 실시간 오차(브랜치 `feat/practice-loop`). [ADR](acknowledge/2026-12-24-adr-practice-loop.md), [play-options.md](play-options.md) 34절
   - [ ] I4. 오늘의 요약
   - [ ] I5. 단위 게이지로 한 곡
   - [ ] I6. 설정 프리셋, 설정 검색, 차트별 오프셋과 배속

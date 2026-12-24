@@ -100,6 +100,7 @@ fn a_practice_slice_shows_the_arrangement_it_was_laid_out_with() {
         total: None,
         option: NoteOption::HRandom,
         gauge_locked: true,
+        looped: None,
     };
     state.set_practice(practice);
 

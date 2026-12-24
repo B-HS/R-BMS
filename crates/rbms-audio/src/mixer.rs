@@ -25,8 +25,9 @@ pub(crate) const CHANNELS_PER_SAMPLE_ID: u32 = 256;
 /// Bias added to the semitone offset so the whole semitone range maps into `0..256`.
 pub(crate) const PITCH_CHANNEL_BIAS: i32 = 128;
 
-/// A sound effect is centred, unpitched and starts at the next buffer.
-const EFFECT_PAN: f32 = 0.0;
+/// A sound effect is centred, unpitched and starts at the next buffer; a sound begun in its middle is
+/// centred too.
+const CENTRED_PAN: f32 = 0.0;
 const EFFECT_PITCH: f32 = 1.0;
 const EFFECT_AT_FRAME: u64 = 0;
 
@@ -189,6 +190,9 @@ enum VoicePhase {
     Release,
 }
 
+/// The [`Voice::until_frame`] of a voice that sounds to the end of its sample.
+const NEVER: u64 = u64::MAX;
+
 struct Voice {
     sample: Option<Arc<SampleData>>,
     pos: f64,
@@ -202,6 +206,8 @@ struct Voice {
     env: f32,
     phase: VoicePhase,
     start_frame: u64,
+    /// The frame the voice starts to fade out on, whatever is left of its sample, or [`NEVER`].
+    until_frame: u64,
     active: bool,
     /// Whether the read position wraps to the start of the sample instead of ending the voice.
     looped: bool,
@@ -231,6 +237,7 @@ impl Voice {
             env: 0.0,
             phase: VoicePhase::Attack,
             start_frame: 0,
+            until_frame: NEVER,
             active: false,
             looped: false,
             level: UNITY_LEVEL,
@@ -297,7 +304,7 @@ fn start_in_place(v: &mut Voice, req: PlayRequest, delay: u64, at: u64, out_rate
     let angle = (req.pan.clamp(-1.0, 1.0) + 1.0) * 0.5 * FRAC_PI_2;
     let stride = (req.sample.rate as f64 / out_rate.max(1) as f64) * req.pitch.max(MIN_PITCH_RATIO) as f64;
     v.sample = Some(req.sample);
-    v.pos = 0.0;
+    v.pos = req.from_frame as f64;
     v.stride = stride;
     v.gain = req.gain;
     v.lgain = angle.cos();
@@ -308,6 +315,7 @@ fn start_in_place(v: &mut Voice, req: PlayRequest, delay: u64, at: u64, out_rate
     v.env = 0.0;
     v.phase = VoicePhase::Attack;
     v.start_frame = at + delay;
+    v.until_frame = req.until_frame;
     v.active = true;
     v.looped = req.looped;
     v.level = UNITY_LEVEL;
@@ -332,9 +340,18 @@ fn start_in_place(v: &mut Voice, req: PlayRequest, delay: u64, at: u64, out_rate
 /// without stopping it, so a looped effect that is turned down keeps its place and comes back where
 /// it would have been: the reference turns its select music down to nothing under a preview and
 /// back up afterwards (`PreviewMusicProcessor`). A voice started after the command is at unity.
+///
+/// `PlayFrom` is a `Play` that begins `from_frame` source frames into its sample, and `EndBusAt` ends
+/// every voice of one bus that has begun by `at_frame` on that frame. Together they are a jump in a
+/// chart's accompaniment: both are booked ahead of the frame like any play, so what was sounding
+/// goes on up to the jump and what should be sounding after it is there on the same frame. A play
+/// booked for that frame or a later one leaves the voices already set to end alone, where it would
+/// have cut one of its own key at once.
 #[non_exhaustive]
 pub enum Command {
     Play { sample: Arc<SampleData>, gain: f32, pan: f32, pitch: f32, key: u32, at_frame: u64, bus: Bus },
+    PlayFrom { sample: Arc<SampleData>, gain: f32, pitch: f32, key: u32, at_frame: u64, bus: Bus, from_frame: u64 },
+    EndBusAt { bus: Bus, at_frame: u64 },
     PlayEffect { sample: Arc<SampleData>, gain: f32, key: u32, bus: Bus, looped: bool },
     Stop { key: u32 },
     StopId { id: u32 },
@@ -356,6 +373,10 @@ struct PlayRequest {
     at_frame: u64,
     bus: Bus,
     looped: bool,
+    /// How many frames of the sample are skipped.
+    from_frame: u64,
+    /// See [`Voice::until_frame`].
+    until_frame: u64,
 }
 
 /// Which rung of the voice-stealing ladder produced a slot.
@@ -447,11 +468,24 @@ impl Mixer {
     pub fn apply(&mut self, cmd: Command) {
         match cmd {
             Command::Play { sample, gain, pan, pitch, key, at_frame, bus } => {
-                self.start_voice(PlayRequest { sample, gain, pan, pitch, key, at_frame, bus, looped: false })
+                self.start_voice(PlayRequest { sample, gain, pan, pitch, key, at_frame, bus, looped: false, from_frame: 0, until_frame: NEVER })
             }
-            Command::PlayEffect { sample, gain, key, bus, looped } => {
-                self.start_voice(PlayRequest { sample, gain, pan: EFFECT_PAN, pitch: EFFECT_PITCH, key, at_frame: EFFECT_AT_FRAME, bus, looped })
+            Command::PlayFrom { sample, gain, pitch, key, at_frame, bus, from_frame } => {
+                self.start_voice(PlayRequest { sample, gain, pan: CENTRED_PAN, pitch, key, at_frame, bus, looped: false, from_frame, until_frame: NEVER })
             }
+            Command::EndBusAt { bus, at_frame } => self.end_bus_at(bus, at_frame),
+            Command::PlayEffect { sample, gain, key, bus, looped } => self.start_voice(PlayRequest {
+                sample,
+                gain,
+                pan: CENTRED_PAN,
+                pitch: EFFECT_PITCH,
+                key,
+                at_frame: EFFECT_AT_FRAME,
+                bus,
+                looped,
+                from_frame: 0,
+                until_frame: NEVER,
+            }),
             Command::Stop { key } => self.stop(key),
             Command::StopId { id } => self.stop_id(id),
             Command::StopRange { lo_key, hi_key } => self.stop_range(lo_key, hi_key),
@@ -476,7 +510,7 @@ impl Mixer {
     /// waveform to another mid-sample. When every slot is busy and already has something queued the
     /// play is dropped, which is silent where a cut would have clicked.
     fn start_voice(&mut self, req: PlayRequest) {
-        self.stop(req.key);
+        self.make_way(&req);
         match self.pick_slot() {
             SlotChoice::Free(slot) => self.begin(slot, req),
             SlotChoice::Releasing(slot) => {
@@ -516,6 +550,32 @@ impl Mixer {
         retire.take(voice.sample.take());
         cancel_pending(voice, retire);
         start_in_place(voice, req, delay, clock, out_rate);
+    }
+
+    /// Stop what is sounding on the key `req` is to sound on, but for a voice that is set to have ended
+    /// by the frame `req` begins.
+    fn make_way(&mut self, req: &PlayRequest) {
+        let retire = &mut self.retire;
+        for v in &mut self.voices {
+            if v.pending.as_ref().is_some_and(|queued| queued.key == req.key && queued.until_frame > req.at_frame) {
+                cancel_pending(v, retire);
+            }
+            if v.active && v.key == req.key && v.until_frame > req.at_frame {
+                release(v, retire);
+            }
+        }
+    }
+
+    /// Set every voice of `bus` that begins before `at_frame` to fade out from that frame.
+    fn end_bus_at(&mut self, bus: Bus, at_frame: u64) {
+        for v in &mut self.voices {
+            if let Some(queued) = v.pending.as_mut().filter(|queued| queued.bus == bus && queued.at_frame < at_frame) {
+                queued.until_frame = queued.until_frame.min(at_frame);
+            }
+            if v.active && v.bus == bus && v.start_frame < at_frame {
+                v.until_frame = v.until_frame.min(at_frame);
+            }
+        }
     }
 
     /// Start the fade-out of every voice on `key`, and drop anything queued to start on it.
@@ -649,6 +709,9 @@ impl Mixer {
                         f += 1;
                         continue;
                     }
+                    if clock + f as u64 >= v.until_frame && v.phase != VoicePhase::Release {
+                        v.phase = VoicePhase::Release;
+                    }
                     match v.phase {
                         VoicePhase::Attack => {
                             v.env += attack_step;
@@ -746,12 +809,14 @@ impl Mixer {
 
     #[cfg(test)]
     fn play(&mut self, sample: Arc<SampleData>, gain: f32, pan: f32, pitch: f32, key: u32, at_frame: u64) {
-        self.start_voice(PlayRequest { sample, gain, pan, pitch, key, at_frame, bus: Bus::Key, looped: false });
+        self.start_voice(PlayRequest { sample, gain, pan, pitch, key, at_frame, bus: Bus::Key, looped: false, from_frame: 0, until_frame: NEVER });
     }
 }
 
 #[cfg(test)]
 mod effect_tests;
+#[cfg(test)]
+mod jump_tests;
 
 #[cfg(test)]
 mod tests {
