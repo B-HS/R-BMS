@@ -24,7 +24,7 @@
 - 2026-12-24 연습·설정·결과·음량 기능 8개. 사용자 요청 원문: "2, 3, 5, 6 만들거야 다음 목록", "7, 8, 11, 15   16, 17"(기능 조사 목록의 번호. 16·17 은 다른 작업). 2 A-B 구간 반복과 실시간 오차, 3 설정 프리셋과 설정 검색, 5 결과 그래프, 6 FAST/SLOW 기준, 7 오늘의 요약, 8 단위 게이지로 한 곡, 11 차트별 오프셋과 배속, 15 차트별 음량 맞추기.
 - 진행 방식: `dev` 로 가는 PR 을 차례로 쌓아 올리고 병합은 사용자가 한다. 버전은 `release.yml` 이 올리므로 바꾸지 않는다.
   - [x] I1. FAST/SLOW 기준(브랜치 `feat/fast-slow-threshold`). [ADR](acknowledge/2026-12-24-adr-fast-slow-threshold.md), [play-options.md](play-options.md) 32절
-  - [ ] I2. 결과 그래프
+  - [x] I2. 결과 그래프(브랜치 `feat/result-graphs`). [ADR](acknowledge/2026-12-24-adr-result-graphs.md), [play-options.md](play-options.md) 33절
   - [ ] I3. A-B 구간 반복과 실시간 오차
   - [ ] I4. 오늘의 요약
   - [ ] I5. 단위 게이지로 한 곡

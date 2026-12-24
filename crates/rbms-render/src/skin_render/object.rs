@@ -93,6 +93,8 @@ pub enum SkinObjectKind {
     TimingVisualizer,
     HitError,
     JudgeIndicator,
+    PaceGraph,
+    TimingDots,
     /// An image the document refers to by a negative destination id rather than ships.
     Reference,
 }
@@ -129,6 +131,8 @@ impl SkinObject {
             Body::TimingVisualizer(_) => SkinObjectKind::TimingVisualizer,
             Body::HitError(_) => SkinObjectKind::HitError,
             Body::JudgeIndicator(_) => SkinObjectKind::JudgeIndicator,
+            Body::PaceGraph(_) => SkinObjectKind::PaceGraph,
+            Body::TimingDots(_) => SkinObjectKind::TimingDots,
         }
     }
 }
@@ -269,7 +273,9 @@ impl SkinObject {
             | Body::TimingDistribution(_)
             | Body::TimingVisualizer(_)
             | Body::HitError(_)
-            | Body::JudgeIndicator(_) => self.place(frame),
+            | Body::JudgeIndicator(_)
+            | Body::PaceGraph(_)
+            | Body::TimingDots(_) => self.place(frame),
         }
     }
 
@@ -372,6 +378,8 @@ pub(crate) enum Body {
     TimingVisualizer(graphs::TimingVisualizerBody),
     HitError(graphs::HitErrorBody),
     JudgeIndicator(graphs::JudgeIndicatorBody),
+    PaceGraph(graphs::PaceGraphBody),
+    TimingDots(graphs::TimingDotsBody),
 }
 
 impl Body {

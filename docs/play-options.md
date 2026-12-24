@@ -1512,3 +1512,22 @@ PLAY 메뉴의 JUDGE 묶음. PGREAT 안에서도 정한 ms 이상 어긋나면 F
 ![결과 화면의 건반과 스크래치](./assets/2026-12-24-fast-slow-threshold/result.png)
 
 구현 위치: `apps/rbms-player/src/timing_calls.rs`(띄울지 정하는 곳), `stage/play/skin.rs`(타이머), `skin_host/play.rs`(옵션), `crates/rbms-play/src/record.rs`(`TimedSides`).
+
+## 33. 결과 그래프 두 번째 장(2026-12-24)
+
+한 곡의 결과 화면에서 `T`(키 설정의 RESULT, OTHER GRAPHS)를 누르면 오른쪽 그래프가 다음 장으로 바뀐다. 다시 누르면 돌아온다. 앱을 끌 때까지 마지막에 본 장이 다음 결과에도 열린다. 결정은 [ADR](./acknowledge/2026-12-24-adr-result-graphs.md).
+
+![결과 그래프 두 번째 장](./assets/2026-12-24-result-graphs/result.png)
+
+| 그래프 | 읽는 법 |
+| --- | --- |
+| 목표와의 점수 차 | 가운데 선이 목표와 같은 점수다. 위로 파랑이면 앞섰고 아래로 빨강이면 밀렸다. 노란 띠는 가장 많이 잃은 구간이고 위의 숫자가 거기서 잃은 점수다 |
+| 노트별 타이밍 | 점 하나가 노트 하나다. 위가 FAST, 아래가 SLOW, 파란 띠가 PGREAT 폭이다. 네모는 건반, 납작한 막대는 스크래치, 아래 변의 빨간 줄은 놓친 노트다 |
+
+- 목표는 TARGET 설정의 목표다. 저장된 자기 판(LOCAL BEST, 이 컴퓨터에서 친 IR BEST, 배치를 빌려 온 리플레이)은 노트마다 따라간다.
+- 랭크 목표, 라이벌, IR 순위의 점수는 최종 점수밖에 없다. 노트 수대로 고르게 나누어 견주고, 그래프 아래에 그렇다고 적는다. 이때의 선은 상대가 앞선 곳이 아니라 자기가 평소보다 잃은 곳을 말한다.
+- 가장 많이 잃은 구간은 곡 길이의 8분의 1 안에서 찾는다.
+- 세로 범위는 친 노트의 98% 가 들어가게 10 ms 단위로 정해진다. 그 밖의 점은 끝에 붙는다.
+- 코스 결과와 스킨 없는 내장 결과 화면에는 두 번째 장이 없다.
+
+구현 위치: `apps/rbms-player/src/stage/result/charts.rs`(셈), `crates/rbms-render/src/skin_render/graphs/pace.rs`·`timing_dots.rs`(그림), 기본 스킨 `lua/result/run_graphs.lua`.

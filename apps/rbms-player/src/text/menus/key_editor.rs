@@ -204,6 +204,7 @@ rbms_model::translations! {
         DetailOptions => ("DETAIL OPTIONS (HOLD)", "상세 옵션 (누르는 동안)", "詳細オプション（押している間）"),
         Retry => ("PLAY THE CHART AGAIN", "차트 다시 플레이", "譜面をもう一度プレー"),
         NextSong => ("NEXT SONG", "다음 곡", "次の曲"),
+        ResultGraphs => ("OTHER GRAPHS", "그래프 바꾸기", "グラフ切り替え"),
         ReplayPause => ("PAUSE / RESUME", "일시정지 / 재개", "一時停止／再開"),
         ReplayFaster => ("PLAYBACK RATE UP", "재생 속도 올리기", "再生速度を上げる"),
         ReplaySlower => ("PLAYBACK RATE DOWN", "재생 속도 내리기", "再生速度を下げる"),
@@ -299,15 +300,16 @@ mod tests {
     #[test]
     fn the_hint_of_the_default_result_skin_names_the_keys_the_result_shortcuts_ship_on_in_every_language() {
         use crate::keyconfig::{Shortcut, key_name};
-        let [retry, next, capture] = [Shortcut::Retry, Shortcut::NextSong, Shortcut::CaptureLayout].map(|shortcut| key_name(shortcut.default_key()));
+        let [retry, next, capture, graphs] =
+            [Shortcut::Retry, Shortcut::NextSong, Shortcut::CaptureLayout, Shortcut::ResultGraphs].map(|shortcut| key_name(shortcut.default_key()));
         for said in [
-            format!("({retry}, {next} AND {capture} AS SHIPPED)"),
-            format!("(기본 {retry}, {next}, {capture})"),
-            format!("（初期設定は{retry}、{next}、{capture}）"),
+            format!("({retry}, {next}, {capture} AND {graphs} AS SHIPPED)"),
+            format!("(기본 {retry}, {next}, {capture}, {graphs})"),
+            format!("（初期設定は{retry}、{next}、{capture}、{graphs}）"),
         ] {
             assert!(RESULT_SKIN_TEXTS.contains(&said), "result.lua does not say {said}");
         }
-        assert_eq!([retry, next, capture], ["R", "N", "P"]);
+        assert_eq!([retry, next, capture, graphs], ["R", "N", "P", "T"]);
     }
 
     #[test]

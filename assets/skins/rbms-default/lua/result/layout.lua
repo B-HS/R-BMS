@@ -37,6 +37,14 @@ function layout.appear(order, opts)
     return motion.fade_in(order * SECTION_STEP, theme.time.fade, opts)
 end
 
+function layout.on_page(page, opts)
+    local ops = { page }
+    for _, op in ipairs((opts or {}).op or {}) do
+        table.insert(ops, op)
+    end
+    return layout.appear(layout.order.graphs, ui.merge(opts, { op = ops }))
+end
+
 function layout.value_baseline(label_top, size)
     return label_top + theme.type.caption + LABEL_GAP + theme.cap_height(size)
 end

@@ -201,7 +201,7 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
         };
     }
     let paced_by = run_target(shared, &md5, summary.total_notes, standing_best_ex);
-    let target = TargetView { name: paced_by.name, ex: paced_by.ex };
+    let target = TargetView { name: paced_by.name.clone(), ex: paced_by.ex };
     let standing = RunStanding {
         replay_saved: recorded.replay_file.is_some(),
         lamp,
@@ -210,7 +210,7 @@ fn show_result(state: &mut PlayState, shared: &mut AppShared, end: RunEnd) -> Tr
         unsaved_playback_percent: state.changed_playback_percent(),
     };
     let extras = ResultExtras { target: Some(target), run_again: offers_retry(shared) };
-    let run = ResultRun::of(&state.session, shared, standing);
+    let run = ResultRun::of(&state.session, shared, standing).charted(&state.session, state.paced_by(&paced_by));
     Transition::To(Stage::Result(ResultState::new(view).paced_by(extras).cleared(lamp.is_cleared()).tempo(tempo).played(run)))
 }
 
