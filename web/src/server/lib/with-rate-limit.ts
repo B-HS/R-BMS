@@ -12,6 +12,7 @@ export const RATE_LIMIT = {
     TABLE_RECORDS: { limit: 30, windowMs: 60_000 },
     SETTING_WRITE: { limit: 30, windowMs: 60_000 },
     DASHBOARD: { limit: 60, windowMs: 60_000 },
+    MATCH_TICKET: { limit: 20, windowMs: 60_000 },
     TRAINING_DOWNLOAD: { limit: 30, windowMs: 60_000 },
 } as const
 

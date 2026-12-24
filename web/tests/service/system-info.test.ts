@@ -12,7 +12,7 @@ describe('getServerInfo', () => {
     })
 
     test('capabilities 가 실제 구현된 엔드포인트 범위와 일치한다', () => {
-        expect(getServerInfo().capabilities).toEqual({
+        expect(getServerInfo(parseEnv({})).capabilities).toEqual({
             ranking: true,
             player_best: true,
             rivals: true,
@@ -24,6 +24,7 @@ describe('getServerInfo', () => {
             accounts: true,
             lr2ir_compat: false,
             traces: true,
+            online_match: false,
         })
     })
 })

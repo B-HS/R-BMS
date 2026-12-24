@@ -74,6 +74,7 @@
 | GET | `/api/health` | `app/api/health/route.ts` | 없음 | 없음(항상 동적) |
 | GET | `/api/version` | `app/api/version/route.ts` | 없음 | 없음 |
 | GET | `/api/cron/tables` | `app/api/cron/tables/route.ts` (`maxDuration` 60) | `Authorization: Bearer <CRON_SECRET>`(Vercel Cron 이 보낸다. §15-4) | 없음(`private, no-store`) |
+| POST | `/api/match/ticket` | `app/api/match/ticket/route.ts` | Bearer | 없음(`private, no-store`) |
 | POST | `/api/auth/register` | `app/api/auth/register/route.ts` | 없음 | — |
 | POST | `/api/auth/login` | `app/api/auth/login/route.ts` | 없음 | — |
 | GET/POST | `/api/auth/[...all]` | `app/api/auth/[...all]/route.ts` | better-auth 핸들러 | — |
@@ -477,6 +478,8 @@ Route Handler (app/api/**/route.ts)
 | `AI_CREDENTIAL_KEKS` | AI 기능에 필수 | 저장한 AI 키의 데이터 키를 감싸는 KEK 들. 버전 이름 → base64(32바이트) 의 JSON 객체. 스키마는 `.optional()` 이고 키를 처음 봉인·개봉할 때 `readAiCredentialKeyRing()` 이 검사한다. 없거나 틀리면 AI 경로만 503 `SERVICE_NOT_CONFIGURED` |
 | `CRON_SECRET` | 표 매일 갱신에 필수(Sensitive) | 16자 이상(`CRON_SECRET_MIN_LENGTH`), 없어도 스키마는 통과한다. Vercel 이 이 값을 `Authorization: Bearer` 로 Cron 요청에 싣고 `/api/cron/tables` 가 같은 값인지 확인한다. 없으면 그 경로만 503 `SERVICE_NOT_CONFIGURED`, 값은 사용자가 Vercel 에 직접 넣는다 |
 | `AI_CREDENTIAL_KEK_CURRENT` | AI 기능에 필수 | 새로 감쌀 때 쓰는 KEK 버전 이름(`AI_CREDENTIAL_KEKS` 안에 있어야 한다). 옛 버전으로 감싼 행은 읽을 때 이 버전으로 다시 감싼다(최선 노력) |
+| `MATCH_SERVER_URL` | 온라인 대전에 필수 | 대전 서버의 웹소켓 주소. `wss://` 만 받고, `ws://` 는 `localhost` 와 `127.0.0.1` 만 받는다. 비어 있으면 대전 기능이 꺼지고 나머지는 그대로다 |
+| `MATCH_TICKET_PRIVATE_KEY` | 온라인 대전에 필수(Sensitive) | 입장권에 서명하는 Ed25519 개인키(PKCS #8 DER 의 base64 한 줄). 대전 서버 저장소의 `scripts/ticket-keys.mjs` 가 만든다. 잘못된 값이면 꺼진 것과 같다 |
 | `NODE_ENV` | 자동 | — |
 
 - zod `safeParse`. `DATABASE_URL` 또는 `DB_HOST`/`DB_USER`/`DB_NAME` 조합은 `resolveDatabaseUrl()` 이 판정하고, 실제 접속이 필요한 시점(`getRequiredDatabaseUrl()`)에만 throw 한다 — 빌드 시 DB 미접속 보장(§5-4)을 위해 모듈 로드 시점에 던지지 않는다.

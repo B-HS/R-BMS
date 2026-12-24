@@ -94,9 +94,10 @@
 { "name": "rbms-ir", "version": "0.1.0", "ir_compat": "superset-1",
   "capabilities": { "ranking": true, "player_best": true, "rivals": true,
                     "courses": true, "replays": true, "tables": true,
-                    "settings_sync": true, "folders": true, "accounts": true, "lr2ir_compat": false } }
+                    "settings_sync": true, "folders": true, "accounts": true, "lr2ir_compat": false,
+                    "traces": true, "online_match": false } }
 ```
-> `capabilities`는 `rbms-ir`의 `ServerCapabilities` 슈퍼셋(여기 `settings_sync`·`folders`·`accounts`·`lr2ir_compat` 추가). 클라가 모르는 키는 무시. 값의 정본은 `web/src/server/service/domain/system/capabilities.ts` 의 `SERVER_CAPABILITIES` 다.
+> `capabilities`는 `rbms-ir`의 `ServerCapabilities` 슈퍼셋(여기 `settings_sync`·`folders`·`accounts`·`lr2ir_compat` 추가). 클라가 모르는 키는 무시. 값의 정본은 `web/src/server/service/domain/system/capabilities.ts` 의 `SERVER_CAPABILITIES` 다. `online_match` 만은 환경 변수로 정해진다(대전 서버의 주소와 서명 키가 모두 쓸 수 있을 때 `true`).
 
 ### `GET /api/version` → `{ "api_version": 1, "server": "0.1.0", "commit": "abc1234" }`
 `commit` 은 `SERVER_COMMIT` 또는 Vercel 의 `VERCEL_GIT_COMMIT_SHA` 앞 7자이고, 둘 다 없으면 `null` 이다(Git 연동 배포가 아니라는 신호). 운영 배포가 어느 커밋인지 보려면 `curl https://bms.hyuns.uk/api/version`.
@@ -106,6 +107,12 @@
 - `CRON_SECRET`(16자 이상, Vercel 환경 변수)이 설정돼 있지 않으면 503 `SERVICE_NOT_CONFIGURED`(`details.reason = "cron_secret_missing"`), 헤더가 맞지 않으면 401 `UNAUTHORIZED`. 값은 상수 시간으로 비교하고 응답·로그에 싣지 않는다.
 - 하는 일: Stella·Satellite 표(`stella-st`, `stella-sl`)를 원본에서 받아 검증하고 바뀌었을 때만 `table_snapshot` 에 저장, 표 헤더의 코스 등록, 새로 단위 코스가 된 코스의 소급 단위 판정([../web/architecture.md](../web/architecture.md) §15-4).
 - 200 응답 `{ success:true, data:{ tables:[{ tableId, outcome: "saved"|"unchanged"|"rejected"|"failed", reason, entries, added, removed, releveled, courses, awarded }] } }`, 헤더 `Cache-Control: private, no-store`. `reason` 은 고정 코드(`shrank`, `changed_too_much`, `http_status` …)이고 원본에서 받은 글자는 싣지 않는다. 한 표의 실패나 거절은 상태코드를 바꾸지 않는다(그 표의 `outcome` 이 말한다).
+
+### `POST /api/match/ticket` (Bearer) — 온라인 대전 입장권, 2026-12-24
+- 응답 200 `{ "ticket": "<claims>.<signature>", "url": "wss://…/ws" }`, `Cache-Control: private, no-store`. 본문은 받지 않는다.
+- 입장권은 60초 동안 한 번 쓴다. 앞은 `{ v, sub, name, iat, exp, jti }` JSON, 뒤는 그 글자에 대한 Ed25519 서명이고 둘 다 덧붙임 없는 URL-safe base64 다. `sub` 는 계정의 내부 id 이고 다른 사람에게 보이지 않는다. 모양의 정본은 `crates/rbms-match` 의 `TicketClaims`, 본보기는 `contract/match/ticket.json` 이다.
+- 클라이언트는 입장권을 읽지 않고 대전 서버의 첫 메시지(`hello`)에 그대로 싣는다.
+- 401 토큰 없음, 429 한 사람이 1분에 20번 초과(`RATE_LIMIT.MATCH_TICKET`), 503 `SERVICE_NOT_CONFIGURED`(`details.reason` = `match_server_missing` | `match_server_invalid`).
 
 ### `GET /api/training/{id}/chart.zip` (훈련곡 공개 받기, 2026-11-04, 무인증)
 - 서버가 사용자에게 만들어 준 1분짜리 훈련곡(합성 차트)의 zip. 추측 불가한 id(`tc_` + 소문자 16진 32자)가 열쇠이고 IP 당 30/min(`RATE_LIMIT.TRAINING_DOWNLOAD`)이다. 클라이언트는 폴더 항목의 `download_url`(§7.2)로 부르고 경로 끝이 `.zip` 이라 직접 zip 링크로 읽는다.
