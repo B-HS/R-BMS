@@ -85,10 +85,12 @@ pub(crate) struct ScanOutcome {
 /// The in-flight keysound decode of a loaded chart: the decoded samples arriving from the worker
 /// pool, how many have been reported, the cooperative cancel, and how many there are in total.
 pub(crate) struct KeysoundLoad {
-    pub(crate) rx: Receiver<(u32, rbms_audio::DecodedAudio)>,
+    pub(crate) rx: Receiver<(u32, crate::assets::RunSound)>,
     pub(crate) progress: Arc<AtomicUsize>,
     pub(crate) cancel: Arc<AtomicBool>,
     pub(crate) total: usize,
+    /// The chart's loudness, while it is being worked out ([`crate::chart_loudness`]).
+    pub(crate) measuring: Option<crate::chart_loudness::Measuring>,
 }
 
 /// The in-flight background-image decode of a loaded chart, in the same shape as the keysounds.
@@ -133,8 +135,8 @@ impl ChartLoads {
     /// Take everything that has arrived since the last frame: the keysounds into the audio bank and
     /// the images into `images`. `true` once nothing is outstanding.
     pub(crate) fn poll(&mut self, shared: &mut AppShared, images: &mut std::collections::HashMap<i32, crate::DecodedImage>) -> bool {
-        if let Some(load) = self.keysounds.take()
-            && !ChartLoads::poll_keysounds(shared, &load)
+        if let Some(mut load) = self.keysounds.take()
+            && !ChartLoads::poll_keysounds(shared, &mut load)
         {
             self.keysounds = Some(load);
         }
@@ -163,23 +165,31 @@ impl ChartLoads {
         self.keysounds.is_some()
     }
 
+    /// Put every sound that has come in into the audio bank, and what was measured of it with the rest of
+    /// the chart's.
+    fn take_sounds(shared: &mut AppShared, load: &mut KeysoundLoad) {
+        while let Ok((id, sound)) = load.rx.try_recv() {
+            if let Some(audio) = shared.audio.as_mut() {
+                audio.insert_decoded(id, sound.audio);
+            }
+            if let Some((measuring, energy)) = load.measuring.as_mut().zip(sound.energy) {
+                measuring.take(id, energy);
+            }
+        }
+    }
+
     /// Drain decoded keysounds into the audio bank; `true` once every worker has reported in.
     ///
     /// A sample can be sent just before its progress tick, so the last-worker check is followed by
     /// one more drain before the receiver is dropped.
-    fn poll_keysounds(shared: &mut AppShared, load: &KeysoundLoad) -> bool {
-        if let Some(audio) = shared.audio.as_mut() {
-            while let Ok((id, dec)) = load.rx.try_recv() {
-                audio.insert_decoded(id, dec);
-            }
-        }
+    fn poll_keysounds(shared: &mut AppShared, load: &mut KeysoundLoad) -> bool {
+        ChartLoads::take_sounds(shared, load);
         if load.progress.load(Ordering::Relaxed) < load.total {
             return false;
         }
-        if let Some(audio) = shared.audio.as_mut() {
-            while let Ok((id, dec)) = load.rx.try_recv() {
-                audio.insert_decoded(id, dec);
-            }
+        ChartLoads::take_sounds(shared, load);
+        if let Some(measuring) = load.measuring.take() {
+            shared.finish_measuring(measuring);
         }
         println!("keysounds ready ({} decoded)", shared.audio.as_ref().map(|a| a.loaded()).unwrap_or(0));
         true
@@ -666,7 +676,7 @@ mod tests {
 
     fn keysounds(total: usize) -> KeysoundLoad {
         let (_tx, rx) = std::sync::mpsc::channel();
-        KeysoundLoad { rx, progress: Arc::new(AtomicUsize::new(0)), cancel: Arc::new(AtomicBool::new(false)), total }
+        KeysoundLoad { rx, progress: Arc::new(AtomicUsize::new(0)), cancel: Arc::new(AtomicBool::new(false)), total, measuring: None }
     }
 
     fn images(total: usize) -> BgaLoad {

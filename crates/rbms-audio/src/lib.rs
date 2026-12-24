@@ -6,6 +6,7 @@ mod decode;
 mod engine;
 mod host;
 mod latency;
+mod loudness;
 mod mixer;
 
 /// Re-exported so callers can name the stream types that appear in [`AudioOpenReport`] without
@@ -17,6 +18,7 @@ pub use engine::{
 };
 pub use host::{output_device_latency, output_device_names};
 pub use latency::{DeviceLatency, LatencyTarget, OutputLatency};
+pub use loudness::{SoundEnergy, mixed_loudness};
 pub use mixer::{Bus, Command, MixStats, Mixer, SampleData};
 /// Re-exported so callers can build the retirement ring [`Mixer::set_retire`] expects without
 /// pinning the same rtrb version themselves.

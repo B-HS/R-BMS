@@ -259,7 +259,7 @@ fn chart() -> LoadedChart {
 fn chart_still_loading() -> (LoadedChart, Arc<AtomicBool>) {
     let cancel = Arc::new(AtomicBool::new(false));
     let (_sender, rx) = std::sync::mpsc::channel();
-    let keysounds = KeysoundLoad { rx, progress: Arc::new(AtomicUsize::new(0)), cancel: Arc::clone(&cancel), total: PENDING_KEYSOUNDS };
+    let keysounds = KeysoundLoad { rx, progress: Arc::new(AtomicUsize::new(0)), cancel: Arc::clone(&cancel), total: PENDING_KEYSOUNDS, measuring: None };
     (LoadedChart { keysounds: Some(keysounds), ..chart() }, cancel)
 }
 
