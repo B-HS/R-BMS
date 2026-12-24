@@ -192,7 +192,11 @@ jobs:
           ditto dist/app/R-BMS.app "$STAGE/R-BMS.app"
           ln -s /Applications "$STAGE/Applications"
           cp LICENSE README.md THIRD-PARTY-NOTICES.md "$STAGE/"
-          hdiutil create -volname "R-BMS" -srcfolder "$STAGE" -ov -format UDZO dist/R-BMS-macos-universal.dmg
+          # The size is given because hdiutil's own estimate leaves no room: the copy onto the image ended
+          # in "No space left on device" about every other time (2026-12-24, v1.0.4). The empty part is
+          # compressed away.
+          SIZE_MB=$(( $(du -sm "$STAGE" | cut -f1) + 64 ))
+          hdiutil create -volname "R-BMS" -srcfolder "$STAGE" -size "${SIZE_MB}m" -ov -format UDZO dist/R-BMS-macos-universal.dmg
       - name: Sign and notarise the disk image
         if: env.MACOS_CERTIFICATE_P12 != '' && env.APPLE_ID != '' && env.APPLE_APP_SPECIFIC_PASSWORD != '' && env.APPLE_TEAM_ID != ''
         run: |
