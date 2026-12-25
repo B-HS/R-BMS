@@ -1,6 +1,6 @@
 # rbms IR-superset API 계약 — `rbms-ir` 클라이언트 정본
 
-> 최종 갱신 2026-10-24 · 대응 커밋 66b9e63 (2026-10-24 에 차트 순위의 쪽 받기와 줄의 `extra.dans`·`extra.replay_id` 를 더했다. 2026-10-22 에 `ScoreRecord.assist_grade` 를 더했다. 나머지는 2026-10-15 기준)
+> 최종 갱신 2026-12-25 · 대응 커밋 9d49bce (2026-12-24 의 두 주소, `rival-overtakes` 와 `match/ticket` 을 1절에 더했다. `/health` 의 `online_match` 는 대전 서버의 주소와 키가 있을 때만 `true` 다. 이전: 2026-10-24 · 대응 커밋 66b9e63 (2026-10-24 에 차트 순위의 쪽 받기와 줄의 `extra.dans`·`extra.replay_id` 를 더했다. 2026-10-22 에 `ScoreRecord.assist_grade` 를 더했다. 나머지는 2026-10-15 기준))
 
 > **상태:** 현재 IR 계약과 구현된 경계의 정본입니다. 서버는 https://bms.hyuns.uk 에 배포됐고(2026-10-14) 클라이언트 기본 서버 주소가 이 주소입니다. 아래 JSON의 해시·시간·커밋 값은 **형식 예시**이며 현재 배포 식별자가 아닙니다. 알려진 클라이언트 갭은 본문에서 보존하고, 실제 수동 다중 IR/서버 QA는 [roadmap](../roadmap.md)의 미실시 항목입니다. 필드 규칙이 코드와 다르면 서버 zod 스키마(`web/src/server/dto/`)와 `crates/rbms-ir/src/dto/` 가 맞습니다.
 
@@ -33,11 +33,13 @@
 | GET | `/replays/{id}` | — | — | 200 `ReplayData` | `download_replay` |
 | GET | `/players/{id}` | — | — | 200 `PlayerProfile` | `player_profile` |
 | GET | `/players/{id}/rivals` | — | — | 200 `[PlayerProfile]` | `rivals` |
+| GET | `/players/{id}/rival-overtakes` | Bearer 또는 세션, 본인 | — | 200 `{ "overtakes": [...] }`([api-spec](../backend/api-spec.md), 2026-12-24) | `rival_overtakes` |
 | PUT | `/players/{id}/rivals` | Bearer, 본인 | `RivalPutRequest` | 200 `[PlayerProfile]` | `put_rivals` |
 | GET | `/players/{id}/scores?limit=&page=&since=&mode=` | — | — | 200 `[ScoreRecord]`(`rank` 은 항상 `null`) | `player_scores` |
 | GET | `/players/{id}/settings/{name}` | Bearer, 본인 | — | 200 `SettingsBlob` | `get_settings` |
 | PUT | `/players/{id}/settings/{name}` | Bearer, 본인 | `SettingsPutRequest` | 200 `SettingsPutResponse`(`{ updated_at }`) | `put_settings` |
 | POST | `/courses` | Bearer | `CourseSubmission` | 201 `SubmitResponse`(중복 200) | `submit_course` |
+| POST | `/match/ticket` | Bearer | — | 200 `MatchTicket`(`ticket`·`url`). 대전 서버가 없으면 503([api-spec](../backend/api-spec.md), 2026-12-24) | `match_ticket` |
 | GET | `/players/{id}/folders` | Bearer 또는 세션, 본인 | — | 200 `{ "folders": [FolderSummary] }`(`Cache-Control: private, no-store`) | `user_folders` |
 | GET | `/players/{id}/folders/{folderId}` | Bearer 또는 세션, 본인 | — | 200 `FolderSummary` + `items`(`md5`·`sha256`·`title`·`artist`·`note`) | `user_folder` |
 | GET | `/courses/{hash}/ranking?limit=&page=&lnmode=&rival_of=` | — | — | 200 `[ScoreRecord]` | `course_ranking`, `course_ranking_page` |
