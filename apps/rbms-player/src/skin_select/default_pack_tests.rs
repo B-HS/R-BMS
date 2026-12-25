@@ -248,6 +248,40 @@ fn the_default_select_skin_names_the_rbms_extensions() {
     }
 }
 
+/// The pictures of the default browser's bars that carry the word for what the bar is, by their place
+/// in the set the wheel draws from, each with the title drawn on that bar.
+const TAGGED_BARS: [(usize, &str); 6] =
+    [(1, "txt.bar.folder"), (2, "txt.bar.table"), (3, "txt.bar.course"), (4, "txt.bar.missing"), (5, "txt.bar.command"), (6, "txt.bar.search")];
+
+/// The least room between the word on a bar and the title after it, in the skin's own pixels.
+const TAG_GAP: f32 = 16.0;
+
+/// The word for what a bar is is part of the bar's picture and the title is text over it, so nothing
+/// but their places keeps the two apart: every title starts clear of the word on its own bar.
+#[test]
+fn the_titles_of_the_default_browser_start_clear_of_the_words_on_its_bars() {
+    let settings = installed("bar-words");
+    let config = Config::default();
+    let mut skins = SkinLibrary::new(&settings, &config);
+    skins.rescan(&settings, &config);
+    skins.reload_for(&config, SKIN_TYPE_MUSIC_SELECT, SkinRead { host: &DefaultState, seed: Some(READ_SEED) });
+    let skin = skins.document(SKIN_TYPE_MUSIC_SELECT).expect("the default browser was not read");
+    let wheel = skin.nested.songlist.as_ref().expect("the browser has a song wheel");
+    let bars = skin.def.imageset.iter().find(|set| set.id == wheel.listoff[0].id).expect("the bars are drawn from a set of pictures");
+
+    for (place, title) in TAGGED_BARS {
+        let bar = skin.def.image.iter().find(|image| image.id == bars.images[place]).expect("the set names its pictures");
+        let sheet = image::open(&skin.sources[&bar.src]).expect("the sheet is read").to_rgba8();
+        let [x, y, w, h] = [bar.x, bar.y, bar.w, bar.h].map(|side| u32::try_from(side).expect("a sprite is inside its sheet"));
+        let face = sheet.get_pixel(x + w - 1, y).0[3];
+        let word_end = (0..w).rev().find(|column| (y..y + h).any(|row| sheet.get_pixel(x + column, row).0[3] != face)).expect("the bar carries a word") + 1;
+
+        let starts = wheel.text.iter().filter(|text| text.id == title || text.id == format!("{title}.new")).map(|text| text.track.frames[0].rect.x);
+        let start = starts.reduce(f32::min).unwrap_or_else(|| panic!("the wheel has no {title}"));
+        assert!(start >= word_end as f32 + TAG_GAP, "{title} starts at {start} and the word on its bar ends at {word_end}");
+    }
+}
+
 /// The options of the seven-key play document that pick colours, each with the item it is put on:
 /// the slate theme, the sky accent and the white and yellow notes.
 const COLOUR_OPTIONS: [(&str, i32); 3] = [("Theme", 921), ("Accent", 923), ("Note Colors", 932)];

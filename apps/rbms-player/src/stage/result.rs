@@ -73,8 +73,8 @@ use crate::syssound::{SystemSound, result_sound};
 use crate::text::menus::ir_outcome::AssistNoteText;
 use crate::unsaved::UnsavedRun;
 use crate::{
-    AppShared, CW, Color, DecodedImage, IR_RESULT_LINE_H, IR_RESULT_SCALE, IR_RESULT_X, IR_RESULT_Y, IrStatus, Rect, Renderer, ResultView, SKIN_TYPE_RESULT,
-    decode_bga_image, draw_text, draw_text_right, ir_line_color, is_custom_judge, render_result_with_palette, text_width, updates_score,
+    AppShared, BUILT_IN_DOT_ORIGIN, Color, DecodedImage, IR_RESULT_LINE_H, IR_RESULT_SCALE, IR_RESULT_X, IR_RESULT_Y, IrStatus, Rect, Renderer, ResultView,
+    SKIN_TYPE_RESULT, decode_bga_image, draw_text, draw_text_right, ir_line_color, is_custom_judge, render_result_with_palette, text_width, updates_score,
 };
 
 pub(crate) mod charts;
@@ -935,8 +935,10 @@ fn assist_note(widened: bool, assists: RunAssists) -> Option<&'static str> {
 }
 
 /// How the IR status lines are drawn over a skin: in the top right corner, right-aligned, on a dim
-/// strip of their own. A skin owns the rest of the screen.
-const IR_OVER_SKIN_RIGHT: f32 = CW as f32 - 16.0;
+/// strip of their own that ends short of the connection dot, which is drawn over every screen. A
+/// skin owns the rest of the screen.
+const IR_OVER_SKIN_DOT_GAP: f32 = 4.0;
+const IR_OVER_SKIN_RIGHT: f32 = BUILT_IN_DOT_ORIGIN.0 - IR_OVER_SKIN_DOT_GAP - IR_OVER_SKIN_PAD;
 const IR_OVER_SKIN_Y: f32 = 12.0;
 const IR_OVER_SKIN_LINE_H: f32 = 20.0;
 const IR_OVER_SKIN_SCALE: f32 = 1.2;

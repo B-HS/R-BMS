@@ -23,7 +23,7 @@ use crate::stage::render_tests::FRAME_DT;
 use crate::stage::select::recorded_tests::{PACK_LOAD_WAIT, default_pack_app, frame_size, save_frame};
 use crate::stage::select::tests::{press, release};
 use crate::stage::{HeadlessCanvas, PlayState, Stage, StageId};
-use crate::{App, CH, Config, LaunchOptions, SelectItem};
+use crate::{App, CH, CW, Config, LaunchOptions, SelectItem};
 
 /// The times the scene tests run on, which are the fixture skin's own.
 const TIMES: SceneTimes = SceneTimes { input_ms: 2000, scene_ms: 3_600_000, fadeout_ms: 4000 };
@@ -950,6 +950,22 @@ fn the_submission_lines_are_drawn_over_a_skin_only_while_they_say_something() {
     assert!(matches!(frame(&mut app, &mut pixels), Transition::Stay));
     assert!(app.shared.skin_timers.is_on(timer_id::FADEOUT));
     assert_eq!(pixels.pixel_at(IR_LINE_AT.0, IR_LINE_AT.1), FADING_MARK, "a line is still drawn over the fading scene");
+}
+
+/// The connection dot is drawn over every screen after the screen itself, so a line that reached
+/// under it would lose its last letter, which for a rank is its last digit.
+#[test]
+fn the_submission_line_over_a_skin_stops_short_of_the_connection_dot() {
+    let (mut app, mut pixels) = listening_screen("ir-line-dot", state());
+    app.shared.ir_status = IrStatus::Skipped("autoplay");
+    assert!(matches!(frame(&mut app, &mut pixels), Transition::Stay));
+    assert_ne!(pixels.pixel_at(IR_LINE_AT.0, IR_LINE_AT.1), GROUND, "the line is not drawn");
+
+    let (left, top) = (crate::BUILT_IN_DOT_ORIGIN.0 as u32, crate::BUILT_IN_DOT_ORIGIN.1 as u32);
+    let side = crate::CONNECTION_DOT_SIZE as u32;
+    for (x, y) in (top..top + side).flat_map(|y| (left..left + side).map(move |x| (x, y))) {
+        assert_eq!(pixels.pixel_at(x, y), GROUND, "the line reaches under the connection dot at {x},{y}");
+    }
 }
 
 /// Where the second of the screen's own lines is drawn over a skin: a line below [`IR_LINE_AT`].

@@ -10,6 +10,15 @@
 > 명령: 빌드, 테스트, 게이트는 [development.md](development.md)의 "Build / run / test", 실행 정본은 루트 `README.md`. 툴체인은 `rust-toolchain.toml` 로 `1.95.0` 고정이고 CI 는 `cargo fmt --all --check` 와 `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings` 를 통과해야 한다. 테스트 수는 시점 값이라 여기에 적지 않는다(마지막 게이트 기록은 2026-10-23 Discord 병합 뒤 Rust 6,644 통과·0 실패, 웹 1,808 통과·0 실패).
 > Git: Conventional Commits, 설명은 한국어([acknowledge/2026-09-17-commit-language.md](acknowledge/2026-09-17-commit-language.md)), author 사용자 단독, AI 트레일러 금지, 선별 스테이징, force push 금지. 게이트를 통과하면 논리 단위로 커밋·푸시하고 `gh run list --branch dev` 로 CI 를 확인한다. `Cargo.lock` 은 추적한다(2026-10-11 부터, 결정 D12). `target/` 과 곡 차트는 커밋하지 않는다.
 
+## 상태 (2026-12-25)
+
+- 2026-12-25 기능·버그 점검과 빌드 캐시 비우기. 사용자 요청 원문: "기능 및 버그점검 해보고 별문제없으면 빌드캐시 비워". 대상 `4e4631f`(1.0.4).
+  - [x] K1. Rust: fmt·clippy 통과, 7,690 통과·0 실패·6 무시, 기본 스킨 덤프 `--strict` 통과, 릴리스 빌드
+  - [x] K2. 웹: typecheck·lint·format·build 통과, 2,505 통과·0 실패·259 건너뜀(DB 시험은 로컬 MySQL 이 없어 건너뜀)
+  - [x] K3. 릴리스 바이너리 실행(격리한 HOME): 자동 플레이 EX 16/16 과 결과 화면, 선곡 화면. 발견 2건은 K5 에서 고침
+  - [x] K4. `cargo clean` 으로 `target/debug`·`target/release` 삭제(7.5GiB). `target/tmp-claude` 는 남김
+  - [x] K5. K3 에서 찾은 표시 문제 2건 수정(브랜치 `fix/overlapping-labels`. 사용자 요청 원문: "문제도 수정해서 올리는게 좋지않을까 ?"): 결과 화면의 IR 문구를 연결 표시가 가림([bug](bug/2026-12-25-connection-dot-covers-ir-line.md)), 선곡 목록의 `COMMAND` 라벨이 이름에 붙음([bug](bug/2026-12-25-bar-word-touches-title.md)). fmt·clippy·전체 시험 7,692 통과·0 실패
+
 ## 상태 (2026-12-24)
 
 - 2026-12-24 온라인 대전(ONLINE MATCH). 사용자 요청과 답의 원문, 결정은 [ADR](acknowledge/2026-12-24-adr-online-match.md), 설계는 [plan/2026-12-24-online-match.md](plan/2026-12-24-online-match.md). `dev` 로 가는 PR 로 나누어 올리고 병합은 사용자가 한다. 서버는 비공개 저장소 `r-bms-server` 다.
