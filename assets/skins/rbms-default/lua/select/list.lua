@@ -26,7 +26,7 @@ local TROPHY_COLORS = { theme.medal.bronze, theme.medal.silver, theme.medal.gold
 local RANK_SPRITE = "rank_"
 local THUMB = { id = "img.bar.thumb", x = LAYOUT.thumb.x, side = LAYOUT.thumb.side }
 
-local TITLE = { size = 28, chart_x = LAYOUT.title_x, plain_x = 176, plain_right = 712, label_gap = 16 }
+local TITLE = { size = 28, chart_x = LAYOUT.title_x, plain_x = 192, plain_right = 712, label_gap = 16 }
 local TITLE_KINDS = {
     { id = "txt.bar.normal", color = theme.color.text },
     { id = "txt.bar.new", color = theme.color.text },
