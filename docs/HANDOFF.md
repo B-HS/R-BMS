@@ -1,70 +1,44 @@
-# HANDOFF — 2026-11-19 세션 스냅샷
+# HANDOFF — 2026-12-25 세션 스냅샷
 
-최종 갱신 2026-11-19 · 대응 커밋 `ee300cf`(코드), `cd82edb`(release: v0.1.13)와 이 문서와 함께 커밋되는 문서 커밋. 이 문서는 항상 덮어쓴다. 이전 스냅샷: `docs/history/2026-11-19-handoff-snapshot.md`(바로 앞 판, 2026-10-24 작성에 2026-11-04 TODO 가 덧붙은 것), 그 앞 `2026-10-24-`, `2026-10-23-`, `2026-10-22-`, `2026-10-14-`, `2026-10-11-`, `2026-10-09-handoff-snapshot.md`.
+최종 갱신 2026-12-25 · 대응 커밋 `9d49bce`(release: v1.0.6)와 이 문서와 함께 올라가는 문서 커밋. 이 문서는 항상 덮어쓴다. 바로 앞 판은 [history/2026-12-25-handoff-snapshot.md](history/2026-12-25-handoff-snapshot.md)(2026-11-19 작성), 그 앞은 `history/*-handoff-snapshot.md`.
 
-복기 신뢰도: 2026-11-19 세션은 한 번 요약(compact)을 거쳤고, 도중에 세션 임시 폴더가 사라졌으며, 테스트 웨이브 첫 실행이 5시간 사용량 한도로 끊겼다. 결정·사용자 원문·커밋·CI run 번호는 대화와 `git log`·`gh run` 으로 확인한 값이다. 구현·테스트·수리 단위의 보고 원문은 `docs/history/2026-11-19-feature-upgrade-unit-reports/` 에 있다. 사실이 의심되면 이 문서보다 코드와 `git log` 를 믿는다.
-
-> 2026-12-02 덧붙임(이 문서의 나머지는 2026-11-19 의 것이다): `v0.1.13` 은 게시됐고, 2026-12-02 에 수직동기 제거·프레임 간격 조절·내장 글자 최적화를 하고 **v1.0.0** 을 냈다(draft 를 만든 뒤 게시됨, Latest. Cargo 버전 1.0.0, 릴리스는 이제 `bump=patch` 면 1.0.1). 상태와 체크리스트는 [PROCESS.md](PROCESS.md) 의 "상태 (2026-12-02)", 측정은 [reference/frame-pacing.md](reference/frame-pacing.md), 결정은 [acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md](acknowledge/2026-12-02-adr-no-vsync-frame-pacing.md). 성능·화면 측정은 사용자의 조건(4K 120Hz 주 모니터, 기본 스킨 `Lane Width = Wide`, 평균 밀도 30 곡)으로 한다.
-
-> 2026-12-24 덧붙임: 빌드 시간, 창 모드 끊김, 수직동기화·FPS 표시, 설정 재배치, 리플레이 호환, 판정 인디케이터, 키 설정 그림을 PR 셋으로 올렸다. 상태와 체크리스트는 [PROCESS.md](PROCESS.md) 의 "상태 (2026-12-24)".
+사실이 의심되면 이 문서보다 코드와 `git log` 를 믿는다. Duet 이 한 작업(PR #1~#30)은 PR 과 커밋으로 확인했고 대화 원문은 읽지 못했다.
 
 ## 1. 프로젝트 한 줄 정의
 
 R-BMS 는 Rust 로 만든 BMS 리듬게임 플레이어(beatoraja 형식 Lua 스킨 호환 + 자작 기본 스킨)와, 같은 저장소의 점수 서버 겸 웹사이트(`web/`, Next.js, https://bms.hyuns.uk)다.
 
-## 2. 현재 목표
+## 2. 현재 상태
 
-- 최종 목표: 사용자가 실제로 쓰는 배포 가능한 BMS 플레이어 + 웹. 사용자는 남은 일을 정확히 끝내길 원하고, 가끔 실패하는 테스트도 없어야 한다고 했다.
-- 현재 마일스톤: 2026-11-19 "기능 고도화 12건"과 추가 요청 "램프 반 쪼개기"의 구현·테스트·수리·문서가 끝났다. 클라이언트만 바뀌었고 웹·DB·릴리스는 하지 않았다. 이 변경은 **v0.1.12 로 게시**됐고, 게시 뒤 고친 램프 조건은 **v0.1.13 draft** 에 있다(6절 3). 진행 중인 구현 작업은 없다.
-- 직전 작업(2026-11-19 세션, 시간 순): 조사·계획·검토(`cac3795`) → 웨이브 1(`df80201`~`4cbb323`) → 웨이브 2(`51f4884`~`b4444b1`) → 테스트 웨이브와 램프 반 쪼개기(`4874930`~`5f61681`) → 수리 웨이브(`864ef42`~`c29c407`) → 문서.
+- 클라이언트 **v1.0.6** 이 게시돼 있다(2026-12-25 05:24 UTC, 버전 커밋 `9d49bce`). 노트에 v1.0.1~v1.0.6 의 기록을 모았다. v1.0.5 는 게시하지 않았고 draft 가 남아 있다.
+- 운영 웹의 커밋은 `5fd99b6` 이고 그 뒤 `web/` 는 바뀌지 않았다. 운영 DB 마이그레이션은 0000~0015.
+- 진행 중인 구현은 없다. 큰 줄기에서 남은 것은 온라인 대전 서버를 여는 일과 사용자 실기다.
 
-## 3. 완료 / 진행 중 / 미착수
+## 3. 최근에 끝난 것
 
-### 3.0 완료(2026-11-19 세션)
+| 때 | 내용 | 기록 |
+| --- | --- | --- |
+| 2026-12-25 | 1.0.4 점검, 겹쳐 보이던 화면 두 곳 수정(#31), SQLite 보안 수정 병합(#30), v1.0.6 | [PROCESS.md](PROCESS.md) "상태 (2026-12-25)" |
+| 2026-12-18 ~ 12-25 | Duet 작업: 보안 수정, 빌드 시간, 창 모드 끊김, 새 기능 20여 개, 온라인 대전 화면 | [history/2026-12-25-duet-work.md](history/2026-12-25-duet-work.md) |
+| 2026-12-02 | 수직동기 제거와 프레임 간격, 내장 글자 최적화, v1.0.0 | [PROCESS.md](PROCESS.md) "상태 (2026-12-02)" |
+| 2026-11-25 | 차트 차단 목록(서버 등록 거부) | [ADR](acknowledge/2026-11-25-adr-chart-blocklist.md) |
+| 2026-11-24 | 리플레이 업로드 413 수리 | [bug](bug/2026-11-24-replay-upload-413-user-quota.md) |
 
-계획·결정·웨이브 결과의 정본은 [plan/2026-11-19-feature-upgrade-12.md](plan/2026-11-19-feature-upgrade-12.md)(M1~M21, U1~U10, 6~10절), ADR 은 [acknowledge/README.md](acknowledge/README.md) 의 2026-11-19 절 9건.
-
-| 요구 | 내용 | 커밋 | 주요 파일 |
-| --- | --- | --- | --- |
-| 1 블루투스 | 장치가 보고하는 출력 지연을 오디오 시계에 보정(macOS, AUDIO 탭 OUTPUT LATENCY AUTO/OFF), 기본 출력 장치를 판마다 다시 물음, 판 기준점을 예약 축으로, 번들에 Game Mode 키 | `b47398a`, `d0bff5c`, `4d1ce8e` | `crates/rbms-audio/src/{latency,engine,host}.rs`, `apps/rbms-player/src/app_play.rs`, `scripts/macos-app.sh` |
-| 2·3·11 플레이 화면 | 출발 폴더, 그 판의 게이지·배치·어시스트, NPS(스킨 옵션 `NPS Display`) | `3c546d3`, `ee59b33`, `c29c407` | `apps/rbms-player/src/stage/play/run_setup.rs`, `skin_host/play/**`, `lua/play/**` |
-| 4·13 램프 | 목록 막대·MY RECORDS·랭킹 줄의 어시스트 등급 색, 어시스트 없는 램프와 더 높은 어시스트 등급을 위아래로 나눠 표시 | `df80201`, `4874930` | `crates/rbms-render/src/skin_render/songlist*`, `crates/rbms-store/src/scoredb.rs`, `lua/select/{list,records,info}.lua` |
-| 5 창 모드 | WINDOW MODE 에 FULLSCREEN(독점) | `e62240d`, `fe9d387` | `crates/rbms-config/src/window.rs`, `apps/rbms-player/src/window_mode.rs` |
-| 6·7 입력 | 조작 `ESC`(패드·보조 키), 조작·단축키의 2키 조합 | `c4e75c2`, `1141d41`, `733ba62` | `apps/rbms-player/src/{keyconfig.rs,keyconfig/chord.rs,gamepad.rs,app_input.rs}`, `stage/{mod.rs,keyconfig.rs}` |
-| 8·9 LAYOUT PICK | 실시간 미리보기, 결과 화면 `P` 로 배치 저장, CAPTURED 목록에서 같은 배치·시드로 플레이 | `37e8ddd`, `a23074f`, `733ba62` | `apps/rbms-player/src/{captured_layouts.rs,stage/layout_pick.rs,stage/layout_pick/**,stage/result.rs}` |
-| 10 판정 위치 | 사용자 오프셋을 스킨 문서 단위로 읽음(원인: 화면 물리 화소 단위였음) | `80ca8d5`, `1eb4768` | `apps/rbms-player/src/skin_screen.rs`, `stage/capture/play_parts/judge_sizes.rs` |
-| 12 선곡 화면 | 머리 한 띠와 경로, 제목 축소, 바닥 한 줄, 정보창 구획 통일 | `51f4884`, `88bfbd4`, `c29c407` | `assets/skins/rbms-default/lua/select/**`, `lua/theme.lua` |
-| 이전부터의 결함 | 빌린 배치 판의 재시도가 사용자 배치 옵션으로 기록되던 것, 연습 화면에서 스트림이 다시 열리던 것, 설정 동기화가 눌린 키 상태를 버리던 것 | `864ef42`, `4d1ce8e`, `733ba62` | [bug/2026-11-19-borrowed-layout-retry-recorded-with-own-option.md](bug/2026-11-19-borrowed-layout-retry-recorded-with-own-option.md) |
-
-마지막 게이트(수리 웨이브 병합 뒤): `cargo fmt`·`clippy` 통과, Rust 7,347 통과·0 실패·6 무시, 스킨 덤프·시트 검사 통과, 설정 계약 재생성 뒤 웹 DTO 시험 234 통과(웨이브 1). CI 는 테스트 웨이브 푸시까지 3 OS 통과(run 44476099005). 마지막 푸시의 CI 는 [PROCESS.md](PROCESS.md) 맨 위 체크리스트의 진행 기록을 본다.
-
-### 3.1 이전 세션(요약, 상세는 이전 스냅샷)
-
-- 2026-11-04: AI 훈련곡·분석 v3·로그인 대시보드, 훈련곡 난이도 강화, v0.1.11 draft(게시는 사용자 몫이었다. 게시 여부는 확인하지 않았다).
-- 2026-10-29 이전: `docs/history/2026-11-19-handoff-snapshot.md` 와 그 앞.
-
-### 3.2 진행 중
-
-없음.
-
-### 3.3 미착수
-
-8절이 정본이다.
+그 전은 이전 스냅샷과 [PROCESS.md](PROCESS.md) 의 아카이브를 본다.
 
 ## 4. 의사결정 요약
 
-정본은 [acknowledge/README.md](acknowledge/README.md). 2026-11-19 에 사용자가 정한 것은 요구 12개와 추가 요청 1개, 진행 방식, 그리고 열린 세 건의 처리("2. 그럼 수리지 3. 이것도 그럼 지금 수정인가 ? 남은것도 다 잘 처리하고 다 잘 처리해놔")다. 그 밖의 M1~M21 은 메인이 정했고 **사용자 확인 전**이다(미확인 목록 39~51).
+정본은 [acknowledge/README.md](acknowledge/README.md) 다. 2026-12-24 의 결정은 ADR 23건이고, 자주 부딪히는 것만 옮긴다.
 
-| 결정 | 채택 | ADR |
-| --- | --- | --- |
-| 블루투스 | 지연 보정 + Game Mode 자격. 키음 지연은 소프트웨어로 못 없앤다. macOS 만 자동, 그 밖은 JUDGE OFFSET | `output-latency-compensation` |
-| 창 모드 | FULLSCREEN 은 일반 창으로 열고 첫 동기화에 독점으로, 못 얻으면 BORDERLESS | `exclusive-fullscreen` |
-| 조합키·ESC | 2키까지, 조작·단축키만, 조합 완성 누름은 단일 동작을 억제, 레인이 조작 키를 이김 | `chord-bindings-and-escape` |
-| 램프 | 기존 등급 색 4개를 목록에, 어시스트 쪽이 더 높을 때만 위아래로 쪼갬, 범위는 클라이언트 | `assist-grade-lamps-in-lists`, `split-clear-lamp` |
-| 오프셋 | 모든 사용자 오프셋을 스킨 문서 단위로(저장값의 뜻이 바뀜) | `user-offsets-in-document-units` |
-| 플레이 화면 | 값은 설정이 아니라 그 판의 것, NPS 는 직전 1초의 노트 수 | `play-screen-run-facts` |
-| LAYOUT PICK | 미리보기는 내장 플레이필드 실시간(소리 없음), capture 는 LAYOUT PICK 에 통합, 기본 키 `P` | `layout-pick-playback-and-capture` |
-| 선곡 | 스킨만 개편 | `select-screen-refresh` |
+| 주제 | 지금 규칙 |
+| --- | --- |
+| 새 기능의 기본값 | 꺼진 채로 나가거나 이전과 같은 값이다 |
+| 어시스트가 붙은 판 | 저장하고 보내되 최고 기록과 순위에서 뺀다(SCRATCH AUTO 는 따로 센다) |
+| LR2 판정 판 | 저장하고 보내되 서버 순위에 넣지 않고, 같은 규칙의 기록하고만 견준다 |
+| 단위 게이지·재생 속도를 바꾼 판 | 아무것도 기록하지 않는다 |
+| 가져온 점수 | 따로 보관하고 서버로 보내지 않는다 |
+| 온라인 대전 | 메시지 모양만 이 저장소에, 서버는 비공개 저장소에 둔다 |
+| 변경을 올리는 법 | `dev` 로 가는 PR. 병합과 게시는 사용자가 하고, 맡기면 메인이 병합과 draft 까지 한다 |
 
 ## 5. 사용자 방향성 & 작업 규칙
 
@@ -89,45 +63,33 @@ R-BMS 는 Rust 로 만든 BMS 리듬게임 플레이어(beatoraja 형식 Lua 스
 
 - (2026-11-19 추가) 이 세션의 진행 방식(사용자 원문): "모든 계획 및 검토는 Fable 로 하고 계획 -> 검토 -> 구현(opus + workflow) -> 테스트(sonnet + opus, 여기서는 Fable이 workflow에 필요한 모델선정해서 사용)", "workflow는 사용해도 subagent는 사용하지 말도록". 다음 작업에도 그대로인지는 묻는다.
 - (2026-11-19 추가) Workflow 운용에서 배운 것: worktree 는 `origin/dev` 에서 만들어지므로 웨이브 사이에 푸시한다. 세션 임시 폴더는 사라질 수 있으니 단위 보고는 `docs/history/` 에 저장한다. 사용량 한도로 끊긴 실행은 변경이 없으면 같은 스크립트로 다시 띄운다. 기본 스킨 파일을 고친 뒤에는 다시 빌드해야 "포함된 표 = 폴더" 시험이 맞는다. 결과 화면은 레인 키를 키 표로 읽으므로 기본 레인 키를 새 단축키의 기본 키로 쓰지 않는다.
+- (2026-12-24 추가) `dev` 에 바로 푸시하지 않고 PR 로 올린다. 버전은 `release.yml` 이 올리므로 PR 에서 바꾸지 않는다.
+- (2026-12-25 추가) 병합이나 릴리스는 사용자가 지시했을 때 메인이 실행한다. 게시는 사용자가 한다. `rm -rf` 는 설정에서 막혀 있으니 다른 삭제 명령으로 돌려 하지 않는다.
+- (2026-12-25 추가) 화면을 확인하려고 앱을 띄우면 창이 입력을 가져가 사용자가 치던 키가 들어갈 수 있다. 짧게 띄우고, 로그에 예상 밖의 입력이 있으면 그 결과는 버린다.
 
-## 6. 미해결 질문 / 사용자 확인 필요
+## 6. 사용자 확인이 필요한 것
 
-1. **메인 결정 M1~M21 의 확인**: [acknowledge/README.md](acknowledge/README.md) 미확인 39~51. 특히 "지금 R-BMS 대비 바뀐" 둘: 판 시작 직후 정지가 약 38 ms 길어짐(49), 레인 키와 같은 키의 조작은 그 모드에서 듣지 않음(50). 그리고 오프셋 저장값의 뜻 변화(1920x1080 이 아닌 화면에서 맞춘 JUDGE POSITION 등은 다시 맞춰야 함).
-2. **실기 결과**: QA 3.29(G1~G17). AirPods AUTO/OFF 체감, 실행 중 장치 바꾸기, Game Mode(BORDERLESS 전체 화면) 전후, FULLSCREEN(Windows 포함), 패드 ESC·조합, 램프 색과 반 쪼개기(GPU), 플레이 화면 표시, LAYOUT PICK 재생·capture, 선곡 화면 세 언어.
-3. **릴리스**: v0.1.12 는 사용자가 게시했다(2026-11-19 13:40 UTC, Latest). 게시 뒤 사용자 보고("어시스트 / 일반플레이 램프가 나눠서 표시안되는느낌")로 램프 반 쪼개기 조건을 "둘 다 있으면 쪼갬"으로 넓혔고(`ee300cf`), 그 패치가 **v0.1.13 draft** 다(release run 44547568815, 버전 커밋 `cd82edb`, 메인이 산출물 점검과 한글 노트 교체 완료). 게시는 사용자가 한다. [ci-release.md](ci-release.md) 2.3절.
-4. **웹**: 램프 반 쪼개기와 게이지 표기 `EX-HARD` 는 클라이언트만 바꿨다. 웹까지 할지.
-5. 이전 세션의 열린 것: Vercel `CRON_SECRET`, 곡 미러(보류), QA 3.20~3.28 실기, 일본어 감수, v0.1.11 게시 여부.
+1. **실기**: 2026-12-24 의 기능은 자동 시험과 캡처로만 확인하고 나갔다. 순서는 [테스트 부채](quality-assurance/2026-10-14-test-debt.md) 3.191~3.209, [실력 수치와 라이벌](quality-assurance/2026-12-24-rating-and-rival.md). 먼저 볼 것은 창 모드의 노트 움직임(3.191), 배경 동영상(3.198), 쓰던 점수 DB(3.199)다.
+2. **온라인 대전**: 서버를 열지, 연다면 언제인지. 서버 PR(`r-bms-server` #1)이 열려 있다. 연 뒤 [점검표](quality-assurance/2026-12-24-online-match-checks.md) M1~M10.
+3. **v1.0.5 draft** 를 지울지.
+4. **이전부터 열린 것**: 메인 결정 M1~M21([acknowledge/README.md](acknowledge/README.md) 미확인 39~51), QA 3.20~3.29 실기, Vercel `CRON_SECRET`, 곡 미러(보류), 일본어 감수, 리플레이 62건 재전송 확인.
 
-## 7. 환경 & 전제
+## 7. 환경과 전제
 
-- 저장소 `/Users/hyunseokbyun/development/R-BMS`, 브랜치 `dev`, 원격 `B-HS/R-BMS`(공개). 릴리스는 `dev` 에서 `gh workflow run release.yml --ref dev -f bump=patch`(자동 모드가 거부하면 사용자 `!`). Rust 1.95.0, 웹 bun 1.4.x, Cargo 버전 0.1.13.
-- 게이트: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`, `cargo test --workspace --no-fail-fast --locked`(마지막 7,347 통과), 스킨 `cargo run -q -p rbms-cli --locked -- skin-dump assets/skins/rbms-default --strict --frames 120`, 시트 `uv run assets/skins/rbms-default/tools/generate-images.py --check`, 계약 `RBMS_UPDATE_CONTRACT=1 cargo test --locked -p rbms-player --lib a_settings_upload` + `cd web && bun test tests/dto/client-requests.test.ts`. 웹 게이트는 이전과 같다(`cd web && bun run verify && bun run format:check && bun run build`).
-- 캡처: 선곡 `RBMS_SKIN_PACK=$PWD/assets/skins/rbms-default RBMS_SKIN_CAPTURE_DIR=<폴더> cargo test -p rbms-player --lib --locked the_browser_of_a_skin_pack_named_by_the_environment_is_captured_over_a_scanned_library`, 플레이 `RBMS_SKIN_CAPTURE_DIR=<폴더> cargo test -p rbms-player --lib --locked the_play_scene_of_the_default_pack_is_captured_with_its_rows_switched`(약 4분), 쪼개진 램프 `... the_browser_splits_the_lamp_of_a_chart_cleared_without_assists_and_with_scratch_auto_on_a_stronger_gauge`, 판정 위치 측정 `cargo test -p rbms-player --lib --locked judge_sizes -- --nocapture`. 캡처 하니스는 CJK 를 그리지 못한다. README 용은 `sips -s format jpeg`.
-- 이 Mac 의 `python3` 는 3.9 라 긴 한글 줄 스크립트는 `uv run -q --python 3.13 python -I` 로 돌린다. 임시 파일은 저장소의 `target/tmp-claude/`(git 이 무시)에 둔다.
-- CI: `ci.yml`(Rust 3 OS, 문서만 바꾼 푸시에도 돈다, 14~18분), `web.yml`, `release.yml`, `signing-check.yml`, `web-db.yml`. 진행 중인 ci 가 있으면 새 푸시가 그것을 취소하므로 끝난 뒤 푸시한다.
-- 운영 DB 마이그레이션 0000~0014. 이번 작업은 웹·DB 를 바꾸지 않았다.
-- 클라이언트 값: 기록 규칙 세대 4, 설정 행 `SETTING_COUNT` 101(새 행 OUTPUT LATENCY), `ControlAction` 21(새 `Escape`), `Shortcut` 34(새 `CaptureLayout`, 기본 `P`), WINDOW MODE 3값, 확장 id(숫자 21085 NPS, 21087~21092 MY RECORDS 등급, 21093~21102 랭킹 등급, 텍스트 21010~21014 출발 폴더·게이지·배치 1P·2P·어시스트, 불린 21160~21163 쪼개진 등급, 플레이 스킨 옵션 916·917 `NPS Display`), `songlist` 확장 키 `lamp_graded`, 점수 DB 열 `score.best_assist_grade`(열 추가 방식, 스키마 버전 그대로), 새 파일 `captured_layouts.ron`(설정 폴더), 키 설정의 조합 토큰 `A+B` 와 `pad.control_chords`·`shortcut_chords`. 정리: [memory/client-versions-and-run-rules.md](memory/client-versions-and-run-rules.md).
-- `rbms-audio` 는 macOS 에서 `coreaudio-rs` 를 직접 의존한다(장치 지연 조회, `unsafe` 없음).
-- 차트 라이브러리 `/Volumes/SSD/bms`(자주 빠짐). 남은 worktree: `.claude/worktrees/wf_*`(이번 세션의 것 포함, 패치는 모두 반영됨. 지워도 된다).
+- 저장소 `/Users/hyunseokbyun/development/R-BMS`, 브랜치 `dev`, 원격 `B-HS/R-BMS`(공개). Rust 1.95.0, 웹 bun 1.4.x, Cargo 버전 1.0.6. 릴리스는 `gh workflow run release.yml --ref dev -f bump=patch` 이고 6~7분 걸린다([ci-release.md](ci-release.md) 2.2절).
+- 게이트: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`, `cargo test --workspace --no-fail-fast --locked`(2026-12-25: 7,692 통과·0 실패·6 무시), 스킨 `cargo run -q -p rbms-cli --locked -- skin-dump assets/skins/rbms-default --strict --frames 120`, 시트 `uv run assets/skins/rbms-default/tools/generate-images.py --check`, 계약 `RBMS_UPDATE_CONTRACT=1 cargo test --locked -p rbms-player --lib a_settings_upload`. 웹은 `cd web && bun run verify && bun run format:check && bun run build`(2,505 통과, DB 시험은 MySQL 이 있을 때만).
+- CI: `ci.yml`(Rust 3 OS), `web.yml`, `release.yml`, `release-build.yml`(릴리스 바이너리와 캐시), `signing-check.yml`, `web-db.yml`. 진행 중인 ci 가 있으면 새 푸시가 그것을 취소한다.
+- 에이전트가 앱을 띄울 때는 `HOME` 을 임시 폴더로 바꾸고 `--server http://127.0.0.1:9` 를 준다. 캡처 하니스는 한글과 일본어를 그리지 못해 실창으로 본다. 상수와 실행 규칙은 [memory/client-versions-and-run-rules.md](memory/client-versions-and-run-rules.md).
+- 임시 파일은 `target/tmp-claude/`(git 이 무시, 다시 만들 수 없는 측정 자료가 있음)에 둔다. 차트 라이브러리는 `/Volumes/SSD/bms`(자주 빠짐).
+- `.claude/worktrees/wf_*` 43개(약 11GB)는 패치가 모두 반영돼 지워도 된다.
 
-## 8. 다음 세션 TODO(우선순위)
+## 8. 다음 할 일
 
-0. 사용자 몫 확인: 6절 1~4. 결과를 받으면 PROCESS 에 새 R 항목으로 고친다.
-1. 실기에서 나온 문제 수리(QA 3.29 항목마다 ADR 과 테스트 부채 3.163~3.187 에 관련 파일이 있다).
-2. v0.1.13 게시 여부 확인(사용자). 게시 뒤 문제가 보고되면 다음 패치 릴리스로.
-3. 테스트 부채 3.182~3.187: GPU 에서의 램프 반쪽, 기본 장치 따라가기 실기, 판 시작 체감, 옛 잘못 기록된 재시도 행, 검색 입력의 누르는 영역(엔진에 입력 영역 필드 필요), 조작 키와 다른 모드 레인의 편집기 안내.
-4. 후속 후보: LAYOUT PICK 미리보기의 소리(M13 에서 뺌), 웹의 램프 반 쪼개기와 `EX-HARD` 표기, Windows·Linux 의 출력 지연 자동 조회(안전한 API 가 생기면).
-5. 이전 세션 TODO: `docs/history/2026-11-19-handoff-snapshot.md` 8절.
+1. 실기에서 나온 문제 수리(6절 1).
+2. 온라인 대전 서버를 열기(6절 2). 순서는 [history/2026-12-25-duet-work.md](history/2026-12-25-duet-work.md) 6절.
+3. FPS DISPLAY 를 TOP RIGHT 로 두면 결과 화면의 IR 문구를 덮는 문제([bug](bug/2026-12-25-connection-dot-covers-ir-line.md) "남은 것").
+4. 나머지 후보는 [roadmap.md](roadmap.md).
 
 ## 9. 문서 지도
 
-- [HANDOFF.md](HANDOFF.md) — 이 문서, 새 세션의 진입점(항상 덮어씀).
-- [PROCESS.md](PROCESS.md) — 체크리스트와 상태. 첫 체크리스트가 2026-11-19 "기능 고도화 12건".
-- [plan/2026-11-19-feature-upgrade-12.md](plan/2026-11-19-feature-upgrade-12.md) — 결정 M1~M21, 단위 U1~U10, 검토 기록(6절), 웨이브 결과(7~10절).
-- [reference/2026-11-19-feature-upgrade-12/README.md](reference/2026-11-19-feature-upgrade-12/README.md) — 조사(블루투스 지연 실측 포함)와 구현 결과.
-- [history/2026-11-19-feature-upgrade-unit-reports/](history/2026-11-19-feature-upgrade-unit-reports/README.md) — 구현(U1~U9)·테스트(`test-*`)·수리(`fix-*`) 단위의 보고 원문.
-- [acknowledge/README.md](acknowledge/README.md) — 결정 색인(2026-11-19 ADR 9건)과 미확인 목록(39~51 이 이번 것).
-- [bug/2026-11-19-borrowed-layout-retry-recorded-with-own-option.md](bug/2026-11-19-borrowed-layout-retry-recorded-with-own-option.md) — 이번에 고친 이전부터의 기록 결함.
-- [play-options.md](play-options.md), [skin.md](skin.md), [crates.md](crates.md), [architecture.md](architecture.md) — 사용자·스킨·크레이트·구조 문서(2026-11-19 반영).
-- [quality-assurance/](quality-assurance/) — 실기 점검표(3.29 가 이번 것), 테스트 부채(3.163~3.187 이 이번 것).
-- [ci-release.md](ci-release.md), [backend/](backend/), [web/](web/), [feedback/](feedback/), [memory/](memory/), [history/](history/), [utils/](utils/), [assets/](assets/) — 이전과 같다.
+[README.md](README.md) 가 전체 색인이다. 새 세션은 이 문서, [PROCESS.md](PROCESS.md), [roadmap.md](roadmap.md) 순서로 읽는다.
